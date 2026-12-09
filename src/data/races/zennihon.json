@@ -1,0 +1,448 @@
+{
+  "id": "zennihon",
+  "kind": "ekiden",
+  "names": {
+    "official": "秩父宮賜杯 全日本大学駅伝対校選手権大会",
+    "short": "全日本大学駅伝",
+    "organizer": "公益社団法人日本学生陸上競技連合、朝日新聞社、テレビ朝日、メ～テレ"
+  },
+  "editionRule": { "baseEdition": 58, "baseYear": 2026 },
+  "dateRule": { "month": 11, "rule": "11月第1日曜" },
+  "days": [
+    { "id": "main", "label": "本戦", "startTime": "08:10", "sectionNos": [1, 2, 3, 4, 5, 6, 7, 8] }
+  ],
+  "sections": [
+    {
+      "no": 1,
+      "distanceKm": 9.5,
+      "startPoint": "熱田神宮西門前",
+      "endPoint": "第1中継所 名古屋市港区藤前（ファーストカーゴ前）",
+      "surface": "road",
+      "headingDeg": 244,
+      "elevation": [
+        { "km": 0, "altitude": 5 }, { "km": 1, "altitude": 4 }, { "km": 2, "altitude": 3 },
+        { "km": 3, "altitude": 3 }, { "km": 4, "altitude": 2 }, { "km": 5, "altitude": 2 },
+        { "km": 6, "altitude": 2 }, { "km": 7, "altitude": 3 }, { "km": 8, "altitude": 7 },
+        { "km": 9, "altitude": 2 }, { "km": 9.5, "altitude": 1 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 14.7, "sd": 2.8 },
+        "humidity": { "mean": 77, "sd": 10 },
+        "windMs": { "mean": 1.7, "sd": 1.2 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1618,
+        "recordYear": 2022,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 1698 },
+          { "edition": 57, "year": 2025, "timeS": 1640 },
+          { "edition": 58, "year": 2026, "timeS": 1665 }
+        ],
+        "medianS": 1682,
+        "medianNote": "第56〜58回の区間順位表（オープン参加を含む27人）の中央値（1705/1663/1679秒）の平均"
+      }
+    },
+    {
+      "no": 2,
+      "distanceKm": 11.1,
+      "startPoint": "第1中継所 名古屋市港区藤前（ファーストカーゴ前）",
+      "endPoint": "第2中継所 桑名市長島町（BLUEGRASS ゴルフアカデミー前）",
+      "surface": "road",
+      "headingDeg": 254,
+      "elevation": [
+        { "km": 0, "altitude": 1 }, { "km": 1, "altitude": 2 }, { "km": 2, "altitude": 1 },
+        { "km": 3, "altitude": 1 }, { "km": 4, "altitude": 0 }, { "km": 5, "altitude": 0 },
+        { "km": 6, "altitude": 1 }, { "km": 7, "altitude": 1 }, { "km": 8, "altitude": 0 },
+        { "km": 9, "altitude": 1 }, { "km": 10, "altitude": 10 }, { "km": 11, "altitude": 3 },
+        { "km": 11.1, "altitude": 2 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 15.2, "sd": 2.8 },
+        "humidity": { "mean": 76, "sd": 12 },
+        "windMs": { "mean": 1.6, "sd": 1.1 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1851,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 1864 },
+          { "edition": 57, "year": 2025, "timeS": 1861 },
+          { "edition": 58, "year": 2026, "timeS": 1851 }
+        ],
+        "medianS": 1971,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（1990/1961/1962秒）の平均"
+      }
+    },
+    {
+      "no": 3,
+      "distanceKm": 11.9,
+      "startPoint": "第2中継所 桑名市長島町（BLUEGRASS ゴルフアカデミー前）",
+      "endPoint": "第3中継所 四日市市羽津（霞ヶ浦緑地前）",
+      "surface": "road",
+      "headingDeg": 222,
+      "elevation": [
+        { "km": 0, "altitude": 2 }, { "km": 1, "altitude": 3 }, { "km": 2, "altitude": 12 },
+        { "km": 3, "altitude": 4 }, { "km": 4, "altitude": 3 }, { "km": 5, "altitude": 3 },
+        { "km": 6, "altitude": 2 }, { "km": 7, "altitude": 2 }, { "km": 8, "altitude": 2 },
+        { "km": 9, "altitude": 3 }, { "km": 10, "altitude": 3 }, { "km": 11, "altitude": 3 },
+        { "km": 11.9, "altitude": 4 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 16.4, "sd": 2.6 },
+        "humidity": { "mean": 69, "sd": 13 },
+        "windMs": { "mean": 1.8, "sd": 1.0 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1965,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 2002 },
+          { "edition": 57, "year": 2025, "timeS": 1991 },
+          { "edition": 58, "year": 2026, "timeS": 1965 }
+        ],
+        "medianS": 2099,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（2117/2088/2091秒）の平均"
+      }
+    },
+    {
+      "no": 4,
+      "distanceKm": 11.8,
+      "startPoint": "第3中継所 四日市市羽津（霞ヶ浦緑地前）",
+      "endPoint": "第4中継所 鈴鹿市林崎町（ファミリーマート鈴鹿林崎町店前）",
+      "surface": "road",
+      "headingDeg": 198,
+      "elevation": [
+        { "km": 0, "altitude": 4 }, { "km": 1, "altitude": 5 }, { "km": 2, "altitude": 5 },
+        { "km": 3, "altitude": 4 }, { "km": 4, "altitude": 4 }, { "km": 5, "altitude": 5 },
+        { "km": 6, "altitude": 6 }, { "km": 7, "altitude": 6 }, { "km": 8, "altitude": 7 },
+        { "km": 9, "altitude": 7 }, { "km": 10, "altitude": 8 }, { "km": 11, "altitude": 8 },
+        { "km": 11.8, "altitude": 8 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 17.7, "sd": 2.5 },
+        "humidity": { "mean": 61, "sd": 14 },
+        "windMs": { "mean": 2.0, "sd": 1.0 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1983,
+        "recordYear": 2024,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 1983 },
+          { "edition": 57, "year": 2025, "timeS": 2032 },
+          { "edition": 58, "year": 2026, "timeS": 1995 }
+        ],
+        "medianS": 2116,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（2117/2143/2087秒）の平均"
+      }
+    },
+    {
+      "no": 5,
+      "distanceKm": 12.4,
+      "startPoint": "第4中継所 鈴鹿市林崎町（ファミリーマート鈴鹿林崎町店前）",
+      "endPoint": "第5中継所 津市河芸町（ザ・ビッグエクストラ津河芸店前）",
+      "surface": "road",
+      "headingDeg": 208,
+      "elevation": [
+        { "km": 0, "altitude": 8 }, { "km": 1, "altitude": 7 }, { "km": 2, "altitude": 9 },
+        { "km": 3, "altitude": 6 }, { "km": 4, "altitude": 6 }, { "km": 5, "altitude": 7 },
+        { "km": 6, "altitude": 7 }, { "km": 7, "altitude": 8 }, { "km": 8, "altitude": 6 },
+        { "km": 9, "altitude": 5 }, { "km": 10, "altitude": 6 }, { "km": 11, "altitude": 5 },
+        { "km": 12, "altitude": 5 }, { "km": 12.4, "altitude": 5 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 18.4, "sd": 2.3 },
+        "humidity": { "mean": 58, "sd": 10 },
+        "windMs": { "mean": 2.8, "sd": 1.1 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2071,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 2135 },
+          { "edition": 57, "year": 2025, "timeS": 2101 },
+          { "edition": 58, "year": 2026, "timeS": 2071 }
+        ],
+        "medianS": 2245,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（2262/2271/2202秒）の平均"
+      }
+    },
+    {
+      "no": 6,
+      "distanceKm": 12.8,
+      "startPoint": "第5中継所 津市河芸町（ザ・ビッグエクストラ津河芸店前）",
+      "endPoint": "第6中継所 津市藤方（ベイスクエア津ラッツ）",
+      "surface": "road",
+      "headingDeg": 189,
+      "elevation": [
+        { "km": 0, "altitude": 5 }, { "km": 1, "altitude": 6 }, { "km": 2, "altitude": 5 },
+        { "km": 3, "altitude": 5 }, { "km": 4, "altitude": 6 }, { "km": 5, "altitude": 5 },
+        { "km": 6, "altitude": 4 }, { "km": 7, "altitude": 5 }, { "km": 8, "altitude": 4 },
+        { "km": 9, "altitude": 4 }, { "km": 10, "altitude": 4 }, { "km": 11, "altitude": 4 },
+        { "km": 12, "altitude": 4 }, { "km": 12.8, "altitude": 4 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 19.0, "sd": 2.2 },
+        "humidity": { "mean": 55, "sd": 8 },
+        "windMs": { "mean": 3.2, "sd": 1.0 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2201,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 2207 },
+          { "edition": 57, "year": 2025, "timeS": 2240 },
+          { "edition": 58, "year": 2026, "timeS": 2201 }
+        ],
+        "medianS": 2327,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（2343/2339/2298秒）の平均"
+      }
+    },
+    {
+      "no": 7,
+      "distanceKm": 17.6,
+      "startPoint": "第6中継所 津市藤方（ベイスクエア津ラッツ）",
+      "endPoint": "第7中継所 松阪市豊原町（JAみえなか前）",
+      "surface": "road",
+      "headingDeg": 158,
+      "elevation": [
+        { "km": 0, "altitude": 4 }, { "km": 1, "altitude": 5 }, { "km": 2, "altitude": 6 },
+        { "km": 3, "altitude": 6 }, { "km": 4, "altitude": 7 }, { "km": 5, "altitude": 8 },
+        { "km": 6, "altitude": 6 }, { "km": 7, "altitude": 5 }, { "km": 8, "altitude": 10 },
+        { "km": 9, "altitude": 5 }, { "km": 10, "altitude": 6 }, { "km": 11, "altitude": 7 },
+        { "km": 12, "altitude": 8 }, { "km": 13, "altitude": 8 }, { "km": 14, "altitude": 7 },
+        { "km": 15, "altitude": 7 }, { "km": 16, "altitude": 6 }, { "km": 17, "altitude": 6 },
+        { "km": 17.6, "altitude": 6 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 20.0, "sd": 2.0 },
+        "humidity": { "mean": 52, "sd": 7 },
+        "windMs": { "mean": 2.6, "sd": 1.1 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2971,
+        "recordYear": 2025,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 2997 },
+          { "edition": 57, "year": 2025, "timeS": 2971 },
+          { "edition": 58, "year": 2026, "timeS": 2985 }
+        ],
+        "medianS": 3209,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（3202/3181/3243秒）の平均"
+      }
+    },
+    {
+      "no": 8,
+      "distanceKm": 19.7,
+      "startPoint": "第7中継所 松阪市豊原町（JAみえなか前）",
+      "endPoint": "伊勢神宮内宮宇治橋前",
+      "surface": "road",
+      "headingDeg": 131,
+      "elevation": [
+        { "km": 0, "altitude": 6 }, { "km": 1, "altitude": 7 }, { "km": 2, "altitude": 10 },
+        { "km": 3, "altitude": 6 }, { "km": 4, "altitude": 7 }, { "km": 5, "altitude": 8 },
+        { "km": 6, "altitude": 9 }, { "km": 7, "altitude": 10 }, { "km": 8, "altitude": 9 },
+        { "km": 9, "altitude": 8 }, { "km": 10, "altitude": 8 }, { "km": 11, "altitude": 9 },
+        { "km": 12, "altitude": 10 }, { "km": 13, "altitude": 9 }, { "km": 14, "altitude": 13 },
+        { "km": 15, "altitude": 8 }, { "km": 16, "altitude": 9 }, { "km": 17, "altitude": 10 },
+        { "km": 18, "altitude": 12 }, { "km": 19, "altitude": 14 }, { "km": 19.7, "altitude": 15 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 20.3, "sd": 2.0 },
+        "humidity": { "mean": 48, "sd": 6 },
+        "windMs": { "mean": 2.4, "sd": 0.9 },
+        "prevailingWindFromDeg": 350,
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3332,
+        "recordYear": 2007,
+        "recentWinnersS": [
+          { "edition": 56, "year": 2024, "timeS": 3429 },
+          { "edition": 57, "year": 2025, "timeS": 3414 },
+          { "edition": 58, "year": 2026, "timeS": 3380 }
+        ],
+        "medianS": 3609,
+        "medianNote": "第56〜58回の区間順位表（27人）の中央値（3600/3588/3639秒）の平均"
+      }
+    }
+  ],
+  "ruleSets": [
+    {
+      "id": "zennihon-56",
+      "editionFrom": 56,
+      "editionTo": 56,
+      "field": {
+        "totalTeams": 27,
+        "seeds": 8,
+        "qualifiers": 17,
+        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "regionalSlots": [
+          { "region": "北海道", "count": 1 },
+          { "region": "東北", "count": 1 },
+          { "region": "関東", "count": 7, "note": "シード8校を除く関東地区選考会の通過枠。シードを含めた関東の出場は15校" },
+          { "region": "北信越", "count": 1 },
+          { "region": "東海", "count": 1 },
+          { "region": "関西", "count": 4 },
+          { "region": "中国四国", "count": 1 },
+          { "region": "九州", "count": 1 }
+        ],
+        "note": "地区枠は毎年『シード枠8＋基本枠（各地区1）＋成績枠9（前回9〜17位の所属地区に配分、1地区最大15）』で決まる。ほかにオープン参加（順位なし）として東海学連選抜チームも出場し、計27チーム"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 5,
+        "maxSameDayChanges": 3,
+        "note": "チームエントリーは競技者16人以内。区間エントリーは競技者8人＋補員5人。当日変更は補員との交替のみ（区間の入れ替え不可）"
+      },
+      "kuriage": [
+        { "afterSection": 1, "minutesBehindLeader": 10 },
+        { "afterSection": 2, "minutesBehindLeader": 10 },
+        { "afterSection": 3, "minutesBehindLeader": 10 },
+        { "afterSection": 4, "minutesBehindLeader": 10 },
+        { "afterSection": 5, "minutesBehindLeader": 15 },
+        { "afterSection": 6, "minutesBehindLeader": 15 },
+        { "afterSection": 7, "minutesBehindLeader": 15 }
+      ],
+      "nextSeeds": 8,
+      "awards": ["overall", "section"],
+      "note": "第56回（2024年）の出場校構成から地区枠を復元。MVP賞もあり"
+    },
+    {
+      "id": "zennihon-57",
+      "editionFrom": 57,
+      "editionTo": 57,
+      "field": {
+        "totalTeams": 27,
+        "seeds": 8,
+        "qualifiers": 17,
+        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "regionalSlots": [
+          { "region": "北海道", "count": 1 },
+          { "region": "東北", "count": 1 },
+          { "region": "関東", "count": 7, "note": "シード8校を除く関東地区選考会の通過枠。シードを含めた関東の出場は15校" },
+          { "region": "北信越", "count": 1 },
+          { "region": "東海", "count": 2 },
+          { "region": "関西", "count": 3 },
+          { "region": "中国四国", "count": 1 },
+          { "region": "九州", "count": 1 }
+        ],
+        "note": "地区枠の決め方は zennihon-56 と同じ。前回の成績枠の配分で東海2・関西3になった年。ほかにオープン参加の東海学連選抜チームがあり計27チーム"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 5,
+        "maxSameDayChanges": 3,
+        "note": "チームエントリーは競技者16人以内。区間エントリーは競技者8人＋補員5人。当日変更は補員との交替のみ"
+      },
+      "kuriage": [
+        { "afterSection": 1, "minutesBehindLeader": 10 },
+        { "afterSection": 2, "minutesBehindLeader": 10 },
+        { "afterSection": 3, "minutesBehindLeader": 10 },
+        { "afterSection": 4, "minutesBehindLeader": 10 },
+        { "afterSection": 5, "minutesBehindLeader": 15 },
+        { "afterSection": 6, "minutesBehindLeader": 15 },
+        { "afterSection": 7, "minutesBehindLeader": 15 }
+      ],
+      "nextSeeds": 8,
+      "awards": ["overall", "section"],
+      "note": "第57回（2025年）の出場校構成から地区枠を復元。MVP賞もあり"
+    },
+    {
+      "id": "zennihon-58",
+      "editionFrom": 58,
+      "field": {
+        "totalTeams": 27,
+        "seeds": 8,
+        "qualifiers": 17,
+        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "regionalSlots": [
+          { "region": "北海道", "count": 1 },
+          { "region": "東北", "count": 1 },
+          { "region": "関東", "count": 7, "note": "シード8校を除く関東地区選考会の通過枠。シードを含めた関東の出場は15校（1地区の上限）" },
+          { "region": "北信越", "count": 1 },
+          { "region": "東海", "count": 1 },
+          { "region": "関西", "count": 4 },
+          { "region": "中国四国", "count": 1 },
+          { "region": "九州", "count": 1 }
+        ],
+        "note": "第58回要項の地区代表数（北海道1・東北1・関東7・北信越1・東海1・関西4・中国四国1・九州1）。第59回（2027年）も関東15（シード8含む）・関西4・他地区各1で同じ配分。地区枠は毎年『シード枠8＋基本枠（各地区1）＋成績枠9（前回9〜17位の所属地区に配分、1地区最大15。超過分は18位の地区へ）』で決まる。日本学連選抜（東海を除く7地区の選抜）と東海学連選抜がオープン参加（総合は参考記録、区間記録は認定）で計27チーム"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 5,
+        "maxSameDayChanges": 3,
+        "note": "チームエントリーは競技者16人以内（チーム編成は選手13人）。区間エントリーは競技者8人＋補員5人。当日変更は補員との交替のみで最大3人（区間の入れ替え不可）。4人以上交替するとオープン参加扱い"
+      },
+      "kuriage": [
+        { "afterSection": 1, "minutesBehindLeader": 10 },
+        { "afterSection": 2, "minutesBehindLeader": 10 },
+        { "afterSection": 3, "minutesBehindLeader": 10 },
+        { "afterSection": 4, "minutesBehindLeader": 10 },
+        { "afterSection": 5, "minutesBehindLeader": 15 },
+        { "afterSection": 6, "minutesBehindLeader": 15 },
+        { "afterSection": 7, "minutesBehindLeader": 15 }
+      ],
+      "nextSeeds": 8,
+      "awards": ["overall", "section"],
+      "note": "繰り上げは先頭から10分超（第5〜第7中継所は15分超）。8位以内が次回出場権（シード）。MVP賞もあり"
+    }
+  ],
+  "history": {
+    "overallRecordS": 18211,
+    "overallRecordYear": 2026,
+    "recentWinningTimesS": [
+      { "edition": 56, "year": 2024, "timeS": 18596 },
+      { "edition": 57, "year": 2025, "timeS": 18413 },
+      { "edition": 58, "year": 2026, "timeS": 18211 }
+    ]
+  },
+  "sources": [
+    { "url": "https://daigaku-ekiden.com/about/index.html", "checkedAt": "2026-12-09", "note": "公式サイト。中継所の名称と所在地" },
+    { "url": "https://daigaku-ekiden.com/about/files/about.pdf", "checkedAt": "2026-12-09", "note": "第58回要項（2026年10月29日現在）。主催・期日・スタート8:10・区間・地区代表数・チーム編成・エントリー" },
+    { "url": "https://daigaku-ekiden.com/about/files/about02.pdf", "checkedAt": "2026-12-09", "note": "競技注意事項。当日変更は最大3人・補員との交替のみ、繰り上げは10分（第5〜7中継所は15分）、先頭通過予定時刻" },
+    { "url": "https://www.iuau.jp/ev2026/58meki/58meki_result.pdf", "checkedAt": "2026-12-09", "note": "第58回成績表。総合・区間賞・区間記録・時刻ごとの気象・区間順位（中央値の計算に使用）" },
+    { "url": "https://www.iuau.jp/ev2025/57meki/57meki_result.pdf", "checkedAt": "2026-12-09", "note": "第57回成績表" },
+    { "url": "https://www.iuau.jp/ev2024/56meki/56meki_result.pdf", "checkedAt": "2026-12-09", "note": "第56回成績表" },
+    { "url": "https://www.iuau.jp/ev2026/58meki/59meki_syutsujowaku.pdf", "checkedAt": "2026-12-09", "note": "第59回の各地区学連出場枠と配分方法（シード枠・基本枠・成績枠）" }
+  ],
+  "estimated": [
+    "sections[*].elevation: 公式の高低図が見つからないため、海沿いの国道を走るほぼ平坦なコースとして地形と橋（庄内川・木曽川・揖斐長良・雲出川・宮川など）の位置から推定",
+    "sections[*].headingDeg: スタート・中継所・ゴールの位置関係（地図上の直線方向）から推定",
+    "sections[*].climate: 第56〜58回成績表の時刻ごとの気象（8〜13時、名古屋〜伊勢）を各区間の先頭通過時間帯に当てはめた3年平均。sd は3年のばらつきから目安で設定",
+    "sections[*].climate.prevailingWindFromDeg: 3年中2年が北寄り（北北西〜北北東）の風だったため北（350度）とした。2025年は南西寄りで年により変わる",
+    "sections[*].climate.rainChance: 11月上旬の東海地方の降水傾向からの目安（直近3回はいずれも雨なし）",
+    "ruleSets[zennihon-56].field.regionalSlots: 要項が見つからず、第56回の出場校の所属地区から復元（シード8校がすべて関東と仮定）",
+    "ruleSets[zennihon-57].field.regionalSlots: 要項が見つからず、第57回の出場校の所属地区から復元",
+    "ruleSets[zennihon-56/57].entry と kuriage: 第58回の要項・競技注意事項と同じと仮定（第57回成績表で第4〜7中継所の繰り上げ時刻が先頭+10分/+15分と一致することは確認。第3中継所だけは先頭+11分30秒の表記で、前年の時刻の転記ミスとみられる）"
+  ]
+}

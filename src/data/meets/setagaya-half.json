@@ -1,0 +1,74 @@
+{
+  "id": "setagaya-half",
+  "kind": "meet",
+  "names": {
+    "official": "世田谷246ハーフマラソン",
+    "short": "世田谷246",
+    "organizer": "世田谷246ハーフマラソン実行委員会"
+  },
+  "occurrences": [
+    {
+      "month": 11,
+      "weekOfMonth": 2,
+      "label": "11月第2日曜",
+      "startTimeNote": "8時30分スタート（制限時間130分）",
+      "isNight": false,
+      "climate": {
+        "tempC": { "mean": 11, "sd": 3 },
+        "humidity": { "mean": 68, "sd": 12 },
+        "windMs": { "mean": 2.0, "sd": 1.0 },
+        "prevailingWindFromDeg": 340,
+        "rainChance": 0.2,
+        "isNight": false
+      }
+    }
+  ],
+  "events": ["half"],
+  "venue": {
+    "name": "駒沢オリンピック公園陸上競技場 発着",
+    "surface": "road",
+    "city": "東京都世田谷区"
+  },
+  "course": {
+    "distanceKm": 21.0975,
+    "elevation": [
+      { "km": 0, "altitude": 40 },
+      { "km": 2, "altitude": 42 },
+      { "km": 4, "altitude": 38 },
+      { "km": 6, "altitude": 20 },
+      { "km": 8, "altitude": 16 },
+      { "km": 10, "altitude": 18 },
+      { "km": 12, "altitude": 16 },
+      { "km": 14, "altitude": 14 },
+      { "km": 16, "altitude": 15 },
+      { "km": 18, "altitude": 30 },
+      { "km": 20, "altitude": 38 },
+      { "km": 21.0975, "altitude": 40 }
+    ],
+    "elevationEstimated": true,
+    "description": "駒沢オリンピック公園陸上競技場を発着し、国道246号（玉川通り）を西へ進んで多摩川沿いに下り、狛江市境で折り返して多摩川河川敷・二子玉川を通り、多摩堤通り・目黒通りを上って駒沢へ戻る。前半は下り、中盤は川沿いの平坦、終盤は国分寺崖線を上る登り坂がある。WRk対象・日本陸連公認"
+  },
+  "heats": [
+    { "event": "half", "label": "先頭集団", "targetTimeS": 3770, "fieldSize": 10, "minPbS": 3870 },
+    { "event": "half", "label": "中位の集団", "targetTimeS": 3870, "fieldSize": 30, "minPbS": 3990 },
+    { "event": "half", "label": "後方の集団", "targetTimeS": 3990, "fieldSize": 50 }
+  ],
+  "entry": {
+    "note": "定員2000人の市民マラソン。箱根駅伝を目指す大学の選手も多く出場し、上位は62〜63分台。上尾ハーフより出場する大学選手は少なめ"
+  },
+  "sources": [
+    { "url": "https://www.city.setagaya.lg.jp/01430/15375.html", "checkedAt": "2026-12-09", "note": "第21回（2026年11月8日・日）8時30分〜10時40分（予定）、駒沢オリンピック公園陸上競技場発着。制限時間130分、定員2000人。主催は世田谷246ハーフマラソン実行委員会。WRk対象・日本陸連公認（検索結果の抜粋で確認）" },
+    { "url": "https://www.city.setagaya.lg.jp/kuhou/oshirase20251101/p12.html", "checkedAt": "2026-12-09", "note": "第20回（2025年11月9日）の案内と交通規制（玉川通り：駒沢〜二子玉川）" },
+    { "url": "https://www.city.setagaya.lg.jp/documents/15375/19th_setagaya246_tr.pdf", "checkedAt": "2026-12-09", "note": "コース経路（吉沢橋→砧本村→多摩川土手沿い→狛江市境折返し→多摩川河川敷サイクリングロード→二子玉川緑地運動場→兵庫橋→多摩堤通り→目黒通り→駒八通り→駒沢）" },
+    { "url": "https://hakonankit-fd.com/article/post-23866.html", "checkedAt": "2026-12-09", "note": "2024年（第19回）1位62分55秒。2023年（第18回）1位62分35秒" },
+    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662", "checkedAt": "2026-12-09", "note": "気象庁 東京の平年値（11月：平均12.5℃、湿度64%）。気候の推定に使用" }
+  ],
+  "estimated": [
+    "occurrences[0].climate: 東京の平年値から朝8〜10時の値として推定。風向き（北北西）は冬の季節風から推定",
+    "course.elevation: 公式の高低図がなく、地形（駒沢は台地の上で約40m、多摩川沿いは約15m）から推定",
+    "heats: 記録会の「組」はないため、2023〜2024年の上位タイムから集団のレベル分けを作った",
+    "heats[].fieldSize: 大学選手の人数を確認できず推定",
+    "heats[].minPbS: 公式な基準はなく、各集団についていける持ちタイムとして推定",
+    "entry: 大学生の招待枠や1校あたりの人数は確認できず。2025年の結果は確認できなかった"
+  ]
+}

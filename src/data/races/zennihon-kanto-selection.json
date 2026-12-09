@@ -1,0 +1,127 @@
+{
+  "id": "zennihon-kanto-selection",
+  "kind": "qualifier",
+  "forRace": "zennihon",
+  "names": {
+    "official": "秩父宮賜杯全日本大学駅伝対校選手権大会 関東学生陸上競技連盟推薦校選考会",
+    "short": "全日本大学駅伝 関東地区選考会",
+    "organizer": "一般社団法人関東学生陸上競技連盟"
+  },
+  "editionRule": {
+    "baseEdition": 58,
+    "baseYear": 2026
+  },
+  "dateRule": {
+    "month": 5,
+    "rule": "5月上旬〜6月下旬の土日祝の夕方〜夜（18時00分競技開始。2024年6月23日17時30分、2025年5月24日、2026年5月4日）"
+  },
+  "event": "m10000",
+  "venue": {
+    "name": "レモンガススタジアム平塚",
+    "surface": "track"
+  },
+  "format": {
+    "maxEntriesPerTeam": 13,
+    "maxStartersPerTeam": 8,
+    "minStartersPerTeam": 8,
+    "countedTop": 8,
+    "heats": {
+      "count": 4,
+      "runnersPerTeamPerHeat": 2,
+      "labels": ["1組", "2組", "3組", "4組"]
+    },
+    "scoring": "sum-time"
+  },
+  "ruleSets": [
+    {
+      "id": "zennihon-kanto-56-later",
+      "editionFrom": 56,
+      "passingTeams": 7,
+      "eligibleRegion": "関東",
+      "note": "8人合計タイムの上位7校が本大会の推薦校（7校目が同タイムなら抽選）。8人のうち1人でも記録なしならチームは記録なし（2024年・2026年に実例）。出場できるのは希望校のうち『8人の10000m持ちタイム合計』の上位20校で、個人の標準記録はない。留学生はエントリー2人・出場1人まで。当日変更は補欠との交代のみで最大2人。組分けは1組→4組の順に強い選手を置くよう要望されている。通過数の仕組み：全日本の出場枠は シード8（前年1〜8位）＋各地区の基本枠1×8＋成績枠9（前年9〜17位の所属地区に配分）で、1地区の上限は15。関東は前年シード8校を独占し成績枠も多く取るため上限15に達し、15−8＝7校が選考会通過となるのが通例。関東のシード校数が減る（他地区がシード入り）と、上限内で通過数が変わり得る。会場は2025・2026年がレモンガススタジアム平塚、2024年は相模原ギオンスタジアム。回の数え方は本大会と同じ（2026年5月の選考会＝第58回大会用）。"
+    }
+  ],
+  "climate": {
+    "tempC": { "mean": 19, "sd": 3 },
+    "humidity": { "mean": 72, "sd": 12 },
+    "windMs": { "mean": 2.5, "sd": 1.5 },
+    "prevailingWindFromDeg": 190,
+    "rainChance": 0.25,
+    "isNight": true
+  },
+  "reference": [
+    {
+      "year": 2024,
+      "topTeamTotalS": 14128.21,
+      "lastPassingTeamTotalS": 14253.67,
+      "individualWinnerS": 1688.12,
+      "teamsEntered": 20,
+      "note": "第56回大会用（2024年6月23日、相模原ギオンスタジアム）。1位3時間55分28秒21、7位3時間57分33秒67、8位3時間57分49秒31。20校中1校は記録なし。各組トップ（組の対応は未確認・遅い順）：29分50秒85、29分25秒69、28分58秒11、最終組28分08秒12。梅雨時で蒸し暑く全体に遅め。"
+    },
+    {
+      "year": 2025,
+      "topTeamTotalS": 13827.09,
+      "lastPassingTeamTotalS": 13980.83,
+      "individualWinnerS": 1647.55,
+      "teamsEntered": 20,
+      "note": "第57回大会用（2025年5月24日、レモンガススタジアム平塚）。1位3時間50分27秒09、7位3時間53分00秒83、8位3時間53分12秒19。各組トップ（組の対応は未確認・遅い順）：29分00秒69、28分37秒48、28分34秒81、最終組27分27秒55。好条件の高速レース。"
+    },
+    {
+      "year": 2026,
+      "topTeamTotalS": 14230.99,
+      "lastPassingTeamTotalS": 14395.29,
+      "individualWinnerS": 1657.5,
+      "teamsEntered": 20,
+      "note": "第58回大会用（2026年5月4日、レモンガススタジアム平塚）。1位3時間57分10秒99、7位3時間59分55秒29、8位3時間59分55秒94（差0.65秒）。20校中1校は途中棄権で記録なし。各組トップ：1組30分26秒98（強風）、2組29分23秒60、3組29分32秒82、4組27分37秒50。"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.kgrr.org/files/competition/141/10/58alljapan_selectmeet_yoko.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第58回大会 関東学連推薦校選考会 要項（2026年5月4日18時、レモンガススタジアム平塚、13人エントリー・8人出場・4組×2人・上位7校、上位20校の持ちタイム選考）"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/141/40/result.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "2026年 総合成績"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/121/10/57alljapan_selectmeet_yoko0508.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第57回大会 選考会要項（2025年5月24日18時、レモンガススタジアム平塚）"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/121/40/Top%207%20is%20won%20the%20Ticket%20to%20the%2057th%20All%20Japan.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "2025年 総合成績"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/100/10/yoko.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第56回大会 選考会要項（2024年6月23日17時30分、相模原ギオンスタジアム）"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/100/40/total%20result.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "2024年 総合成績"
+    },
+    {
+      "url": "https://www.iuau.jp/ev2024/56meki/57syutujouwaku.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "日本学連『第57回全日本大学駅伝 各地区学連出場枠について』（シード8・基本枠8・成績枠9・1地区上限15）"
+    },
+    {
+      "url": "https://www.tokyo-sports.co.jp/articles/-/387083",
+      "checkedAt": "2026-12-09",
+      "note": "2026年選考会の報道（1組は強風、2組トップ29分23秒60）"
+    }
+  ],
+  "estimated": [
+    "climate: 公式の気象記録が見つからず、5〜6月18時〜20時半の平塚・相模原の平年値と報道（2026年1組の強風、2024年の蒸し暑さ）から推定。風向（相模湾からの南寄りの海風）・雨の確率も推定",
+    "format.minStartersPerTeam: 要項は『8名の出場』で、8人全員の記録が必要（1人でも記録なしならチームは記録なし）と結果表から判断",
+    "reference[2024].note / reference[2025].note の各組トップ: 総合成績表の『組内1位』の記録から拾ったもので、どれが何組かは未確認（遅い順に1組→4組と仮定）。2026年の3組は2組（報道で確認）以外の残りから推定",
+    "reference[*].individualWinnerS: 全組を通じた最速タイム（最終組のトップ）を入れた",
+    "venue.name: 2025・2026年の会場。2024年以前は相模原ギオンスタジアムで、年度により変わる"
+  ]
+}

@@ -1,0 +1,610 @@
+{
+  "_note": "すべて架空の大学。実名にする場合はこのファイルを差し替える。strength は 0〜100 の強さ、tier は入学時の難易度（powerhouse 強豪シード校 / mid 予選会から勝ち上がる中堅校 / new 新興校）、initialRank はゲーム開始時の『前回の箱根駅伝』の順位（関東のみ。未設定は前回不出場）。関東以外の大学は、実際の地区の大学の持ちタイム（10000m 30分前後）に合わせて弱めにしている",
+  "universities": [
+    {
+      "id": "soukyu",
+      "name": "蒼穹大学",
+      "short": "蒼穹",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 93,
+      "color": "#1e40af",
+      "initialRank": 1
+    },
+    {
+      "id": "shirasagi",
+      "name": "白鷺学院大学",
+      "short": "白鷺",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 91,
+      "color": "#0f766e",
+      "initialRank": 2
+    },
+    {
+      "id": "seirei",
+      "name": "青嶺大学",
+      "short": "青嶺",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 90,
+      "color": "#0369a1",
+      "initialRank": 3
+    },
+    {
+      "id": "suiran",
+      "name": "翠嵐工業大学",
+      "short": "翠嵐",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 88,
+      "color": "#15803d",
+      "initialRank": 4
+    },
+    {
+      "id": "koyo",
+      "name": "紅陽大学",
+      "short": "紅陽",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 87,
+      "color": "#b91c1c",
+      "initialRank": 5
+    },
+    {
+      "id": "hekikai",
+      "name": "碧海国際大学",
+      "short": "碧海",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 85,
+      "color": "#0e7490",
+      "initialRank": 6
+    },
+    {
+      "id": "tenma",
+      "name": "天馬大学",
+      "short": "天馬",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 84,
+      "color": "#7c3aed",
+      "initialRank": 7
+    },
+    {
+      "id": "hayabusa",
+      "name": "隼体育大学",
+      "short": "隼体",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 83,
+      "color": "#c2410c",
+      "initialRank": 8
+    },
+    {
+      "id": "raicho",
+      "name": "雷鳥大学",
+      "short": "雷鳥",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 82,
+      "color": "#4338ca",
+      "initialRank": 9
+    },
+    {
+      "id": "icho",
+      "name": "銀杏学園大学",
+      "short": "銀杏",
+      "region": "関東",
+      "tier": "powerhouse",
+      "strength": 81,
+      "color": "#ca8a04",
+      "initialRank": 10
+    },
+    {
+      "id": "tsubaki",
+      "name": "椿大学",
+      "short": "椿",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 80,
+      "color": "#be123c",
+      "initialRank": 11
+    },
+    {
+      "id": "kaededai",
+      "name": "楓台大学",
+      "short": "楓台",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 79,
+      "color": "#ea580c",
+      "initialRank": 12
+    },
+    {
+      "id": "kikyo",
+      "name": "桔梗大学",
+      "short": "桔梗",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 78,
+      "color": "#6d28d9",
+      "initialRank": 13
+    },
+    {
+      "id": "rindo",
+      "name": "竜胆大学",
+      "short": "竜胆",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 77,
+      "color": "#1d4ed8",
+      "initialRank": 14
+    },
+    {
+      "id": "ayame",
+      "name": "菖蒲学院大学",
+      "short": "菖蒲",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 76,
+      "color": "#9333ea",
+      "initialRank": 15
+    },
+    {
+      "id": "shion",
+      "name": "紫苑大学",
+      "short": "紫苑",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 75,
+      "color": "#a21caf",
+      "initialRank": 16
+    },
+    {
+      "id": "wakatake",
+      "name": "若竹大学",
+      "short": "若竹",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 74,
+      "color": "#16a34a",
+      "initialRank": 17
+    },
+    {
+      "id": "matsukaze",
+      "name": "松風大学",
+      "short": "松風",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 73,
+      "color": "#047857",
+      "initialRank": 18
+    },
+    {
+      "id": "shiosai",
+      "name": "潮騒大学",
+      "short": "潮騒",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 72,
+      "color": "#0284c7",
+      "initialRank": 19
+    },
+    {
+      "id": "asanagi",
+      "name": "朝凪大学",
+      "short": "朝凪",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 71,
+      "color": "#f59e0b",
+      "initialRank": 20
+    },
+    {
+      "id": "yunagi",
+      "name": "夕凪学院大学",
+      "short": "夕凪",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 70,
+      "color": "#db2777"
+    },
+    {
+      "id": "ryusei",
+      "name": "流星大学",
+      "short": "流星",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 70,
+      "color": "#2563eb"
+    },
+    {
+      "id": "suisei",
+      "name": "彗星工業大学",
+      "short": "彗星",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 69,
+      "color": "#475569"
+    },
+    {
+      "id": "subaru",
+      "name": "昴大学",
+      "short": "昴",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 68,
+      "color": "#1e3a8a"
+    },
+    {
+      "id": "kyokko",
+      "name": "極光大学",
+      "short": "極光",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 67,
+      "color": "#059669"
+    },
+    {
+      "id": "tsukikage",
+      "name": "月影大学",
+      "short": "月影",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 66,
+      "color": "#334155"
+    },
+    {
+      "id": "kagero",
+      "name": "陽炎大学",
+      "short": "陽炎",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 65,
+      "color": "#dc2626"
+    },
+    {
+      "id": "hayate",
+      "name": "疾風大学",
+      "short": "疾風",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 64,
+      "color": "#0891b2"
+    },
+    {
+      "id": "jinrai",
+      "name": "迅雷大学",
+      "short": "迅雷",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 63,
+      "color": "#facc15"
+    },
+    {
+      "id": "seiryu",
+      "name": "清流大学",
+      "short": "清流",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 62,
+      "color": "#0ea5e9"
+    },
+    {
+      "id": "hibari",
+      "name": "雲雀大学",
+      "short": "雲雀",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 61,
+      "color": "#a16207"
+    },
+    {
+      "id": "tsubame",
+      "name": "燕大学",
+      "short": "燕",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 60,
+      "color": "#111827"
+    },
+    {
+      "id": "takamine",
+      "name": "鷹嶺大学",
+      "short": "鷹嶺",
+      "region": "関東",
+      "tier": "mid",
+      "strength": 59,
+      "color": "#78350f"
+    },
+    {
+      "id": "hoou",
+      "name": "鳳凰大学",
+      "short": "鳳凰",
+      "region": "関東",
+      "tier": "new",
+      "strength": 58,
+      "color": "#e11d48"
+    },
+    {
+      "id": "kirin",
+      "name": "麒麟大学",
+      "short": "麒麟",
+      "region": "関東",
+      "tier": "new",
+      "strength": 57,
+      "color": "#d97706"
+    },
+    {
+      "id": "hamakaze",
+      "name": "浜風大学",
+      "short": "浜風",
+      "region": "関東",
+      "tier": "new",
+      "strength": 56,
+      "color": "#0d9488"
+    },
+    {
+      "id": "yamabuki",
+      "name": "山吹大学",
+      "short": "山吹",
+      "region": "関東",
+      "tier": "new",
+      "strength": 55,
+      "color": "#eab308"
+    },
+    {
+      "id": "akane",
+      "name": "茜大学",
+      "short": "茜",
+      "region": "関東",
+      "tier": "new",
+      "strength": 54,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "kohaku",
+      "name": "琥珀大学",
+      "short": "琥珀",
+      "region": "関東",
+      "tier": "new",
+      "strength": 53,
+      "color": "#b45309"
+    },
+    {
+      "id": "ruri",
+      "name": "瑠璃大学",
+      "short": "瑠璃",
+      "region": "関東",
+      "tier": "new",
+      "strength": 52,
+      "color": "#3b82f6"
+    },
+    {
+      "id": "hisui",
+      "name": "翡翠大学",
+      "short": "翡翠",
+      "region": "関東",
+      "tier": "new",
+      "strength": 51,
+      "color": "#10b981"
+    },
+    {
+      "id": "sango",
+      "name": "珊瑚大学",
+      "short": "珊瑚",
+      "region": "関東",
+      "tier": "new",
+      "strength": 50,
+      "color": "#fb7185"
+    },
+    {
+      "id": "suisho",
+      "name": "水晶大学",
+      "short": "水晶",
+      "region": "関東",
+      "tier": "new",
+      "strength": 48,
+      "color": "#67e8f9"
+    },
+    {
+      "id": "ginga",
+      "name": "銀河大学",
+      "short": "銀河",
+      "region": "関東",
+      "tier": "new",
+      "strength": 46,
+      "color": "#6366f1"
+    },
+    {
+      "id": "kumoi",
+      "name": "雲居大学",
+      "short": "雲居",
+      "region": "関東",
+      "tier": "new",
+      "strength": 44,
+      "color": "#94a3b8"
+    },
+    {
+      "id": "ryuhyo",
+      "name": "流氷大学",
+      "short": "流氷",
+      "region": "北海道",
+      "tier": "mid",
+      "strength": 33,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "setsugen",
+      "name": "雪原大学",
+      "short": "雪原",
+      "region": "北海道",
+      "tier": "new",
+      "strength": 27,
+      "color": "#64748b"
+    },
+    {
+      "id": "juhyo",
+      "name": "樹氷大学",
+      "short": "樹氷",
+      "region": "東北",
+      "tier": "mid",
+      "strength": 34,
+      "color": "#7dd3fc"
+    },
+    {
+      "id": "hokuto",
+      "name": "北杜学院大学",
+      "short": "北杜",
+      "region": "東北",
+      "tier": "new",
+      "strength": 29,
+      "color": "#1e293b"
+    },
+    {
+      "id": "hakurei",
+      "name": "白嶺大学",
+      "short": "白嶺",
+      "region": "北信越",
+      "tier": "mid",
+      "strength": 33,
+      "color": "#94a3b8"
+    },
+    {
+      "id": "koshiji",
+      "name": "越路大学",
+      "short": "越路",
+      "region": "北信越",
+      "tier": "new",
+      "strength": 28,
+      "color": "#65a30d"
+    },
+    {
+      "id": "kinshachi",
+      "name": "金鯱大学",
+      "short": "金鯱",
+      "region": "東海",
+      "tier": "mid",
+      "strength": 43,
+      "color": "#ca8a04"
+    },
+    {
+      "id": "ibukine",
+      "name": "伊吹嶺大学",
+      "short": "伊吹嶺",
+      "region": "東海",
+      "tier": "mid",
+      "strength": 39,
+      "color": "#15803d"
+    },
+    {
+      "id": "kisogawa",
+      "name": "木曽川学院大学",
+      "short": "木曽川",
+      "region": "東海",
+      "tier": "new",
+      "strength": 34,
+      "color": "#0369a1"
+    },
+    {
+      "id": "chihaya",
+      "name": "千早大学",
+      "short": "千早",
+      "region": "関西",
+      "tier": "mid",
+      "strength": 42,
+      "color": "#9f1239"
+    },
+    {
+      "id": "wakakusa",
+      "name": "若草学院大学",
+      "short": "若草",
+      "region": "関西",
+      "tier": "mid",
+      "strength": 39,
+      "color": "#4d7c0f"
+    },
+    {
+      "id": "miyakoji",
+      "name": "都路大学",
+      "short": "都路",
+      "region": "関西",
+      "tier": "mid",
+      "strength": 38,
+      "color": "#7e22ce"
+    },
+    {
+      "id": "naniwazu",
+      "name": "難波津大学",
+      "short": "難波津",
+      "region": "関西",
+      "tier": "mid",
+      "strength": 36,
+      "color": "#c2410c"
+    },
+    {
+      "id": "kotobuki",
+      "name": "寿学院大学",
+      "short": "寿",
+      "region": "関西",
+      "tier": "new",
+      "strength": 34,
+      "color": "#be185d"
+    },
+    {
+      "id": "ikomane",
+      "name": "生駒嶺大学",
+      "short": "生駒嶺",
+      "region": "関西",
+      "tier": "new",
+      "strength": 33,
+      "color": "#166534"
+    },
+    {
+      "id": "shiomi",
+      "name": "潮見大学",
+      "short": "潮見",
+      "region": "中国四国",
+      "tier": "mid",
+      "strength": 34,
+      "color": "#0284c7"
+    },
+    {
+      "id": "uzushio",
+      "name": "渦潮大学",
+      "short": "渦潮",
+      "region": "中国四国",
+      "tier": "new",
+      "strength": 29,
+      "color": "#0e7490"
+    },
+    {
+      "id": "shiranui",
+      "name": "不知火大学",
+      "short": "不知火",
+      "region": "九州",
+      "tier": "mid",
+      "strength": 39,
+      "color": "#dc2626"
+    },
+    {
+      "id": "haenokaze",
+      "name": "南風大学",
+      "short": "南風",
+      "region": "九州",
+      "tier": "mid",
+      "strength": 36,
+      "color": "#f97316"
+    },
+    {
+      "id": "sakurajima",
+      "name": "桜嶋大学",
+      "short": "桜嶋",
+      "region": "九州",
+      "tier": "new",
+      "strength": 31,
+      "color": "#db2777"
+    }
+  ]
+}

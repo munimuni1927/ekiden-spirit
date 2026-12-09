@@ -1,0 +1,281 @@
+{
+  "id": "izumo",
+  "kind": "ekiden",
+  "names": {
+    "official": "出雲全日本大学選抜駅伝競走",
+    "short": "出雲駅伝",
+    "organizer": "公益社団法人日本学生陸上競技連合、出雲市"
+  },
+  "editionRule": { "baseEdition": 38, "baseYear": 2026 },
+  "dateRule": { "month": 10, "rule": "10月第2月曜（スポーツの日）" },
+  "days": [
+    { "id": "main", "label": "本戦", "startTime": "09:10", "sectionNos": [1, 2, 3, 4, 5, 6] }
+  ],
+  "sections": [
+    {
+      "no": 1,
+      "distanceKm": 8.0,
+      "startPoint": "出雲大社正面鳥居前（勢溜）",
+      "endPoint": "出雲市役所・JAしまね前",
+      "surface": "road",
+      "headingDeg": 118,
+      "elevation": [
+        { "km": 0, "altitude": 12 }, { "km": 1, "altitude": 8 }, { "km": 2, "altitude": 5 },
+        { "km": 3, "altitude": 4 }, { "km": 4, "altitude": 4 }, { "km": 5, "altitude": 4 },
+        { "km": 6, "altitude": 5 }, { "km": 7, "altitude": 5 }, { "km": 8, "altitude": 5 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 19.5, "sd": 2.5 },
+        "humidity": { "mean": 76, "sd": 10 },
+        "windMs": { "mean": 1.5, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1350,
+        "recordYear": 2009,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 1420 },
+          { "edition": 37, "year": 2025, "timeS": 1408 },
+          { "edition": 38, "year": 2026, "timeS": 1362 }
+        ],
+        "medianS": 1420,
+        "medianNote": "第38回（2026年）の区間順位（オープン参加を含む22人）の中央値。1回分のみ"
+      }
+    },
+    {
+      "no": 2,
+      "distanceKm": 5.8,
+      "startPoint": "出雲市役所・JAしまね前",
+      "endPoint": "ゆめタウン斐川前",
+      "surface": "road",
+      "headingDeg": 72,
+      "elevation": [
+        { "km": 0, "altitude": 5 }, { "km": 1, "altitude": 5 }, { "km": 2, "altitude": 6 },
+        { "km": 3, "altitude": 11 }, { "km": 4, "altitude": 5 }, { "km": 5, "altitude": 4 },
+        { "km": 5.8, "altitude": 4 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 20.0, "sd": 2.5 },
+        "humidity": { "mean": 74, "sd": 10 },
+        "windMs": { "mean": 1.5, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 927,
+        "recordYear": 2022,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 946 },
+          { "edition": 37, "year": 2025, "timeS": 957 },
+          { "edition": 38, "year": 2026, "timeS": 942 }
+        ],
+        "medianS": 1004,
+        "medianNote": "第38回（2026年）の区間順位（22人）の中央値。1回分のみ"
+      }
+    },
+    {
+      "no": 3,
+      "distanceKm": 8.5,
+      "startPoint": "ゆめタウン斐川前",
+      "endPoint": "JAラピタひらた店前",
+      "surface": "road",
+      "headingDeg": 350,
+      "elevation": [
+        { "km": 0, "altitude": 4 }, { "km": 1, "altitude": 3 }, { "km": 2, "altitude": 3 },
+        { "km": 3, "altitude": 3 }, { "km": 4, "altitude": 2 }, { "km": 5, "altitude": 2 },
+        { "km": 6, "altitude": 3 }, { "km": 7, "altitude": 3 }, { "km": 8, "altitude": 3 },
+        { "km": 8.5, "altitude": 3 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 20.5, "sd": 2.5 },
+        "humidity": { "mean": 72, "sd": 10 },
+        "windMs": { "mean": 1.6, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1376,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 1422 },
+          { "edition": 37, "year": 2025, "timeS": 1420 },
+          { "edition": 38, "year": 2026, "timeS": 1376 }
+        ],
+        "medianS": 1521,
+        "medianNote": "第38回（2026年）の区間順位（22人）の中央値。1回分のみ"
+      }
+    },
+    {
+      "no": 4,
+      "distanceKm": 6.2,
+      "startPoint": "JAラピタひらた店前",
+      "endPoint": "鳶巣コミュニティセンター前",
+      "surface": "road",
+      "headingDeg": 239,
+      "elevation": [
+        { "km": 0, "altitude": 3 }, { "km": 1, "altitude": 4 }, { "km": 2, "altitude": 6 },
+        { "km": 3, "altitude": 8 }, { "km": 4, "altitude": 10 }, { "km": 5, "altitude": 9 },
+        { "km": 6, "altitude": 11 }, { "km": 6.2, "altitude": 10 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 21.0, "sd": 2.5 },
+        "humidity": { "mean": 70, "sd": 10 },
+        "windMs": { "mean": 1.6, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1030,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 1062 },
+          { "edition": 37, "year": 2025, "timeS": 1040 },
+          { "edition": 38, "year": 2026, "timeS": 1030 }
+        ],
+        "medianS": 1113,
+        "medianNote": "第38回（2026年）の区間順位（22人）の中央値。1回分のみ"
+      }
+    },
+    {
+      "no": 5,
+      "distanceKm": 6.4,
+      "startPoint": "鳶巣コミュニティセンター前",
+      "endPoint": "島根ワイナリー前",
+      "surface": "road",
+      "headingDeg": 209,
+      "elevation": [
+        { "km": 0, "altitude": 10 }, { "km": 1, "altitude": 12 }, { "km": 2, "altitude": 9 },
+        { "km": 3, "altitude": 8 }, { "km": 4, "altitude": 10 }, { "km": 5, "altitude": 9 },
+        { "km": 6, "altitude": 8 }, { "km": 6.4, "altitude": 8 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 21.5, "sd": 2.5 },
+        "humidity": { "mean": 68, "sd": 10 },
+        "windMs": { "mean": 1.7, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1055,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 1092 },
+          { "edition": 37, "year": 2025, "timeS": 1074 },
+          { "edition": 38, "year": 2026, "timeS": 1055 }
+        ],
+        "medianS": 1112,
+        "medianNote": "第38回（2026年）の区間順位（22人）の中央値。1回分のみ"
+      }
+    },
+    {
+      "no": 6,
+      "distanceKm": 10.2,
+      "startPoint": "島根ワイナリー前",
+      "endPoint": "出雲ドーム前",
+      "surface": "road",
+      "headingDeg": 111,
+      "elevation": [
+        { "km": 0, "altitude": 8 }, { "km": 1, "altitude": 6 }, { "km": 2, "altitude": 5 },
+        { "km": 3, "altitude": 5 }, { "km": 4, "altitude": 6 }, { "km": 5, "altitude": 6 },
+        { "km": 6, "altitude": 7 }, { "km": 7, "altitude": 7 }, { "km": 8, "altitude": 8 },
+        { "km": 9, "altitude": 9 }, { "km": 10, "altitude": 10 }, { "km": 10.2, "altitude": 10 }
+      ],
+      "elevationEstimated": true,
+      "climate": {
+        "tempC": { "mean": 22.0, "sd": 2.5 },
+        "humidity": { "mean": 65, "sd": 10 },
+        "windMs": { "mean": 1.8, "sd": 1.0 },
+        "rainChance": 0.15,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1697,
+        "recordYear": 2009,
+        "recentWinnersS": [
+          { "edition": 36, "year": 2024, "timeS": 1743 },
+          { "edition": 37, "year": 2025, "timeS": 1755 },
+          { "edition": 38, "year": 2026, "timeS": 1740 }
+        ],
+        "medianS": 1903,
+        "medianNote": "第38回（2026年）の区間順位（22人）の中央値。1回分のみ"
+      }
+    }
+  ],
+  "ruleSets": [
+    {
+      "id": "izumo-37",
+      "editionFrom": 37,
+      "field": {
+        "totalTeams": 22,
+        "seeds": 0,
+        "qualifiers": 20,
+        "selectTeam": { "name": "中国四国学連選抜", "ranked": false },
+        "regionalSlots": [
+          { "region": "北海道", "count": 2 },
+          { "region": "東北", "count": 1, "note": "第38回は東北学連選抜として出場（順位あり）" },
+          { "region": "関東", "count": 10, "note": "前回の箱根駅伝のシード10校" },
+          { "region": "北信越", "count": 2 },
+          { "region": "東海", "count": 1 },
+          { "region": "関西", "count": 2 },
+          { "region": "中国四国", "count": 1 },
+          { "region": "九州", "count": 1 }
+        ],
+        "invited": [{ "name": "米国アイビーリーグ選抜", "count": 1 }],
+        "note": "各地区学連が選抜する20チーム＋国外1チーム（アイビーリーグ選抜、順位あり）＋オープン参加の中国四国学連選抜（順位なし）で計22チーム"
+      },
+      "entry": {
+        "teamEntryMax": 10,
+        "reserves": 2,
+        "maxSameDayChanges": 2,
+        "note": "チーム編成は選手8人（チームエントリーで選手2人を追加でき最大10人）。メンバーエントリーは正選手6人＋補員2人。当日変更は正選手と補員の入れ替えのみで最大2人（正選手同士の区間変更は不可）"
+      },
+      "kuriage": [
+        { "afterSection": 1, "minutesBehindLeader": 15 },
+        { "afterSection": 2, "minutesBehindLeader": 15 },
+        { "afterSection": 3, "minutesBehindLeader": 15 },
+        { "afterSection": 4, "minutesBehindLeader": 15 },
+        { "afterSection": 5, "minutesBehindLeader": 15 }
+      ],
+      "nextSeeds": 0,
+      "awards": ["overall", "section"],
+      "note": "出雲独自のシードはない（関東は前回箱根の上位10校）。スタート時刻は第15〜37回が13:05、第38回（2026年）から9:10に変更（熱中症対策）。1〜8位に賞状"
+    }
+  ],
+  "history": {
+    "overallRecordS": 7556,
+    "overallRecordYear": 2026,
+    "recentWinningTimesS": [
+      { "edition": 36, "year": 2024, "timeS": 7764 },
+      { "edition": 37, "year": 2025, "timeS": 7752 },
+      { "edition": 38, "year": 2026, "timeS": 7556 }
+    ]
+  },
+  "sources": [
+    { "url": "https://www.izumo-ekiden.jp/outline/index.html", "checkedAt": "2026-12-09", "note": "第38回大会要項。主催・期日・9:10スタート・区間と中継地点・地区別枠・エントリー・当日変更" },
+    { "url": "https://www.izumo-ekiden.jp/37/outline/index.html", "checkedAt": "2026-12-09", "note": "第37回大会要項。13:05スタート、地区別枠・エントリー・当日変更は第38回と同じ" },
+    { "url": "https://www.izumo-ekiden.jp/record/index.html", "checkedAt": "2026-12-09", "note": "第38回大会結果ページ。気象（9:10 曇21℃78%、10時 晴22℃70%、11時 晴24.5℃64%、風0.7〜1.2m/s）" },
+    { "url": "https://www.izumo-ekiden.jp/assets/pdf/record2026.pdf", "checkedAt": "2026-12-09", "note": "第38回総合成績。区間賞・区間新・従来の区間記録・区間順位（中央値の計算に使用）" },
+    { "url": "https://www.izumo-ekiden.jp/assets/pdf/5a.pdf", "checkedAt": "2026-12-09", "note": "第38回第5中継所通過記録。先頭から17分30秒遅れのチームが繰上。3a.pdf・4a.pdf では12分38秒・14分38秒遅れで繰上なし" },
+    { "url": "https://www.izumo-ekiden.jp/data/index.html", "checkedAt": "2026-12-09", "note": "過去の大会記録。区間記録（1区22:30・6区28:17は第21回）、コース距離の変遷（第26回から45.1km）" },
+    { "url": "https://www.city.izumo.shimane.jp/www/contents/1779759170408/files/shiryo3.pdf", "checkedAt": "2026-12-09", "note": "出雲市記者会見資料（2026年5月29日）。第38回からスタートを13:05→9:10に変更。第35〜37回のスタート時気温24.5/28.5/26.0℃" },
+    { "url": "https://www.city.izumo.shimane.jp/www/contents/1761884051936/simple/shiryo02.pdf", "checkedAt": "2026-12-09", "note": "第37回結果（優勝2:09:12、区間賞タイム）" },
+    { "url": "https://www.city.izumo.shimane.jp/www/contents/1729557475743/simple/siryou05.pdf", "checkedAt": "2026-12-09", "note": "第36回結果（優勝2:09:24、区間賞タイム。4区は資料上『17分42分』の誤記で17分42秒と判断）" }
+  ],
+  "estimated": [
+    "sections[*].elevation: 公式の高低図が見つからないため、地形（出雲大社前の下り、斐伊川の橋、北山山麓の起伏、出雲平野の平地）から推定",
+    "sections[*].headingDeg: スタート・中継地点・フィニッシュの位置関係（地図上の直線方向）から推定",
+    "sections[*].climate: 9:10スタートは第38回の1回だけのため、その実測（21〜24.5℃、湿度64〜78%、弱風）と10月中旬の出雲の平年的な朝〜昼前の気温から推定。sd は目安",
+    "sections[*].climate.prevailingWindFromDeg: 1回分（北東〜東北東の弱風）しかなく決められないため省略",
+    "sections[*].climate.rainChance: 10月中旬の山陰の降水傾向からの目安",
+    "sections[*].reference.medianS: 第38回の1回分だけから計算",
+    "ruleSets[izumo-37].kuriage: 要項に繰り上げの基準が見つからない。第38回の通過記録（第3・第4中継所で12分38秒・14分38秒遅れは繰上なし、第5中継所で17分30秒遅れは繰上）から全中継所15分と推定",
+    "ruleSets[izumo-37].field.regionalSlots[関東].note: 『前回箱根駅伝のシード10校』という選び方は要項に書かれておらず、関東学連の推薦方法として一般に知られている内容による",
+    "ruleSets[izumo-37].editionFrom: 第37・38回の要項で同じ内容であることだけ確認。第36回以前は未確認"
+  ]
+}

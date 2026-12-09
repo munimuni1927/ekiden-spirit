@@ -1,0 +1,61 @@
+{
+  "_note": "実況テンプレート。{team} {runner} {target} {targetTeam} {section} {rank} {time} {gap} {km} {point} が置き換わる。同じ種類の中からランダムに選ぶ",
+  "start": [
+    "さあ号砲が鳴りました！{label}、いよいよスタートです！",
+    "スタートしました！各校の思いを乗せたたすきが、いま動き出します！"
+  ],
+  "pass": [
+    "{team}の{runner}、{targetTeam}をかわして前へ！",
+    "抜いた！{runner}（{team}）がここで{targetTeam}を捉えました！",
+    "{team}が順位を上げる！{runner}、力強い走りです！"
+  ],
+  "follow": [
+    "{runner}（{team}）、{targetTeam}の背中にぴたりとついた！",
+    "{team}の{runner}、食らいつく！離されません！"
+  ],
+  "drop": [
+    "{runner}（{team}）、ここで少し離された……！",
+    "{targetTeam}がじわじわと差を広げる！{team}は苦しくなってきたか"
+  ],
+  "brake": [
+    "おっと、{team}の{runner}のペースが落ちている！大丈夫か！",
+    "{runner}（{team}）、苦しい表情！ここでまさかのブレーキか！"
+  ],
+  "spurt": [
+    "{runner}（{team}）、ラストスパート！",
+    "残りわずか、{team}の{runner}がギアを上げた！"
+  ],
+  "relayTop": [
+    "{team}、トップでたすきリレー！{section}は{runner}、{time}の走り！",
+    "先頭は{team}！{point}を真っ先に駆け抜けました！"
+  ],
+  "relay": [
+    "{rank}位で{team}がたすきをつなぎます。トップとの差は{gap}",
+    "{team}、{rank}番目に{point}へ。{runner}は{time}"
+  ],
+  "kuriage": [
+    "ああっと、{point}で{team}が繰り上げスタート……たすきは届きませんでした",
+    "{team}、無念の繰り上げスタート。それでも次の走者が前を向いて走り出します"
+  ],
+  "finishTop": [
+    "{team}、いまトップでフィニッシュ！{time}！",
+    "ゴール！{team}が栄光のテープを切りました！"
+  ],
+  "finish": [
+    "{team}、{rank}位でフィニッシュ。{time}",
+    "{rank}位は{team}。最後まで力を出し切りました"
+  ],
+  "sectionRecord": [
+    "区間新記録です！{team}の{runner}、{section}を{time}！",
+    "これは速い！{runner}（{team}）、{section}の区間記録を塗り替えました！"
+  ],
+  "split": [
+    "{km}km地点の通過順位の速報です。トップは{team}、以下{others}",
+    "{km}km通過の速報！現在トップは{team}。ボーダー付近は大混戦です"
+  ],
+  "directive": {
+    "push": ["監督から声が飛ぶ！「行け！ここで勝負だ！」", "運営管理車から「仕掛けろ！」の声！"],
+    "hold": ["監督の指示は「まだ抑えろ、我慢だ」", "「焦るな、リズムを守れ」と監督"],
+    "chase": ["「前が見えてるぞ、追え！」と監督の檄！", "監督「前を追え！差は詰まってる！」"]
+  }
+}

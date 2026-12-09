@@ -1,0 +1,225 @@
+{
+  "id": "hakone-qualifier",
+  "kind": "qualifier",
+  "forRace": "hakone",
+  "names": {
+    "official": "東京箱根間往復大学駅伝競走予選会",
+    "short": "箱根駅伝予選会",
+    "organizer": "一般社団法人関東学生陸上競技連盟（共催：読売新聞社）"
+  },
+  "editionRule": {
+    "baseEdition": 103,
+    "baseYear": 2026
+  },
+  "dateRule": {
+    "month": 10,
+    "rule": "10月中旬の土曜日・8時30分スタート（2024年10月19日、2025年10月18日、2026年10月17日）"
+  },
+  "event": "half",
+  "venue": {
+    "name": "陸上自衛隊立川駐屯地～立川市街地～国営昭和記念公園",
+    "surface": "mixed"
+  },
+  "course": {
+    "distanceKm": 21.0975,
+    "elevation": [
+      { "km": 0, "altitude": 93 },
+      { "km": 1, "altitude": 93 },
+      { "km": 2, "altitude": 93 },
+      { "km": 3, "altitude": 93 },
+      { "km": 4, "altitude": 93 },
+      { "km": 5, "altitude": 93 },
+      { "km": 6, "altitude": 92 },
+      { "km": 7, "altitude": 90 },
+      { "km": 8, "altitude": 88 },
+      { "km": 9, "altitude": 87 },
+      { "km": 10, "altitude": 88 },
+      { "km": 11, "altitude": 90 },
+      { "km": 12, "altitude": 92 },
+      { "km": 13, "altitude": 94 },
+      { "km": 14, "altitude": 95 },
+      { "km": 15, "altitude": 96 },
+      { "km": 16, "altitude": 99 },
+      { "km": 17, "altitude": 97 },
+      { "km": 18, "altitude": 100 },
+      { "km": 19, "altitude": 98 },
+      { "km": 20, "altitude": 96 },
+      { "km": 21, "altitude": 97 },
+      { "km": 21.0975, "altitude": 97 }
+    ],
+    "elevationEstimated": true,
+    "description": "ハーフマラソン（21.0975km、公認コース）。スタート直後は陸上自衛隊立川駐屯地の滑走路を周回する平坦区間で、数百人が一斉にスタートするため序盤は密集する。その後、立川市街地の一般道路を走り、終盤は国営昭和記念公園内の園路に入る。公園内は細かなアップダウンとカーブが続き、終盤の消耗が順位を分ける。全体の標高差は10m程度と小さい。レースは1時間24分で打ち切り。"
+  },
+  "format": {
+    "maxEntriesPerTeam": 16,
+    "maxStartersPerTeam": 12,
+    "minStartersPerTeam": 10,
+    "countedTop": 10,
+    "scoring": "sum-time"
+  },
+  "entryStandard": {
+    "event": "m10000",
+    "maxS": 2040,
+    "note": "エントリー者全員が、前年1月1日から申込期日前日までに10000m 34分00秒以内、またはハーフマラソン 73分00秒以内の公認記録を持つこと。本予選会と箱根本戦の出場回数が通算4回未満の者に限る（エントリーした時点で出場1回と数える）。"
+  },
+  "ruleSets": [
+    {
+      "id": "hakone-q-100-memorial",
+      "editionFrom": 100,
+      "editionTo": 100,
+      "passingTeams": 13,
+      "eligibleRegion": "全国",
+      "note": "第100回記念大会用の予選会（2023年10月）。全国の大学が参加可能で、13校が通過。"
+    },
+    {
+      "id": "hakone-q-101-103",
+      "editionFrom": 101,
+      "editionTo": 103,
+      "passingTeams": 10,
+      "eligibleRegion": "関東",
+      "note": "関東学連の男子登録者のみ。上位10校が通過し、落選校の選手から関東学生連合チーム（オープン参加）を編成。第103回予選会（2026年10月）が10枠で行われる最後の予選会。"
+    },
+    {
+      "id": "hakone-q-104-memorial",
+      "editionFrom": 104,
+      "editionTo": 104,
+      "passingTeams": 15,
+      "eligibleRegion": "全国",
+      "note": "第104回本戦（2028年1月）は記念大会。本戦は単独25校＋日本学生選抜チームの計26チーム。シード10校を引くと予選会通過は15校。予選会（2027年10月）には全国の大学が参加可能（大学院生は大学院チームで資格を得た場合のみ）。関東学生連合の代わりに、予選会の結果から日本学生選抜チームを編成。"
+    },
+    {
+      "id": "hakone-q-105-107",
+      "editionFrom": 105,
+      "editionTo": 107,
+      "passingTeams": 13,
+      "eligibleRegion": "関東",
+      "note": "通常大会。本戦は単独23校＋関東学生連合の計24チーム。シード10校を引くと予選会通過は13校。"
+    },
+    {
+      "id": "hakone-q-108-memorial",
+      "editionFrom": 108,
+      "editionTo": 108,
+      "passingTeams": 15,
+      "eligibleRegion": "全国",
+      "note": "記念大会（回数・西暦ともに4の倍数の年＝五輪イヤーの年明け、2032年1月）。全国の大学が参加可能。"
+    },
+    {
+      "id": "hakone-q-109-111",
+      "editionFrom": 109,
+      "editionTo": 111,
+      "passingTeams": 13,
+      "eligibleRegion": "関東",
+      "note": "通常大会。"
+    },
+    {
+      "id": "hakone-q-112-memorial",
+      "editionFrom": 112,
+      "editionTo": 112,
+      "passingTeams": 15,
+      "eligibleRegion": "全国",
+      "note": "記念大会（2036年1月）。全国の大学が参加可能。"
+    },
+    {
+      "id": "hakone-q-113-later",
+      "editionFrom": 113,
+      "passingTeams": 13,
+      "eligibleRegion": "関東",
+      "note": "通常大会。ただし以後も回数が4の倍数（116, 120, …）の回は記念大会として、通過15校・全国参加可で扱うこと。回の数え方：予選会は本戦と同じ回数で呼ぶ（2026年10月の第103回予選会 → 2027年1月の第103回本戦）。開催暦年 = 回数 + 1923。"
+    }
+  ],
+  "climate": {
+    "tempC": { "mean": 17, "sd": 3 },
+    "humidity": { "mean": 70, "sd": 15 },
+    "windMs": { "mean": 2, "sd": 1 },
+    "prevailingWindFromDeg": 0,
+    "rainChance": 0.25,
+    "isNight": false
+  },
+  "reference": [
+    {
+      "year": 2024,
+      "topTeamTotalS": 39156,
+      "lastPassingTeamTotalS": 39685,
+      "individualWinnerS": 3659,
+      "teamsEntered": 43,
+      "note": "第101回予選会（2024年10月19日）。1位10時間52分36秒、10位11時間01分25秒（11位と1秒差）。季節外れの暑さ（報道では午前9時の気温23.2℃）で全体に低調。個人1位1時間00分59秒。"
+    },
+    {
+      "year": 2025,
+      "topTeamTotalS": 37943,
+      "lastPassingTeamTotalS": 38216,
+      "individualWinnerS": 3616,
+      "teamsEntered": 42,
+      "note": "第102回予選会（2025年10月18日）。1位10時間32分23秒、10位10時間36分56秒、11位10時間37分13秒。個人1位1時間00分16秒。出走42校（うち1校は記録なし）。"
+    },
+    {
+      "year": 2026,
+      "topTeamTotalS": 37890,
+      "lastPassingTeamTotalS": 38408,
+      "individualWinnerS": 3648,
+      "teamsEntered": 45,
+      "note": "第103回予選会（2026年10月17日）。1位10時間31分30秒、10位10時間40分08秒、11位10時間41分54秒（差1分46秒）。個人1位1時間00分48秒、日本人トップは1時間01分05秒。"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/161a1408ab06f0e039e127c9b8798c8cea71b505.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第103回予選会 要項（主催・期日・8時30分スタート・コース・参加資格・エントリー10〜16名・出場10〜12名・上位10名合計・10校通過・1時間24分打ち切り）"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/103yosen_teamresult.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第103回予選会 チーム成績（45校）"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/103yose_kozin.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第103回予選会 個人結果"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2025/6b6d44f5d04bfd409fa5cbacfe78bf6a512f4c67.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第102回予選会 チーム成績"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2025/4b9d8eba71ef43cd420d18d1546f7c8d8e8ba630.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第102回予選会 個人結果"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2024/16309058d95ff60c61ec134607349610af9ace29.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第101回予選会 号外（チーム順位・合計タイム・43チーム）"
+    },
+    {
+      "url": "https://www.kgrr.org/files/competition/110/40/kojin10191400.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第101回予選会 個人成績（関東学連）"
+    },
+    {
+      "url": "https://www.kgrr.org/files/upload/202512/hakone_innovation.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "関東学連 2025年12月25日発表「箱根駅伝 記念大会改革と出走チーム数増加について」"
+    },
+    {
+      "url": "https://www.rikujyokyogi.co.jp/archives/194232",
+      "checkedAt": "2026-12-09",
+      "note": "月刊陸上競技の改革報道（シード校数は今後協議）"
+    },
+    {
+      "url": "https://number.bunshun.jp/articles/-/863447",
+      "checkedAt": "2026-12-09",
+      "note": "2024年予選会の暑さ（午前9時23.2℃）に関する報道"
+    }
+  ],
+  "estimated": [
+    "course.elevation: 公式の高低図が見つからず、地形図の一般的な標高（立川駐屯地・立川市街・昭和記念公園で約87〜100m）から推定。駐屯地・市街地・公園の区間の境目（約6km・約14km）も推定",
+    "course.description: 区間の距離配分と公園内の起伏の説明は報道・一般情報からの推定",
+    "climate: 10月中旬8時30分〜10時の立川周辺の平年値と過去の大会報道（2024年は午前9時23.2℃の異例の暑さ）からの推定。風向（北寄り）・雨の確率も推定",
+    "ruleSets[hakone-q-104-memorial].passingTeams / ruleSets[hakone-q-105-107].passingTeams ほか第104回以降: 関東学連の発表は本戦の出走チーム数（記念大会26、通常大会24）のみで、シード校数は『今後協議』。シード10校が続く前提で通過校数（15・13）を計算",
+    "ruleSets[hakone-q-108-memorial] 以降: 『回数・西暦ともに4の倍数の年に記念大会』という発表から機械的に割り当て",
+    "ruleSets[hakone-q-100-memorial]: 第100回予選会（2023年）の通過13校・全国参加可は今回の調査で一次資料を開いていない（第101回号外の『100回記念で通常より3校多い23校が出場』の記述と一致）",
+    "reference[2024].teamsEntered: 号外の順位表の校数（43）を出場校数とした"
+  ]
+}

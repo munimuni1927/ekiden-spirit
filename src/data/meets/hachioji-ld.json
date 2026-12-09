@@ -1,0 +1,56 @@
+{
+  "id": "hachioji-ld",
+  "kind": "meet",
+  "names": {
+    "official": "八王子ロングディスタンス",
+    "short": "八王子LD",
+    "organizer": "八王子ロングディスタンス実行委員会"
+  },
+  "occurrences": [
+    {
+      "month": 11,
+      "weekOfMonth": 4,
+      "label": "11月下旬の土曜（夕方〜夜）",
+      "startTimeNote": "10000mを7〜8組。遅い組から走り、最終組は18時台スタートの夜のレース",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 8, "sd": 2.5 },
+        "humidity": { "mean": 65, "sd": 12 },
+        "windMs": { "mean": 1.2, "sd": 0.8 },
+        "rainChance": 0.15,
+        "isNight": true
+      }
+    }
+  ],
+  "events": ["m10000"],
+  "venue": {
+    "name": "上柚木公園陸上競技場",
+    "surface": "track",
+    "city": "東京都八王子市"
+  },
+  "heats": [
+    { "event": "m10000", "label": "最終組", "targetTimeS": 1625, "fieldSize": 30, "minPbS": 1670 },
+    { "event": "m10000", "label": "後半の組（5・6組）", "targetTimeS": 1655, "fieldSize": 30, "minPbS": 1695 },
+    { "event": "m10000", "label": "中間の組（3・4組）", "targetTimeS": 1690, "fieldSize": 30, "minPbS": 1720 },
+    { "event": "m10000", "label": "最初の組（1・2組）", "targetTimeS": 1712, "fieldSize": 30 }
+  ],
+  "entry": {
+    "standard": { "event": "m10000", "maxS": 1750 },
+    "note": "実業団と大学のトップ選手が集まる高速の10000m記録会。ペースメーカーがつき、最終組は27分00秒前後の争いになる。2022年は町田GIONスタジアムで開催。年によって5000mのレースが入ることもある"
+  },
+  "sources": [
+    { "url": "https://japanrunningnews.blogspot.com/2025/11/mebuki-suzuki-270592-nr-at-hachioji.html", "checkedAt": "2026-12-09", "note": "2025年11月22日開催。7組。最終組1位27分01秒70、10位27分23秒21、20位27分57秒71。条件はとても良かった" },
+    { "url": "https://hakonankit-fd.com/article/post-25562.html", "checkedAt": "2026-12-09", "note": "2025年の各組の1着：1組28分35秒29、2組28分30秒56、3組28分08秒20、4組28分09秒27、5組27分36秒64、6組27分33秒84、7組27分01秒70" },
+    { "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/1122", "checkedAt": "2026-12-09", "note": "2025年11月22日（土）上柚木公園陸上競技場" },
+    { "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2023/1125", "checkedAt": "2026-12-09", "note": "2023年11月25日（土）上柚木公園陸上競技場。最終7組は18時20分スタート" },
+    { "url": "https://www.mhi.com/marathon/jp/result/20221126.html", "checkedAt": "2026-12-09", "note": "2022年は町田GIONスタジアムで開催" },
+    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662", "checkedAt": "2026-12-09", "note": "気象庁 東京の平年値（11月：平均12.5℃、湿度64%）。八王子は内陸で夜はさらに冷えるとして推定" }
+  ],
+  "estimated": [
+    "names.organizer: 公式サイト・要項を確認できず推定",
+    "occurrences[0].climate: 東京の平年値から、内陸の八王子の夜（18〜20時）として推定",
+    "heats[].fieldSize: 2025年の結果記事は一部の選手しか載せていないため、1組30人前後と推定",
+    "heats[].minPbS: 組分けの公式な基準はなく、2025年の各組の1着タイムから推定",
+    "entry.standard: 参加標準記録の公式な数値が見つからず、最初の組の水準（1着28分35秒前後）から29分10秒とした"
+  ]
+}

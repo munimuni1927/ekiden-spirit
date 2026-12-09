@@ -1,0 +1,56 @@
+# 駅伝育成ゲーム（Ekiden-game）
+
+パワプロのサクセスモードのような、大学三大駅伝の育成シミュレーションゲーム。
+まずブラウザ版を作り、将来はスマホアプリ化と広告収益（リワード広告）を予定している。
+
+## 必ず守ること
+- 詳しい仕様は docs/spec.md にある。作業の前に必要な部分を読むこと
+- 技術スタック：TypeScript + Vite + React + Zustand、テストは Vitest
+- ゲームのロジック（src/core/）は React やブラウザのAPIに依存させない
+- セーブは StorageService、広告は AdService を通して扱う（直接呼ばない）
+- バランス調整用の数値は src/core/balance.ts にまとめる
+- 大会データは src/data/races/ に置き、出典URLと確認日を書く
+- KONAMIの商標・キャラ・素材、大会の公式ロゴや写真、実在の選手名は使わない
+- フェーズが終わったら、npm run build と npm test を通してから git にコミットし、報告して私の確認を待つ
+- 報告や説明は日本語で、専門用語は短く補足する
+
+## 進み具合
+- フェーズ1（土台・型・乱数・サービス・大会データ・レースシミュレーション＋テスト）：完了
+- 次はフェーズ2（レース観戦画面と結果画面）
+
+## ディレクトリ構成
+- `src/core/` ゲームロジック（純粋な TypeScript）
+  - `rng/` シード付き乱数（xoshiro128**）。`Math.random` は使わない
+  - `balance.ts` バランス用の数値すべて
+  - `types/` 型（`data.ts` は JSON の形、`runner.ts` 選手、`race.ts` レース）
+  - `runner/` 能力・ランク・走力モデル（`flatTime`）・特殊能力の効果判定
+  - `course/` 標高→100mごとの勾配テーブル、天気
+  - `sim/engine.ts` 1秒刻みのレースエンジン（単位を1秒にした理由は冒頭のコメント）
+  - `sim/ekidenDay.ts` 駅伝の1日（中継・繰り上げ・時差スタート）、`sim/massStart.ts` 一斉スタート
+  - `race/` 大会運営：`rules.ts`（ルールセット・出場校）、`ekidenRace.ts`（2日制）、`qualifier.ts`（予選会・選考会）、`order.ts`（オーダー）、`season.ts`（予選会→本戦をつなぐ）、`stats.ts`
+  - `teams/generate.ts` 架空の大学の選手を自動生成
+  - `commentary/` 実況（イベント→テンプレートの文章）
+  - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
+- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況）。読み込み口は `src/data/index.ts`（core からは import しない）
+- `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
+- `src/app/` React の画面と Zustand ストア
+- `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
+- `scripts/` 確認用（`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
+
+## コーディングルール
+- core の関数・クラスは、データ（大学・大会）を引数で受け取る。core から `src/data`・`app`・`platform` を import しない
+- 乱数は必ず `Rng`（シード付き）を使い、同じシードで同じ結果になるようにする
+- 時間は秒、距離は km（コース内部は m）。表示は `formatTime`
+- 新しい数値を足すときは balance.ts に、意味をコメントで書く
+- 大会のルールは回ごとの `ruleSets`（editionFrom / editionTo。以後ずっとなら省略か null）で持つ
+- 固有名詞（大会名・中継所名・大学名）は JSON に置き、コードに書かない
+
+## データの出典の書き方
+- 各 JSON に `sources: [{ url, checkedAt: "YYYY-MM-DD", note }]`
+- 推測した値は `estimated: ["項目のパス: 理由"]` に必ず書く
+- 標高を推定したら `elevationEstimated: true`
+- 一覧は docs/data-sources.md（JSON から作り直せる）
+
+## バランスの確認方法
+- `npx vite-node scripts/calibrate.ts hakone 6` で区間賞・中央値・優勝タイムを実際の大会と比べる
+- テスト（tests/hakone.test.ts）で、箱根の全区間が実際の ±5% 以内かを確認している

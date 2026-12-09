@@ -1,0 +1,56 @@
+{
+  "id": "march-taikousen",
+  "kind": "meet",
+  "names": {
+    "official": "MARCH対抗戦",
+    "short": "MARCH対抗戦",
+    "organizer": "MARCH対抗戦実行委員会（明治・青山学院・立教・中央・法政の5大学）"
+  },
+  "occurrences": [
+    {
+      "month": 11,
+      "weekOfMonth": 4,
+      "label": "11月下旬（夕方〜夜）",
+      "startTimeNote": "10000mを4組。中継は17時ごろから、最終組は夜",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 9, "sd": 2.5 },
+        "humidity": { "mean": 65, "sd": 12 },
+        "windMs": { "mean": 1.5, "sd": 0.8 },
+        "rainChance": 0.15,
+        "isNight": true
+      }
+    }
+  ],
+  "events": ["m10000"],
+  "venue": {
+    "name": "町田GIONスタジアム",
+    "surface": "track",
+    "city": "東京都町田市"
+  },
+  "heats": [
+    { "event": "m10000", "label": "4組（最終組）", "targetTimeS": 1660, "fieldSize": 18, "minPbS": 1710 },
+    { "event": "m10000", "label": "3組", "targetTimeS": 1700, "fieldSize": 22, "minPbS": 1740 },
+    { "event": "m10000", "label": "2組", "targetTimeS": 1732, "fieldSize": 20, "minPbS": 1770 },
+    { "event": "m10000", "label": "1組", "targetTimeS": 1761, "fieldSize": 20 }
+  ],
+  "entry": {
+    "maxPerTeam": 16,
+    "note": "明治・青山学院・立教・中央・法政の5大学による10000mの対抗戦。各大学の上位10人のタイムの合計で順位を決める。2025年は11月22日（土）、2026年は11月22日（日）に開催"
+  },
+  "sources": [
+    { "url": "https://hakonankit-fd.com/article/post-25562.html", "checkedAt": "2026-12-09", "note": "2025年11月22日開催。4組。各組の1着：1組29分21秒10、2組28分52秒35、3組28分20秒82、4組27分37秒62" },
+    { "url": "https://japanrunningnews.blogspot.com/2025/11/mebuki-suzuki-270592-nr-at-hachioji.html", "checkedAt": "2026-12-09", "note": "2025年の最終4組は完走15人、1位27分37秒62、10位28分08秒26" },
+    { "url": "https://bestcalendar.jp/press/167064", "checkedAt": "2026-12-09", "note": "MARCH対抗戦2026：2026年11月22日（日）町田GIONスタジアム、男子10000m全4組、各大学上位10人の合計タイムで順位。ABEMA中継は17時から" },
+    { "url": "https://japanrunningnews.blogspot.com/2023/11/aoyama-gakuin-dominates-march-taikosen.html", "checkedAt": "2026-12-09", "note": "2023年は水曜の夜に町田で開催" },
+    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662", "checkedAt": "2026-12-09", "note": "気象庁 東京の平年値（11月）。気候の推定に使用" }
+  ],
+  "estimated": [
+    "names.organizer: 主催者名が確認できず推定（発起人は青山学院大学陸上競技部の監督とされる）",
+    "occurrences[0].weekOfMonth: 2025・2026年とも11月22日だったため第4週とした",
+    "occurrences[0].climate: 東京の平年値から、町田の夜の値として推定",
+    "heats[].fieldSize: 結果記事は一部しか載せていないため、5大学×16人前後を4組に分けたとして推定",
+    "heats[].minPbS: 組分けの公式な基準はなく、2025年の各組の1着タイムから推定",
+    "entry.maxPerTeam: 公式な上限人数が見つからず、1校あたり16人前後と推定"
+  ]
+}

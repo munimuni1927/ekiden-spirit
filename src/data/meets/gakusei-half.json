@@ -1,0 +1,72 @@
+{
+  "id": "gakusei-half",
+  "kind": "meet",
+  "names": {
+    "official": "日本学生ハーフマラソン選手権大会",
+    "short": "学生ハーフ",
+    "organizer": "公益社団法人日本学生陸上競技連合"
+  },
+  "occurrences": [
+    {
+      "month": 2,
+      "weekOfMonth": 1,
+      "label": "2月上旬の日曜（香川丸亀国際ハーフマラソンと同時開催）",
+      "startTimeNote": "昼ごろスタート。スタート順はWAスコアリングテーブルのスコア順",
+      "isNight": false,
+      "climate": {
+        "tempC": { "mean": 8, "sd": 2.5 },
+        "humidity": { "mean": 58, "sd": 12 },
+        "windMs": { "mean": 4.0, "sd": 2.0 },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.15,
+        "isNight": false
+      }
+    }
+  ],
+  "events": ["half"],
+  "venue": {
+    "name": "香川県立丸亀競技場付属ハーフマラソンコース",
+    "surface": "road",
+    "city": "香川県丸亀市"
+  },
+  "course": {
+    "distanceKm": 21.0975,
+    "elevation": [
+      { "km": 0, "altitude": 5 },
+      { "km": 3, "altitude": 4 },
+      { "km": 6, "altitude": 6 },
+      { "km": 9, "altitude": 3 },
+      { "km": 12, "altitude": 4 },
+      { "km": 15, "altitude": 6 },
+      { "km": 18, "altitude": 4 },
+      { "km": 21.0975, "altitude": 5 }
+    ],
+    "elevationEstimated": true,
+    "description": "丸亀競技場を発着し、瀬戸内海沿いの市街地を往復するほぼ平坦な高速コース（日本陸連・WA公認）。冬の季節風で向かい風になる区間がある。実業団・海外招待選手と同じレースを走るため、記録が出やすい"
+  },
+  "heats": [
+    { "event": "half", "label": "先頭集団", "targetTimeS": 3640, "fieldSize": 20, "minPbS": 3780 },
+    { "event": "half", "label": "第2集団", "targetTimeS": 3740, "fieldSize": 60, "minPbS": 3870 },
+    { "event": "half", "label": "中位の集団", "targetTimeS": 3840, "fieldSize": 120, "minPbS": 4020 },
+    { "event": "half", "label": "後方の集団", "targetTimeS": 3990, "fieldSize": 100 }
+  ],
+  "entry": {
+    "standard": { "event": "half", "maxS": 4200 },
+    "note": "日本学連の会員で、ハーフ1時間10分以内または10000m 30分00秒以内の標準記録を持つ選手。ハーフの記録上位250人＋スコアリングテーブル枠50人の上限あり。1校あたりの人数制限は要項に書かれていない。以前は3月に東京・立川（陸上自衛隊立川駐屯地〜国営昭和記念公園）で行われていたが、遅くとも2025年（第28回）からは2月の丸亀で開催（2024年の第27回の会場は未確認）"
+  },
+  "sources": [
+    { "url": "https://iuau.jp/jigyo/2025/29mhalf.pdf", "checkedAt": "2026-12-09", "note": "第29回要項：2026年2月1日（日）、香川県立丸亀競技場付属ハーフマラソンコース。標準記録 ハーフ1時間10分以内・10000m 30分00秒00以内。上限250名＋スコアリングテーブル枠50名。スタート順はWAスコア順" },
+    { "url": "https://www.iuau.jp/jigyo/2026/30mhalf.pdf", "checkedAt": "2026-12-09", "note": "第30回要項（暫定）：2027年2月7日（日）予定、同じ丸亀のコース" },
+    { "url": "https://hakonankit-fd.com/article/post-25939.html", "checkedAt": "2026-12-09", "note": "2026年2月1日の結果。風が強く中盤は向かい風" },
+    { "url": "https://www.mhi.com/marathon/jp/result/2026020102.html", "checkedAt": "2026-12-09", "note": "2026年丸亀ハーフ：1位59分07秒（大会新、学生）、学生の日本人で7位60分40秒" },
+    { "url": "https://www.waseda.jp/inst/athletic/?p=48578", "checkedAt": "2026-12-09", "note": "第28回（2025年2月2日、丸亀）学生1位1時間0分06秒" }
+  ],
+  "estimated": [
+    "occurrences[0].startTimeNote: スタート時刻を確認できず「昼ごろ」とした",
+    "occurrences[0].climate: 瀬戸内（香川）の2月上旬の昼の一般的な値として推定。強めの北西風は2026年の「風が強い」という記述と冬の季節風から",
+    "course.elevation: 公式の高低図がなく、海沿いの平坦な地形として推定",
+    "course.description: コースの細かい経路は未確認",
+    "heats: 記録会の「組」はないため、2025〜2026年の上位タイムと出場人数の上限（約300人）から集団のレベル分けを作った",
+    "heats[].minPbS: 公式な基準はなく、各集団についていける持ちタイムとして推定"
+  ]
+}

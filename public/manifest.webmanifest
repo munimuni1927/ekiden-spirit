@@ -1,0 +1,10 @@
+{
+  "name": "駅伝育成ゲーム",
+  "short_name": "駅伝育成",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

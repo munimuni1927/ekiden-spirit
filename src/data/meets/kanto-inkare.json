@@ -1,0 +1,56 @@
+{
+  "id": "kanto-inkare",
+  "kind": "meet",
+  "names": {
+    "official": "関東学生陸上競技対校選手権大会",
+    "short": "関東インカレ",
+    "organizer": "一般社団法人関東学生陸上競技連盟"
+  },
+  "occurrences": [
+    {
+      "month": 5,
+      "weekOfMonth": 3,
+      "label": "5月中旬〜下旬（4日間）",
+      "startTimeNote": "2026年は10000m 1部決勝が初日の17時50分、5000m 1部決勝が最終日の10時45分。予選はなく決勝のみ",
+      "isNight": false,
+      "climate": {
+        "tempC": { "mean": 20.5, "sd": 3 },
+        "humidity": { "mean": 65, "sd": 12 },
+        "windMs": { "mean": 2.5, "sd": 1.2 },
+        "rainChance": 0.3,
+        "isNight": false
+      }
+    }
+  ],
+  "events": ["m5000", "m10000"],
+  "venue": {
+    "name": "カンセキスタジアムとちぎ（2026年。年によって会場が変わる）",
+    "surface": "track",
+    "city": "栃木県宇都宮市"
+  },
+  "heats": [
+    { "event": "m5000", "label": "1部決勝", "targetTimeS": 815, "fieldSize": 40 },
+    { "event": "m5000", "label": "2部決勝", "targetTimeS": 820, "fieldSize": 40 },
+    { "event": "m10000", "label": "1部決勝", "targetTimeS": 1700, "fieldSize": 38 },
+    { "event": "m10000", "label": "2部決勝", "targetTimeS": 1695, "fieldSize": 40 }
+  ],
+  "entry": {
+    "maxPerTeam": 3,
+    "note": "関東の大学の対校戦。大学ごとに1部（上位16校）・2部・3部（大学院）に分かれ、各種目の8位までが得点。人数は1種目あたり1校3人まで。ハーフマラソンは2026年から別日・別会場（4月の焼津）で行われたため kanto-inkare-half に分けた"
+  },
+  "sources": [
+    { "url": "https://hakonankit-fd.com/article/post-24750.html", "checkedAt": "2026-12-09", "note": "2025年（5月）男子1部の上位8人：5000m 1位13分31秒83・8位13分49秒72、10000m 1位28分06秒37・8位29分08秒78、ハーフ 1位61分14秒・8位65分13秒（大学別まとめからの再構成）" },
+    { "url": "https://hakonankit-fd.com/article/post-26489.html", "checkedAt": "2026-12-09", "note": "第105回（2026年5月21〜24日）の日程。10000m 1部決勝5/21 17:50、5000m 1部決勝5/24 10:45。5000m・10000mは予選なし。各校のエントリーは1種目3人まで" },
+    { "url": "https://www.pref.tochigi.lg.jp/c09/hyokei/kanntouinkare.html", "checkedAt": "2026-12-09", "note": "2026年5月にカンセキスタジアムとちぎで開催" },
+    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662", "checkedAt": "2026-12-09", "note": "気象庁 東京の平年値（5月：平均18.8℃、湿度68%）。気候の推定に使用" }
+  ],
+  "estimated": [
+    "occurrences[0].weekOfMonth: 2024〜2026年の開催日（5月上旬〜下旬）から第3週とした",
+    "occurrences[0].climate: 東京の平年値から、宇都宮の5月下旬の昼〜夕方として推定",
+    "venue: 会場は年ごとに変わる。2025年の会場は確認できず、2026年の会場を入れた",
+    "heats[].targetTimeS: 1部は2025年の上位タイムから。2部は結果を確認できず、留学生が多く1部と同程度として推定",
+    "heats[].fieldSize: 出場人数の公式な数値を確認できず、1部16校×3人などから推定",
+    "entry.maxPerTeam: 公式要項は読めず、2026年の各校エントリー（1種目最大3人）から推定",
+    "entry.standard: 参加標準記録の数値を確認できず省略"
+  ]
+}

@@ -1,0 +1,2140 @@
+{
+  "id": "hakone",
+  "kind": "ekiden",
+  "names": {
+    "official": "東京箱根間往復大学駅伝競走",
+    "short": "箱根駅伝",
+    "organizer": "一般社団法人関東学生陸上競技連盟"
+  },
+  "editionRule": {
+    "baseEdition": 103,
+    "baseYear": 2027
+  },
+  "dateRule": {
+    "month": 1,
+    "day": 2,
+    "rule": "毎年1月2日（往路）・3日（復路）。両日とも8時00分スタート"
+  },
+  "days": [
+    {
+      "id": "ouro",
+      "label": "往路",
+      "startTime": "08:00",
+      "sectionNos": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "fukuro",
+      "label": "復路",
+      "startTime": "08:00",
+      "sectionNos": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "no": 1,
+      "distanceKm": 21.3,
+      "startPoint": "大手町 読売新聞社前",
+      "endPoint": "鶴見中継所",
+      "surface": "road",
+      "headingDeg": 200,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 3
+        },
+        {
+          "km": 1,
+          "altitude": 3
+        },
+        {
+          "km": 2,
+          "altitude": 3
+        },
+        {
+          "km": 3,
+          "altitude": 4
+        },
+        {
+          "km": 4,
+          "altitude": 3
+        },
+        {
+          "km": 5,
+          "altitude": 4
+        },
+        {
+          "km": 6,
+          "altitude": 4
+        },
+        {
+          "km": 7,
+          "altitude": 5
+        },
+        {
+          "km": 8,
+          "altitude": 8
+        },
+        {
+          "km": 9,
+          "altitude": 4
+        },
+        {
+          "km": 10,
+          "altitude": 3
+        },
+        {
+          "km": 11,
+          "altitude": 2
+        },
+        {
+          "km": 12,
+          "altitude": 2
+        },
+        {
+          "km": 13,
+          "altitude": 2
+        },
+        {
+          "km": 14,
+          "altitude": 2
+        },
+        {
+          "km": 15,
+          "altitude": 2
+        },
+        {
+          "km": 16,
+          "altitude": 3
+        },
+        {
+          "km": 17,
+          "altitude": 2
+        },
+        {
+          "km": 18,
+          "altitude": 3
+        },
+        {
+          "km": 19,
+          "altitude": 2
+        },
+        {
+          "km": 20,
+          "altitude": 2
+        },
+        {
+          "km": 21,
+          "altitude": 1
+        },
+        {
+          "km": 21.3,
+          "altitude": 1
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 4.5,
+          "sd": 1.8
+        },
+        "humidity": {
+          "mean": 55,
+          "sd": 8
+        },
+        "windMs": {
+          "mean": 2,
+          "sd": 1.2
+        },
+        "prevailingWindFromDeg": 340,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3628,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3662
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3667
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3628
+          }
+        ],
+        "medianS": 3722,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 2,
+      "distanceKm": 23.1,
+      "startPoint": "鶴見中継所",
+      "endPoint": "戸塚中継所",
+      "surface": "road",
+      "headingDeg": 228,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 1
+        },
+        {
+          "km": 1,
+          "altitude": 1
+        },
+        {
+          "km": 2,
+          "altitude": 2
+        },
+        {
+          "km": 3,
+          "altitude": 2
+        },
+        {
+          "km": 4,
+          "altitude": 2
+        },
+        {
+          "km": 5,
+          "altitude": 2
+        },
+        {
+          "km": 6,
+          "altitude": 6
+        },
+        {
+          "km": 7,
+          "altitude": 4
+        },
+        {
+          "km": 8,
+          "altitude": 1
+        },
+        {
+          "km": 9,
+          "altitude": 2
+        },
+        {
+          "km": 10,
+          "altitude": 2
+        },
+        {
+          "km": 11,
+          "altitude": 3
+        },
+        {
+          "km": 12,
+          "altitude": 7
+        },
+        {
+          "km": 13,
+          "altitude": 10
+        },
+        {
+          "km": 14,
+          "altitude": 25
+        },
+        {
+          "km": 15,
+          "altitude": 51
+        },
+        {
+          "km": 16,
+          "altitude": 38
+        },
+        {
+          "km": 17,
+          "altitude": 25
+        },
+        {
+          "km": 18,
+          "altitude": 19
+        },
+        {
+          "km": 19,
+          "altitude": 19
+        },
+        {
+          "km": 20,
+          "altitude": 22
+        },
+        {
+          "km": 21,
+          "altitude": 42
+        },
+        {
+          "km": 22,
+          "altitude": 24
+        },
+        {
+          "km": 23,
+          "altitude": 49
+        },
+        {
+          "km": 23.1,
+          "altitude": 52
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 6.6,
+          "sd": 1.5
+        },
+        "humidity": {
+          "mean": 46,
+          "sd": 8
+        },
+        "windMs": {
+          "mean": 2.8,
+          "sd": 1.2
+        },
+        "prevailingWindFromDeg": 355,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3909,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3967
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3931
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3909
+          }
+        ],
+        "medianS": 4020,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 3,
+      "distanceKm": 21.4,
+      "startPoint": "戸塚中継所",
+      "endPoint": "平塚中継所",
+      "surface": "road",
+      "headingDeg": 240,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 58
+        },
+        {
+          "km": 1,
+          "altitude": 68
+        },
+        {
+          "km": 2,
+          "altitude": 49
+        },
+        {
+          "km": 3,
+          "altitude": 53
+        },
+        {
+          "km": 4,
+          "altitude": 53
+        },
+        {
+          "km": 5,
+          "altitude": 46
+        },
+        {
+          "km": 6,
+          "altitude": 16
+        },
+        {
+          "km": 7,
+          "altitude": 11
+        },
+        {
+          "km": 8,
+          "altitude": 5
+        },
+        {
+          "km": 9,
+          "altitude": 10
+        },
+        {
+          "km": 10,
+          "altitude": 9
+        },
+        {
+          "km": 11,
+          "altitude": 7
+        },
+        {
+          "km": 12,
+          "altitude": 7
+        },
+        {
+          "km": 13,
+          "altitude": 6
+        },
+        {
+          "km": 14,
+          "altitude": 8
+        },
+        {
+          "km": 15,
+          "altitude": 12
+        },
+        {
+          "km": 16,
+          "altitude": 9
+        },
+        {
+          "km": 17,
+          "altitude": 4
+        },
+        {
+          "km": 18,
+          "altitude": 10
+        },
+        {
+          "km": 19,
+          "altitude": 9
+        },
+        {
+          "km": 20,
+          "altitude": 10
+        },
+        {
+          "km": 21,
+          "altitude": 5
+        },
+        {
+          "km": 21.4,
+          "altitude": 4
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 8.5,
+          "sd": 1.7
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 10
+        },
+        "windMs": {
+          "mean": 2.8,
+          "sd": 1.4
+        },
+        "prevailingWindFromDeg": 10,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3565,
+        "recordYear": 2020,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3587
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3616
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3608
+          }
+        ],
+        "medianS": 3776,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 4,
+      "distanceKm": 20.9,
+      "startPoint": "平塚中継所",
+      "endPoint": "小田原中継所",
+      "surface": "road",
+      "headingDeg": 248,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 3
+        },
+        {
+          "km": 1,
+          "altitude": 7
+        },
+        {
+          "km": 2,
+          "altitude": 12
+        },
+        {
+          "km": 3,
+          "altitude": 19
+        },
+        {
+          "km": 4,
+          "altitude": 13
+        },
+        {
+          "km": 5,
+          "altitude": 15
+        },
+        {
+          "km": 6,
+          "altitude": 20
+        },
+        {
+          "km": 7,
+          "altitude": 20
+        },
+        {
+          "km": 8,
+          "altitude": 20
+        },
+        {
+          "km": 9,
+          "altitude": 17
+        },
+        {
+          "km": 10,
+          "altitude": 20
+        },
+        {
+          "km": 11,
+          "altitude": 12
+        },
+        {
+          "km": 12,
+          "altitude": 15
+        },
+        {
+          "km": 13,
+          "altitude": 9
+        },
+        {
+          "km": 14,
+          "altitude": 9
+        },
+        {
+          "km": 15,
+          "altitude": 6
+        },
+        {
+          "km": 16,
+          "altitude": 6
+        },
+        {
+          "km": 17,
+          "altitude": 5
+        },
+        {
+          "km": 18,
+          "altitude": 8
+        },
+        {
+          "km": 19,
+          "altitude": 12
+        },
+        {
+          "km": 20,
+          "altitude": 22
+        },
+        {
+          "km": 20.9,
+          "altitude": 35
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 9.6,
+          "sd": 1.7
+        },
+        "humidity": {
+          "mean": 57,
+          "sd": 15
+        },
+        "windMs": {
+          "mean": 2.1,
+          "sd": 0.8
+        },
+        "prevailingWindFromDeg": 150,
+        "rainChance": 0.04,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3600,
+        "recordYear": 2023,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3670
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3624
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3601
+          }
+        ],
+        "medianS": 3751,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 5,
+      "distanceKm": 20.8,
+      "startPoint": "小田原中継所",
+      "endPoint": "箱根町 芦ノ湖駐車場入口",
+      "surface": "road",
+      "headingDeg": 239,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 34
+        },
+        {
+          "km": 1,
+          "altitude": 51
+        },
+        {
+          "km": 2,
+          "altitude": 81
+        },
+        {
+          "km": 3,
+          "altitude": 94
+        },
+        {
+          "km": 4,
+          "altitude": 126
+        },
+        {
+          "km": 5,
+          "altitude": 193
+        },
+        {
+          "km": 6,
+          "altitude": 256
+        },
+        {
+          "km": 7,
+          "altitude": 327
+        },
+        {
+          "km": 8,
+          "altitude": 389
+        },
+        {
+          "km": 9,
+          "altitude": 416
+        },
+        {
+          "km": 10,
+          "altitude": 491
+        },
+        {
+          "km": 11,
+          "altitude": 566
+        },
+        {
+          "km": 12,
+          "altitude": 627
+        },
+        {
+          "km": 13,
+          "altitude": 686
+        },
+        {
+          "km": 14,
+          "altitude": 755
+        },
+        {
+          "km": 15,
+          "altitude": 816
+        },
+        {
+          "km": 16,
+          "altitude": 862
+        },
+        {
+          "km": 17,
+          "altitude": 861
+        },
+        {
+          "km": 18,
+          "altitude": 794
+        },
+        {
+          "km": 19,
+          "altitude": 727
+        },
+        {
+          "km": 20,
+          "altitude": 736
+        },
+        {
+          "km": 20.8,
+          "altitude": 726
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 5.5,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 60,
+          "sd": 15
+        },
+        "windMs": {
+          "mean": 2.5,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.08,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 4036,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 4154
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 4151
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 4036
+          }
+        ],
+        "medianS": 4349,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 6,
+      "distanceKm": 20.8,
+      "startPoint": "箱根町 芦ノ湖駐車場入口",
+      "endPoint": "小田原中継所",
+      "surface": "road",
+      "headingDeg": 59,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 726
+        },
+        {
+          "km": 1,
+          "altitude": 729
+        },
+        {
+          "km": 2,
+          "altitude": 744
+        },
+        {
+          "km": 3,
+          "altitude": 813
+        },
+        {
+          "km": 4,
+          "altitude": 863
+        },
+        {
+          "km": 5,
+          "altitude": 847
+        },
+        {
+          "km": 6,
+          "altitude": 802
+        },
+        {
+          "km": 7,
+          "altitude": 738
+        },
+        {
+          "km": 8,
+          "altitude": 669
+        },
+        {
+          "km": 9,
+          "altitude": 617
+        },
+        {
+          "km": 10,
+          "altitude": 540
+        },
+        {
+          "km": 11,
+          "altitude": 469
+        },
+        {
+          "km": 12,
+          "altitude": 412
+        },
+        {
+          "km": 13,
+          "altitude": 375
+        },
+        {
+          "km": 14,
+          "altitude": 310
+        },
+        {
+          "km": 15,
+          "altitude": 239
+        },
+        {
+          "km": 16,
+          "altitude": 180
+        },
+        {
+          "km": 17,
+          "altitude": 114
+        },
+        {
+          "km": 18,
+          "altitude": 92
+        },
+        {
+          "km": 19,
+          "altitude": 71
+        },
+        {
+          "km": 20,
+          "altitude": 47
+        },
+        {
+          "km": 20.8,
+          "altitude": 34
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 2,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 65,
+          "sd": 18
+        },
+        "windMs": {
+          "mean": 1.5,
+          "sd": 1
+        },
+        "prevailingWindFromDeg": 330,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3407,
+        "recordYear": 2025,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3482
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3407
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3408
+          }
+        ],
+        "medianS": 3557,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 7,
+      "distanceKm": 21.3,
+      "startPoint": "小田原中継所",
+      "endPoint": "平塚中継所",
+      "surface": "road",
+      "headingDeg": 68,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 35
+        },
+        {
+          "km": 1,
+          "altitude": 20
+        },
+        {
+          "km": 2,
+          "altitude": 12
+        },
+        {
+          "km": 3,
+          "altitude": 7
+        },
+        {
+          "km": 4,
+          "altitude": 5
+        },
+        {
+          "km": 5,
+          "altitude": 6
+        },
+        {
+          "km": 6,
+          "altitude": 5
+        },
+        {
+          "km": 7,
+          "altitude": 9
+        },
+        {
+          "km": 8,
+          "altitude": 9
+        },
+        {
+          "km": 9,
+          "altitude": 17
+        },
+        {
+          "km": 10,
+          "altitude": 12
+        },
+        {
+          "km": 11,
+          "altitude": 21
+        },
+        {
+          "km": 12,
+          "altitude": 20
+        },
+        {
+          "km": 13,
+          "altitude": 20
+        },
+        {
+          "km": 14,
+          "altitude": 19
+        },
+        {
+          "km": 15,
+          "altitude": 19
+        },
+        {
+          "km": 16,
+          "altitude": 14
+        },
+        {
+          "km": 17,
+          "altitude": 13
+        },
+        {
+          "km": 18,
+          "altitude": 19
+        },
+        {
+          "km": 19,
+          "altitude": 11
+        },
+        {
+          "km": 20,
+          "altitude": 6
+        },
+        {
+          "km": 21,
+          "altitude": 3
+        },
+        {
+          "km": 21.3,
+          "altitude": 3
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 5.5,
+          "sd": 2.2
+        },
+        "humidity": {
+          "mean": 58,
+          "sd": 18
+        },
+        "windMs": {
+          "mean": 1.6,
+          "sd": 0.9
+        },
+        "prevailingWindFromDeg": 340,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3643,
+        "recordYear": 2025,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3747
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3643
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3654
+          }
+        ],
+        "medianS": 3822,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 8,
+      "distanceKm": 21.4,
+      "startPoint": "平塚中継所",
+      "endPoint": "戸塚中継所",
+      "surface": "road",
+      "headingDeg": 59,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 4
+        },
+        {
+          "km": 1,
+          "altitude": 9
+        },
+        {
+          "km": 2,
+          "altitude": 9
+        },
+        {
+          "km": 3,
+          "altitude": 12
+        },
+        {
+          "km": 4,
+          "altitude": 7
+        },
+        {
+          "km": 5,
+          "altitude": 6
+        },
+        {
+          "km": 6,
+          "altitude": 8
+        },
+        {
+          "km": 7,
+          "altitude": 8
+        },
+        {
+          "km": 8,
+          "altitude": 6
+        },
+        {
+          "km": 9,
+          "altitude": 8
+        },
+        {
+          "km": 10,
+          "altitude": 6
+        },
+        {
+          "km": 11,
+          "altitude": 9
+        },
+        {
+          "km": 12,
+          "altitude": 12
+        },
+        {
+          "km": 13,
+          "altitude": 9
+        },
+        {
+          "km": 14,
+          "altitude": 14
+        },
+        {
+          "km": 15,
+          "altitude": 16
+        },
+        {
+          "km": 16,
+          "altitude": 34
+        },
+        {
+          "km": 17,
+          "altitude": 55
+        },
+        {
+          "km": 18,
+          "altitude": 54
+        },
+        {
+          "km": 19,
+          "altitude": 48
+        },
+        {
+          "km": 20,
+          "altitude": 59
+        },
+        {
+          "km": 21,
+          "altitude": 62
+        },
+        {
+          "km": 21.4,
+          "altitude": 58
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 7.2,
+          "sd": 1.6
+        },
+        "humidity": {
+          "mean": 47,
+          "sd": 11
+        },
+        "windMs": {
+          "mean": 2,
+          "sd": 1
+        },
+        "prevailingWindFromDeg": 0,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3825,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 3840
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 3854
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 3825
+          }
+        ],
+        "medianS": 3932,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 9,
+      "distanceKm": 23.1,
+      "startPoint": "戸塚中継所",
+      "endPoint": "鶴見中継所",
+      "surface": "road",
+      "headingDeg": 48,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 54
+        },
+        {
+          "km": 1,
+          "altitude": 23
+        },
+        {
+          "km": 2,
+          "altitude": 41
+        },
+        {
+          "km": 3,
+          "altitude": 22
+        },
+        {
+          "km": 4,
+          "altitude": 20
+        },
+        {
+          "km": 5,
+          "altitude": 19
+        },
+        {
+          "km": 6,
+          "altitude": 23
+        },
+        {
+          "km": 7,
+          "altitude": 36
+        },
+        {
+          "km": 8,
+          "altitude": 53
+        },
+        {
+          "km": 9,
+          "altitude": 27
+        },
+        {
+          "km": 10,
+          "altitude": 11
+        },
+        {
+          "km": 11,
+          "altitude": 7
+        },
+        {
+          "km": 12,
+          "altitude": 4
+        },
+        {
+          "km": 13,
+          "altitude": 2
+        },
+        {
+          "km": 14,
+          "altitude": 2
+        },
+        {
+          "km": 15,
+          "altitude": 1
+        },
+        {
+          "km": 16,
+          "altitude": 4
+        },
+        {
+          "km": 17,
+          "altitude": 4
+        },
+        {
+          "km": 18,
+          "altitude": 3
+        },
+        {
+          "km": 19,
+          "altitude": 1
+        },
+        {
+          "km": 20,
+          "altitude": 2
+        },
+        {
+          "km": 21,
+          "altitude": 2
+        },
+        {
+          "km": 22,
+          "altitude": 1
+        },
+        {
+          "km": 23,
+          "altitude": 1
+        },
+        {
+          "km": 23.1,
+          "altitude": 1
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 8.3,
+          "sd": 1.2
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 2.3,
+          "sd": 1.6
+        },
+        "prevailingWindFromDeg": 25,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 4035,
+        "recordYear": 2022,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 4131
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 4107
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 4058
+          }
+        ],
+        "medianS": 4195,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    },
+    {
+      "no": 10,
+      "distanceKm": 23,
+      "startPoint": "鶴見中継所",
+      "endPoint": "大手町 読売新聞社前",
+      "surface": "road",
+      "headingDeg": 20,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 1
+        },
+        {
+          "km": 1,
+          "altitude": 1
+        },
+        {
+          "km": 2,
+          "altitude": 1
+        },
+        {
+          "km": 3,
+          "altitude": 4
+        },
+        {
+          "km": 4,
+          "altitude": 2
+        },
+        {
+          "km": 5,
+          "altitude": 3
+        },
+        {
+          "km": 6,
+          "altitude": 3
+        },
+        {
+          "km": 7,
+          "altitude": 2
+        },
+        {
+          "km": 8,
+          "altitude": 1
+        },
+        {
+          "km": 9,
+          "altitude": 2
+        },
+        {
+          "km": 10,
+          "altitude": 2
+        },
+        {
+          "km": 11,
+          "altitude": 2
+        },
+        {
+          "km": 12,
+          "altitude": 4
+        },
+        {
+          "km": 13,
+          "altitude": 5
+        },
+        {
+          "km": 14,
+          "altitude": 6
+        },
+        {
+          "km": 15,
+          "altitude": 4
+        },
+        {
+          "km": 16,
+          "altitude": 4
+        },
+        {
+          "km": 17,
+          "altitude": 3
+        },
+        {
+          "km": 18,
+          "altitude": 3
+        },
+        {
+          "km": 19,
+          "altitude": 3
+        },
+        {
+          "km": 20,
+          "altitude": 2
+        },
+        {
+          "km": 21,
+          "altitude": 4
+        },
+        {
+          "km": 22,
+          "altitude": 4
+        },
+        {
+          "km": 23,
+          "altitude": 3
+        }
+      ],
+      "elevationEstimated": false,
+      "climate": {
+        "tempC": {
+          "mean": 8.9,
+          "sd": 1.7
+        },
+        "humidity": {
+          "mean": 42,
+          "sd": 16
+        },
+        "windMs": {
+          "mean": 2.5,
+          "sd": 1.8
+        },
+        "prevailingWindFromDeg": 5,
+        "rainChance": 0.03,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 4051,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 100,
+            "year": 2024,
+            "timeS": 4131
+          },
+          {
+            "edition": 101,
+            "year": 2025,
+            "timeS": 4107
+          },
+          {
+            "edition": 102,
+            "year": 2026,
+            "timeS": 4051
+          }
+        ],
+        "medianS": 4208,
+        "medianNote": "第100〜102回の区間順位（オープン参加の参考記録を除く）の中央値を3回分平均した値"
+      }
+    }
+  ],
+  "ruleSets": [
+    {
+      "id": "hakone-100",
+      "editionFrom": 100,
+      "editionTo": 100,
+      "isMemorial": true,
+      "field": {
+        "totalTeams": 23,
+        "seeds": 10,
+        "qualifiers": 13,
+        "note": "第100回記念大会。関東学生連合は編成されなかった。予選会は全国の大学が参加可能だった"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "繰り上げ基準・復路スタート方式は第100回競技実施要項で確認"
+    },
+    {
+      "id": "hakone-101",
+      "editionFrom": 101,
+      "editionTo": 103,
+      "field": {
+        "totalTeams": 21,
+        "seeds": 10,
+        "qualifiers": 10,
+        "selectTeam": {
+          "name": "関東学生連合チーム",
+          "ranked": false
+        },
+        "note": "20校＋1チーム。関東学生連合はオープン参加で、記録はチーム・個人とも参考記録"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "第101回・第103回の競技実施要項と第103回要項で確認（第102回も同じルールとみなした）"
+    },
+    {
+      "id": "hakone-104",
+      "editionFrom": 104,
+      "editionTo": 104,
+      "isMemorial": true,
+      "field": {
+        "totalTeams": 26,
+        "seeds": 10,
+        "qualifiers": 15,
+        "selectTeam": {
+          "name": "日本学生選抜チーム",
+          "ranked": false
+        },
+        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "出場枠以外（エントリー・当日変更・繰り上げ・シード数）は未発表。第103回と同じと仮定"
+    },
+    {
+      "id": "hakone-105",
+      "editionFrom": 105,
+      "field": {
+        "totalTeams": 24,
+        "seeds": 10,
+        "qualifiers": 13,
+        "selectTeam": {
+          "name": "関東学生連合チーム",
+          "ranked": false
+        },
+        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "出場枠以外は未発表。第103回と同じと仮定",
+      "editionTo": 107
+    },
+    {
+      "id": "hakone-108",
+      "editionFrom": 108,
+      "editionTo": 108,
+      "isMemorial": true,
+      "field": {
+        "totalTeams": 26,
+        "seeds": 10,
+        "qualifiers": 15,
+        "selectTeam": {
+          "name": "日本学生選抜チーム",
+          "ranked": false
+        },
+        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "記念大会は4年ごと（回数・西暦とも4の倍数の年）。第104回と同じ枠と仮定"
+    },
+    {
+      "id": "hakone-109",
+      "editionFrom": 109,
+      "field": {
+        "totalTeams": 24,
+        "seeds": 10,
+        "qualifiers": 13,
+        "selectTeam": {
+          "name": "関東学生連合チーム",
+          "ranked": false
+        },
+        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "出場枠以外は未発表。第103回と同じと仮定",
+      "editionTo": 111
+    },
+    {
+      "id": "hakone-112",
+      "editionFrom": 112,
+      "editionTo": 112,
+      "isMemorial": true,
+      "field": {
+        "totalTeams": 26,
+        "seeds": 10,
+        "qualifiers": 15,
+        "selectTeam": {
+          "name": "日本学生選抜チーム",
+          "ranked": false
+        },
+        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "記念大会は4年ごと（回数・西暦とも4の倍数の年）。第104回と同じ枠と仮定"
+    },
+    {
+      "id": "hakone-113",
+      "editionFrom": 113,
+      "field": {
+        "totalTeams": 24,
+        "seeds": 10,
+        "qualifiers": 13,
+        "selectTeam": {
+          "name": "関東学生連合チーム",
+          "ranked": false
+        },
+        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
+      },
+      "entry": {
+        "teamEntryMax": 16,
+        "reserves": 6,
+        "maxSameDayChanges": 6,
+        "maxSameDayChangesPerDay": 4,
+        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 15
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 7,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 8,
+          "minutesBehindLeader": 20
+        },
+        {
+          "afterSection": 9,
+          "minutesBehindLeader": 20
+        }
+      ],
+      "secondDay": {
+        "gapStart": true,
+        "simultaneousStartIfBehindMin": 10
+      },
+      "nextSeeds": 10,
+      "awards": [
+        "overall",
+        "day1",
+        "day2",
+        "section"
+      ],
+      "note": "出場枠以外は未発表。第103回と同じと仮定 第113回以降も4の倍数の回は記念大会になる見込み（ゲームでは第112回までを区切りとして持つ）"
+    }
+  ],
+  "history": {
+    "overallRecordS": 38254,
+    "overallRecordYear": 2026,
+    "recentWinningTimesS": [
+      {
+        "edition": 100,
+        "year": 2024,
+        "timeS": 38485
+      },
+      {
+        "edition": 101,
+        "year": 2025,
+        "timeS": 38479
+      },
+      {
+        "edition": 102,
+        "year": 2026,
+        "timeS": 38254
+      }
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/103hakone_yoko1109.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第103回要項（2026.11.9時点）。主催、期日・スタート時刻、総距離217.1km、各区間距離と中継所、参加20校＋1チーム、関東学生連合はオープン参加、チームエントリー16名以内、区間エントリー正10名＋補欠6名、当日変更6名以内・1日4名まで、表彰、シード10位まで"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/103hakone_competition%20implementation%20guidelines.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第103回競技実施要項（2026.11.10時点）。繰り上げ出発（往路 鶴見・戸塚10分、平塚・小田原15分、復路全中継所20分）、復路スタート（往路1位から10分以内は時差、他は10分後に一斉）"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2024/69e4afd8b48cae01aa41d6a429007c3a14b5d38d.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第101回競技実施要項。繰り上げ・復路スタートの規定は第103回と同一"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2023/e1f7b9b95b5d8a0c9e3cb97894e114fe26dbabe1.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "第100回競技実施要項。繰り上げ・復路スタートの規定は第103回と同一"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/course/",
+      "checkedAt": "2026-12-09",
+      "note": "コース紹介。5区最高地点 約874m（16.2km付近）。各区間の高低差図（/_assets/images/img_height_01.jpg〜10.jpg）を画像解析して1kmごとの標高を読み取った（誤差は平地区間で±2m、5・6区で±5m程度）"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/record/section-ranking.php",
+      "checkedAt": "2026-12-09",
+      "note": "区間記録（区間別歴代最速）と樹立年"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/record/tournament-awards.php",
+      "checkedAt": "2026-12-09",
+      "note": "第100〜102回の区間賞タイム"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/record/tournament-results.php",
+      "checkedAt": "2026-12-09",
+      "note": "歴代総合タイムランキング（大会記録10時間37分34秒＝第102回）、第100〜102回の総合優勝タイム"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/record/tournament-section.php",
+      "checkedAt": "2026-12-09",
+      "note": "第100〜102回の区間成績一覧（tn=103,104,106 / section=1〜10）から区間中央値を計算"
+    },
+    {
+      "url": "https://www.rikujyokyogi.co.jp/archives/194232",
+      "checkedAt": "2026-12-09",
+      "note": "2025年12月25日の関東学連発表の報道。第104回（2028年）から記念大会を4年ごとにし26チーム（単独25＋日本学生選抜）、予選会は全国に開放。通常大会は24チーム（単独23＋関東学生連合）"
+    },
+    {
+      "url": "https://president.jp/articles/-/73053",
+      "checkedAt": "2026-12-09",
+      "note": "第100回記念大会は関東学生連合なしの23校"
+    },
+    {
+      "url": "https://number.bunshun.jp/articles/-/846528",
+      "checkedAt": "2026-12-09",
+      "note": "当日変更が「往復合計4人」から「6人（1日4人まで）」に拡大（第97回・2021年から）"
+    },
+    {
+      "url": "https://www.data.jma.go.jp/stats/etrn/index.php",
+      "checkedAt": "2026-12-09",
+      "note": "気象庁 過去の気象データ（時別値）。東京・横浜・海老名・小田原の1月2日・3日（2018〜2026年）の各区間の時間帯を集計して気候値を作成"
+    },
+    {
+      "url": "https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php",
+      "checkedAt": "2026-12-09",
+      "note": "国土地理院 標高API。高低差図の読み取り値の確認（小田原・大手町付近のスポットチェック）に使用"
+    }
+  ],
+  "estimated": [
+    "sections[*].headingDeg: 中継所間の直線方位から計算したおおよその値",
+    "sections[*].elevation: 公式の高低差図（画像）を画素から読み取った値。1kmごとの代表点のため細かな起伏は省略。5区最高地点は読み取り値871m（公式表記 約874m）",
+    "sections[*].climate: 気象庁の近隣観測点（東京・横浜・海老名・小田原）の1月2日・3日（2018〜2026年）時別値からの推定。区間の時間帯は往路・復路とも8時スタート、1区間約1時間として割り当て",
+    "sections[2].climate, sections[7].climate: 湘南の海沿い（国道134号）の観測値がないため海老名・横浜・小田原から推定。風速はやや強めにした",
+    "sections[4].climate, sections[5].climate: 箱根の気温観測が使えないため小田原の値から標高差（0.65℃/100m）で推定。湿度・風も推定",
+    "sections[*].climate.rainChance: 2018〜2026年に該当時間帯の降水がほぼなかったことからの推定",
+    "sections[*].climate.humidity: 小田原・海老名は湿度の観測年が少ない（4〜15件）ため不確か",
+    "ruleSets[hakone-100].entry: 第100回の開催要項本文は未取得。第97回からの当日変更6人（1日4人）ルールが継続しているとみなした",
+    "ruleSets[hakone-101].kuriage: 第102回の競技実施要項は未取得。第101回・第103回が同一のため第102回も同じとみなした",
+    "ruleSets[hakone-104].field.selectTeam.ranked: 日本学生選抜チームに順位がつくかは未発表。現行の関東学生連合と同じオープン参加と仮定",
+    "ruleSets[hakone-104].entry, kuriage, secondDay, nextSeeds: 未発表のため第103回と同じと仮定",
+    "ruleSets[hakone-105].field.seeds, nextSeeds: 関東学連は「協議していく」としており未確定。10校と仮定",
+    "ruleSets[hakone-105].field.selectTeam.ranked: 未発表。現行どおりオープン参加と仮定",
+    "ruleSets[hakone-105].entry, kuriage, secondDay: 未発表のため第103回と同じと仮定",
+    "ruleSets[hakone-105]: 第108回（2032年）など4年ごとの記念大会も含んでしまう（記念大会は26チームの見込み）。ゲーム側で必要なら別途扱う",
+    "ruleSets[hakone-108,hakone-112]: 記念大会が4年ごとになる発表（関東学連 2025-12-25）から、第104回と同じ枠と仮定して追加"
+  ]
+}

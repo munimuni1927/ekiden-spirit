@@ -1,0 +1,105 @@
+{
+  "id": "nittai",
+  "kind": "meet",
+  "names": {
+    "official": "日本体育大学長距離競技会",
+    "short": "日体大記録会",
+    "organizer": "日本体育大学"
+  },
+  "occurrences": [
+    {
+      "month": 4,
+      "weekOfMonth": 4,
+      "label": "春（4月下旬）",
+      "startTimeNote": "5000mは朝7時台の組から順に始まり、上位の組とNCG（招待の最上位レース）は19〜21時ごろ",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 14, "sd": 3 },
+        "humidity": { "mean": 68, "sd": 12 },
+        "windMs": { "mean": 2.0, "sd": 1.0 },
+        "rainChance": 0.3,
+        "isNight": true
+      }
+    },
+    {
+      "month": 6,
+      "weekOfMonth": 2,
+      "label": "初夏（5月末〜6月中旬）",
+      "startTimeNote": "5000mは朝から夜まで40組以上。上位の組・NCGは夜（19〜21時ごろ）",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 20, "sd": 2.5 },
+        "humidity": { "mean": 82, "sd": 8 },
+        "windMs": { "mean": 1.8, "sd": 0.9 },
+        "rainChance": 0.4,
+        "isNight": true
+      }
+    },
+    {
+      "month": 10,
+      "weekOfMonth": 1,
+      "label": "秋（10月上旬）",
+      "startTimeNote": "上位の組は夕方〜夜。2025年の第323回は慶應義塾大学日吉陸上競技場で開催",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 19, "sd": 3 },
+        "humidity": { "mean": 76, "sd": 10 },
+        "windMs": { "mean": 2.0, "sd": 1.0 },
+        "rainChance": 0.35,
+        "isNight": true
+      }
+    },
+    {
+      "month": 11,
+      "weekOfMonth": 4,
+      "label": "晩秋（11月下旬・10000mあり）",
+      "startTimeNote": "1日目に10000m、2日目に5000mを行うことが多い。上位の組・NCGは夕方〜夜",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 9, "sd": 3 },
+        "humidity": { "mean": 65, "sd": 12 },
+        "windMs": { "mean": 1.8, "sd": 1.0 },
+        "rainChance": 0.25,
+        "isNight": true
+      }
+    }
+  ],
+  "events": ["m5000", "m10000"],
+  "venue": {
+    "name": "日本体育大学横浜健志台キャンパス陸上競技場",
+    "surface": "track",
+    "city": "神奈川県横浜市"
+  },
+  "heats": [
+    { "event": "m5000", "label": "NCG（最上位の組）", "targetTimeS": 818, "fieldSize": 32, "minPbS": 830 },
+    { "event": "m5000", "label": "後半の組（上位）", "targetTimeS": 835, "fieldSize": 34, "minPbS": 850 },
+    { "event": "m5000", "label": "中間の組", "targetTimeS": 860, "fieldSize": 35, "minPbS": 880 },
+    { "event": "m5000", "label": "前半の組", "targetTimeS": 895, "fieldSize": 35 },
+    { "event": "m10000", "label": "NCG（最上位の組）", "targetTimeS": 1665, "fieldSize": 28, "minPbS": 1700 },
+    { "event": "m10000", "label": "後半の組（上位）", "targetTimeS": 1690, "fieldSize": 30, "minPbS": 1725 },
+    { "event": "m10000", "label": "中間の組", "targetTimeS": 1730, "fieldSize": 30, "minPbS": 1770 },
+    { "event": "m10000", "label": "前半の組", "targetTimeS": 1790, "fieldSize": 30 }
+  ],
+  "entry": {
+    "note": "大学・実業団・高校生が出場する記録会。持ちタイム順に組分けされ、遅い組から速い組の順に走る。5000mは1日40組以上になることもある。NCG（NITTAIDAI Challenge Games）は招待制の最上位レース。10000mは主に11月（ほか4月など）に行われる"
+  },
+  "sources": [
+    { "url": "https://www.mhi.com/marathon/jp/result/20250601.html", "checkedAt": "2026-12-09", "note": "第321回（2025年6月1日）。NCG5000m 1組32人・1位13分37秒69、19組33人・1位13分48秒37、16組36人・1位13分57秒65、15組33人・1位14分09秒44。雨上がりで湿度が高い" },
+    { "url": "https://hakonankit-fd.com/article/post-25586.html", "checkedAt": "2026-12-09", "note": "第325回（2025年11月29・30日）。10000m 11〜14組の1着28分05秒〜28分32秒、NCG10000m 2組1着27分44秒02" },
+    { "url": "https://hakonankit-fd.com/article/post-14286.html", "checkedAt": "2026-12-09", "note": "第275回（2019年12月1日）。5000mは44組、7時30分開始〜最終組20時54分。後半の組は14分0〜20秒台、最終組は13分40秒台" },
+    { "url": "https://www.hitachi.co.jp/sports/laurus/schedule/track/index.html", "checkedAt": "2026-12-09", "note": "2025年の開催日（4/26第320回、6/14第322回、10/5第323回は慶應日吉、11/29第325回）" },
+    { "url": "https://www.mhi.com/marathon/jp/result/20260425.html", "checkedAt": "2026-12-09", "note": "第328回（2026年4月25日）" },
+    { "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2026/1121", "checkedAt": "2026-12-09", "note": "第334回（2026年11月21日）、会場は横浜健志台キャンパス陸上競技場" },
+    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=46&block_no=47670", "checkedAt": "2026-12-09", "note": "気象庁 横浜の平年値（1991-2020）。気候の推定に使用" }
+  ],
+  "estimated": [
+    "names.organizer: 公式要項を確認できず、大会名から日本体育大学とした",
+    "occurrences: 年6〜8回ほど開かれる（2025年は4月・5月末〜6月・10月・11月など）。ゲーム用に代表的な4回にまとめた",
+    "occurrences[].weekOfMonth: 2025〜2026年の開催日から決めた",
+    "occurrences[].climate: 気象庁の横浜の平年値をもとに、夕方〜夜の値として推定（会場は内陸の丘の上なので少し涼しめ）",
+    "occurrences[].isNight: 下位の組は昼間だが、上位の組・NCGが夜なので true とした",
+    "heats: 第321回・第325回・第275回の組別結果から、各組の上位が出すタイムと人数を推定",
+    "heats[].minPbS: 組分けは持ちタイム順だが、境目の公式な数値はないため結果から推定",
+    "entry: 参加標準記録・1校あたりの人数の公式な数値は確認できず"
+  ]
+}

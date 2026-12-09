@@ -1,0 +1,251 @@
+/**
+ * src/data/ 以下の JSON の形（スキーマ）。
+ * 大会・記録会のデータはすべてこの型に従う。時間はすべて「秒」、距離は「km」。
+ * 固有名詞（大会名・中継所名・会場名）はコードではなく JSON 側に書く。
+ * 実在の選手名は書かない。
+ */
+
+/** 出典。checkedAt は確認した日（YYYY-MM-DD） */
+export interface DataSource {
+  url: string;
+  checkedAt: string;
+  note?: string;
+}
+
+/** 例年の気候（その大会・区間が走られる時間帯の値） */
+export interface ClimateNormal {
+  tempC: { mean: number; sd: number };
+  /** 湿度 % */
+  humidity: { mean: number; sd: number };
+  /** 風速 m/s */
+  windMs: { mean: number; sd: number };
+  /** 風が「吹いてくる」方角（北=0, 東=90, 南=180, 西=270）。不明なら省略 */
+  prevailingWindFromDeg?: number;
+  /** 雨の確率 0〜1 */
+  rainChance?: number;
+  isNight?: boolean;
+}
+
+/** 区間（またはコース）の始点を 0km とした標高 */
+export interface ElevationPoint {
+  km: number;
+  /** 標高 m */
+  altitude: number;
+}
+
+/** 回数の数え方：開催年（暦年）が baseYear のとき第 baseEdition 回 */
+export interface EditionRule {
+  baseEdition: number;
+  baseYear: number;
+}
+
+export interface DateRule {
+  month: number;
+  day?: number;
+  /** 人が読む説明（例「1月2日・3日」「10月第2月曜（スポーツの日）」） */
+  rule: string;
+}
+
+export interface Names {
+  official: string;
+  short: string;
+  organizer: string;
+}
+
+// ---------------------------------------------------------------- 駅伝本戦
+
+export interface SectionReference {
+  /** 区間記録（秒）。選手名は書かない */
+  recordS?: number;
+  recordYear?: number;
+  /** 直近の区間賞タイム */
+  recentWinnersS: { edition: number; year: number; timeS: number }[];
+  /** 区間の中央値の目安（わかれば） */
+  medianS?: number;
+  medianNote?: string;
+}
+
+export interface SectionData {
+  no: number;
+  distanceKm: number;
+  /** スタート地点・中継所の名前 */
+  startPoint: string;
+  endPoint: string;
+  surface: 'road' | 'track';
+  /** 区間全体のおおよその進行方向（北=0, 東=90） */
+  headingDeg: number;
+  /** 1km ごと（0km〜終点）。終点の km は distanceKm と一致させる */
+  elevation: ElevationPoint[];
+  /** 公式の資料ではなく地形などから推定した場合 true */
+  elevationEstimated: boolean;
+  climate: ClimateNormal;
+  reference: SectionReference;
+}
+
+export interface RaceDayData {
+  id: string;
+  label: string;
+  /** "08:00" */
+  startTime: string;
+  sectionNos: number[];
+}
+
+export interface RuleSetField {
+  totalTeams: number;
+  seeds: number;
+  qualifiers: number;
+  /** 関東学生連合・選抜チームなど。ranked=false はオープン参加（順位がつかない） */
+  selectTeam?: { name: string; ranked: boolean };
+  /** 出雲・全日本の地区枠 */
+  regionalSlots?: { region: string; count: number; note?: string }[];
+  invited?: { name: string; count: number }[];
+  note?: string;
+}
+
+export interface RuleSetEntry {
+  teamEntryMax: number;
+  teamEntryMin?: number;
+  /** 区間エントリーの補欠人数 */
+  reserves: number;
+  /** 当日変更の最大人数（全体） */
+  maxSameDayChanges: number;
+  /** 1日あたりの上限（箱根など） */
+  maxSameDayChangesPerDay?: number;
+  note?: string;
+}
+
+export interface KuriageRule {
+  /** この区間の終わりの中継所で */
+  afterSection: number;
+  /** トップの通過から何分遅れたら繰り上げ */
+  minutesBehindLeader: number;
+}
+
+export interface RuleSetData {
+  id: string;
+  editionFrom: number;
+  /** この回まで（含む）。省略なら以後ずっと */
+  editionTo?: number;
+  isMemorial?: boolean;
+  field: RuleSetField;
+  entry: RuleSetEntry;
+  kuriage: KuriageRule[];
+  /** 2日目（箱根の復路）のスタート方式 */
+  secondDay?: { gapStart: boolean; simultaneousStartIfBehindMin: number };
+  /** 何位までが次回シード */
+  nextSeeds: number;
+  /** "overall" | "day1" | "day2" | "section" */
+  awards: string[];
+  note?: string;
+}
+
+export interface EkidenData {
+  id: string;
+  kind: 'ekiden';
+  names: Names;
+  editionRule: EditionRule;
+  dateRule: DateRule;
+  days: RaceDayData[];
+  sections: SectionData[];
+  ruleSets: RuleSetData[];
+  history: {
+    overallRecordS?: number;
+    overallRecordYear?: number;
+    recentWinningTimesS: { edition: number; year: number; timeS: number }[];
+  };
+  sources: DataSource[];
+  /** 推測で決めた項目（パスと理由） */
+  estimated: string[];
+}
+
+// ---------------------------------------------------------------- 予選会・選考会
+
+export type EventId = 'm5000' | 'm10000' | 'half';
+
+export interface CourseData {
+  distanceKm: number;
+  elevation: ElevationPoint[];
+  elevationEstimated: boolean;
+  description: string;
+  headingDeg?: number;
+}
+
+export interface QualifierData {
+  id: string;
+  kind: 'qualifier';
+  forRace: string;
+  names: Names;
+  /** 予選会自体の回数と開催暦年 */
+  editionRule: EditionRule;
+  dateRule: DateRule;
+  event: EventId;
+  venue: { name: string; surface: 'road' | 'track' | 'mixed' };
+  course?: CourseData;
+  format: {
+    maxEntriesPerTeam: number;
+    maxStartersPerTeam: number;
+    minStartersPerTeam?: number;
+    /** 合計タイムに数える人数 */
+    countedTop: number;
+    /** 組分け（全日本の関東地区選考会：4組×各校2人） */
+    heats?: { count: number; runnersPerTeamPerHeat: number; labels?: string[] };
+    scoring: 'sum-time';
+  };
+  entryStandard?: { event: EventId; maxS: number; note?: string };
+  ruleSets: {
+    id: string;
+    editionFrom: number;
+    editionTo?: number;
+    passingTeams: number;
+    eligibleRegion: string;
+    note?: string;
+  }[];
+  climate: ClimateNormal;
+  reference: {
+    year: number;
+    topTeamTotalS?: number;
+    lastPassingTeamTotalS?: number;
+    individualWinnerS?: number;
+    teamsEntered?: number;
+    note?: string;
+  }[];
+  sources: DataSource[];
+  estimated: string[];
+}
+
+// ---------------------------------------------------------------- 記録会
+
+export interface MeetHeatData {
+  event: EventId;
+  /** 「最終組」など */
+  label: string;
+  /** その組のトップ層が出す目安タイム（秒）。強い組ほど速い */
+  targetTimeS: number;
+  /** 1組の人数 */
+  fieldSize: number;
+  /** この組に入るのに必要な持ちタイム（秒） */
+  minPbS?: number;
+}
+
+export interface MeetOccurrence {
+  month: number;
+  weekOfMonth?: number;
+  label?: string;
+  startTimeNote?: string;
+  isNight: boolean;
+  climate: ClimateNormal;
+}
+
+export interface MeetData {
+  id: string;
+  kind: 'meet';
+  names: Names;
+  occurrences: MeetOccurrence[];
+  events: EventId[];
+  venue: { name: string; surface: 'track' | 'road'; city?: string };
+  course?: CourseData;
+  heats: MeetHeatData[];
+  entry: { standard?: { event: EventId; maxS: number }; maxPerTeam?: number; note?: string };
+  sources: DataSource[];
+  estimated: string[];
+}

@@ -1,0 +1,484 @@
+# 駅伝育成ゲーム 設計書（spec.md）
+
+> 状態：**v0.2（設計承認済み・フェーズ1完了）** ／ 作成日：2026-12-09
+> 元になった依頼：`作成指示書①.txt`。このファイルが以後の「仕様の正」となる。変更したらここを更新する。
+
+---
+
+## 0. 前提として決めたこと（判断の記録）
+
+| 項目 | 決めたこと | 理由 |
+|---|---|---|
+| ゲーム内の開始年度 | **既定は 2027年度入学**（1年目の箱根＝第104回・2028年1月）。設定で変更可 | 第104回から出場枠が変わるため、年度別ルールの切り替えを1周目から体験できる |
+| シミュレーションの単位 | **1秒刻み（時間同期）**。コースは100m単位のデータを補間して参照 | 下の 4-1 に詳細 |
+| 乱数 | `xoshiro128**`（32bit整数だけで実装でき、環境差が出ない）＋ 文字列シードを `cyrb128` でハッシュ | 同じシード→同じ結果を Node / ブラウザ / スマホで保証 |
+| セーブ | `StorageService` は **非同期（Promise）** のインターフェース | アプリ版（Capacitor Preferences / Filesystem）は非同期のため、最初から合わせる |
+| 描画 | レース画面は **Canvas 2D を直接使う**（PixiJS は使わない） | 描くものは「高低差グラフ＋点」程度で軽い。依存とバンドルサイズを減らす。重くなったら差し替え可能な作りにする |
+| 大学名 | すべて架空。`src/data/universities/*.json` を差し替えれば実名にも変えられる | 指示書どおり |
+| 実在大会名 | テキストのみ、`src/data/races/*.json` の `names` に集約 | ロゴ・写真は使わない |
+
+---
+
+## 1. Web で確認した大会ルールの要点（フェーズ1で全項目を再確認してJSON化）
+
+- **箱根駅伝の出場枠が変わる**（関東学連発表・報道）
+  - 第103回（2027年1月）まで：シード10 ＋ 予選会通過10 ＋ 関東学生連合 ＝ 21チーム
+  - **第104回（2028年1月・記念大会）**：シード10 ＋ **予選会通過15** ＋ 選抜チーム ＝ 26チーム。予選会は全国の大学が参加可能の予定
+  - **第105回以降（通常大会）**：シード10 ＋ **予選会通過13** ＋ 関東学生連合 ＝ 24チーム
+  - 記念大会は「5年ごと」から「4年ごと」に変更
+- **全日本大学駅伝**：熱田神宮西門前〜伊勢神宮内宮宇治橋前、8区間106.8km（1区9.5 / 2区11.1 / 3区11.9 / 4区11.8 / 5区12.4 / 6区12.8 / 7区17.6 / 8区19.7km）
+- **出雲駅伝**：6区間45.1km（指示書の値。フェーズ1で要項と照合）
+
+出典（フェーズ1で公式の要項URLに置き換えてJSONに記載する）：
+- 報知新聞（excite配信）2026-10-05 / 2026-09-30 の箱根予選会関連記事
+- 日本学生陸上競技連合 規約 https://www.iuau.jp/iinkai/kyoka/ekidenkiyaku.pdf
+
+→ ルールを「大会ごと × 回（年度）ごとのルールセット」として持ち、`effectiveFrom / effectiveTo` で切り替える設計にする（3章 `RaceRuleSet`）。
+
+---
+
+### 1-2. フェーズ1の調査で分かったこと（指示書の目安との違い）
+- 箱根予選会のエントリーは10〜16人（出走10〜12人、上位10人の合計）。参加資格は10000m 34分00秒以内 または ハーフ 73分00秒以内
+- 箱根の繰り上げ：往路は鶴見・戸塚10分、平塚・小田原15分。復路は全中継所20分。当日変更は全体6人・1日4人まで、区間エントリーは正選手10人＋補欠6人
+- 記念大会は4年ごと（第104・108・112回）。第104回の選抜チームに順位がつくかは未発表のため、オープン参加と仮定
+- 全日本の関東地区選考会は個人の標準記録がなく、8人の10000m持ちタイム合計の上位20校が出場。5月上旬に平塚で夜開催（年により会場・時期が変わる）
+- 全日本：区間エントリー8人＋補欠5人、当日変更3人まで、繰り上げは第1〜4中継所10分・第5〜7中継所15分
+- 出雲：第38回（2026年）からスタートが9:10に変更。繰り上げ基準は要項に無く、結果から15分と推定
+- 日本学生ハーフは2月に丸亀で開催（立川ではなくなった）。関東インカレのハーフは本大会と別日程
+
+## 2. ディレクトリ構成
+
+```
+Ekiden-game/
+├─ CLAUDE.md                  # 作業ルール（引き継ぎ用。フェーズ1で構成・ルールを追記）
+├─ README.md                  # 遊び方・ライセンス表記
+├─ docs/
+│  ├─ spec.md                 # この設計書
+│  └─ data-sources.md         # 大会データの出典一覧（URL・確認日）
+├─ public/
+│  ├─ assets/                 # 仮グラフィック（あとで差し替え）
+│  ├─ manifest.webmanifest    # PWA（フェーズ5で本対応）
+│  └─ privacy.html            # プライバシーポリシー（フェーズ5）
+├─ src/
+│  ├─ core/                   # ★ゲームロジック。React・DOM・localStorage 等に依存しない
+│  │  ├─ types/               # 型定義（runner.ts, race.ts, meet.ts, success.ts ...）
+│  │  ├─ balance.ts           # ★バランス調整用の数値はすべてここ
+│  │  ├─ rng/                 # シード付き乱数
+│  │  ├─ runner/              # 能力・ランク・特殊能力の効果・調子・疲労
+│  │  ├─ course/              # コースの距離→標高・勾配の補間
+│  │  ├─ sim/                 # レースシミュレーション（エンジン本体）
+│  │  │  ├─ engine.ts         #   1秒刻みのループ
+│  │  │  ├─ pace.ts           #   速度の計算（掛け算の各補正）
+│  │  │  ├─ pack.ts           #   集団の判定と効果
+│  │  │  ├─ duel.ts           #   抜く／抜かれる（根性判定）
+│  │  │  ├─ brake.ts          #   ブレーキ（失速）
+│  │  │  └─ commentary.ts     #   実況イベントの生成（文章化は data のテンプレート）
+│  │  ├─ race/                # 大会の運営：ルールセット解決、出場校決定、区間エントリー、
+│  │  │                       #   当日変更、繰り上げ、順位・シード、予選会・選考会の集計
+│  │  ├─ meet/                # 記録会：天気生成、相性（◎○△×）、組分け、結果
+│  │  ├─ success/             # サクセス：ターン進行、練習、イベント、部内選考、能力アップ
+│  │  ├─ manager/             # 監督モード（フェーズ4）
+│  │  ├─ ads/                 # 広告報酬のルール（上限・回数管理。表示はしない）
+│  │  ├─ save/                # セーブデータの型・バージョン移行
+│  │  └─ services/            # StorageService / AdService の「インターフェースだけ」
+│  ├─ data/                   # ★固有名詞・数値データ（JSON）。コードを触らずに差し替え可能
+│  │  ├─ races/               #   hakone.json, hakone-qualifier.json, zennihon.json,
+│  │  │                       #   zennihon-kanto-selection.json, izumo.json
+│  │  ├─ meets/               #   記録会（日体大記録会、八王子LD、関東インカレ ...）
+│  │  ├─ universities/        #   架空の大学
+│  │  ├─ abilities/           #   特殊能力の定義
+│  │  ├─ events/              #   サクセスのイベント（選択肢つき）
+│  │  ├─ characters/          #   仲間キャラ
+│  │  └─ commentary/          #   実況テンプレート
+│  ├─ platform/               # ★環境ごとの実装（差し替え部分）
+│  │  ├─ web/                 #   LocalStorageService, MockAdService（→フェーズ5で本番広告）
+│  │  └─ capacitor/           #   アプリ版（フェーズ5）
+│  ├─ app/                    # React（UI）
+│  │  ├─ store/               #   Zustand（core を呼ぶだけ。ロジックは書かない）
+│  │  ├─ screens/             #   画面（タイトル、サクセス、観戦 ...）
+│  │  ├─ components/
+│  │  └─ canvas/              #   レース観戦のCanvas描画
+│  └─ main.tsx
+├─ tests/                     # Vitest（core のテスト中心。データ検証テストも置く）
+└─ scripts/                   # データ検証・バランス確認用のスクリプト（Nodeで実行）
+```
+
+**依存の向き**：`app → core`, `platform → core/services`, `core → data（JSONの読み込みのみ）`。
+`core` から `app` / `platform` を import したらテストで落とす（依存チェックのテストを1本置く）。
+
+---
+
+## 3. 主な型定義（案）
+
+### 3-1. 選手
+
+```ts
+/** 1〜100。ランク表示は rankOf() で S/A/B/C/D/E/F/G に変換 */
+type Stat = number;
+
+interface Ability {
+  speed: Stat;        // スピード
+  stamina: Stat;      // スタミナ
+  guts: Stat;         // 根性
+  uphill: Stat;       // 上り適性
+  downhill: Stat;     // 下り適性
+  stability: Stat;    // 安定感
+  judgment: Stat;     // 判断力
+  heatTolerance: Stat;// 暑さ耐性
+  coldTolerance: Stat;// 寒さ耐性
+}
+
+type Rank = 'S' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
+
+type Condition = 2 | 1 | 0 | -1 | -2; // 絶好調 / 好調 / 普通 / 不調 / 絶不調
+
+type SpecialColor = 'gold' | 'blue' | 'red';
+
+/** 特殊能力の定義（data/abilities/*.json） */
+interface SpecialAbilityDef {
+  id: string;               // 'mountain_child'
+  name: string;             // '山の申し子'
+  color: SpecialColor;
+  description: string;
+  upgradeOf?: string;       // 金特なら元になる青特
+  effects: SpecialEffect[]; // 効果は「条件＋補正」のデータで表す（コード分岐を増やさない）
+  cost?: Partial<ExpPoints>;// サクセスで取るときの経験点
+}
+
+interface SpecialEffect {
+  when: EffectCondition;    // 例 { gradient: { min: 0.03 } } / { surface: 'track' } / { packSize: { min: 3 } }
+  speedMul?: number;        // 速度補正（例 1.02）
+  fatigueMul?: number;      // 疲労の溜まり方
+  brakeMul?: number;        // ブレーキ確率
+  gutsAdd?: number;         // 競り合い判定
+}
+
+interface PersonalBests {
+  m5000?: number;     // 秒
+  m10000?: number;
+  half?: number;
+}
+
+interface Runner {
+  id: string;
+  name: string;             // 架空の名前（自動生成）
+  universityId: string;
+  grade: 1 | 2 | 3 | 4;
+  ability: Ability;
+  specials: string[];       // SpecialAbilityDef.id
+  condition: Condition;
+  fatigue: number;          // 0〜100（疲労の蓄積）
+  injury?: { weeksLeft: number; severity: 'light' | 'heavy' };
+  pb: PersonalBests;
+  isPlayer?: boolean;       // サクセスの主人公
+  obCardId?: string;        // 保存済みOBカードから来た選手
+}
+```
+
+### 3-2. コース・大会・ルール
+
+```ts
+interface ElevationPoint { km: number; altitude: number } // 1km ごと（区間の始点0km〜）
+
+interface Section {
+  no: number;               // 区間番号
+  distanceKm: number;
+  startPoint: string;       // 中継所・スタート地点の名前（data で管理）
+  endPoint: string;
+  elevation: ElevationPoint[];
+  elevationEstimated: boolean; // 公式値が無く推定した場合 true
+  climate: ClimateNormal;   // 例年の気温・風の傾向
+  surface: 'road' | 'track';
+}
+
+interface Course {
+  id: string;               // 'hakone-ouro'
+  sections: Section[];
+}
+
+interface ClimateNormal {
+  tempC: { mean: number; sd: number };
+  humidity: { mean: number; sd: number };
+  wind: { meanMs: number; sd: number; prevailingDeg?: number };
+  isNight?: boolean;
+}
+
+interface Weather {
+  tempC: number;
+  humidity: number;
+  windMs: number;
+  windDeg: number;
+  sky: 'sunny' | 'cloudy' | 'rain' | 'snow';
+}
+
+/** 大会の定義（年度に依存しない部分） */
+interface RaceDef {
+  id: 'hakone' | 'hakone-qualifier' | 'zennihon' | 'zennihon-kanto-selection' | 'izumo';
+  names: { official: string; short: string };
+  format: 'ekiden' | 'qualifier-half' | 'track-selection';
+  monthDay: string;         // 目安の開催日（'01-02' など）。年ごとの日付は ruleSets 側
+  days: RaceDayDef[];       // 箱根なら往路・復路の2日
+  ruleSets: RaceRuleSet[];
+  sources: DataSource[];
+}
+
+interface RaceDayDef { id: string; label: string; courseId: string; sectionNos: number[] }
+
+/** 回（年度）ごとに変わるルール */
+interface RaceRuleSet {
+  id: string;               // 'hakone-104'
+  effectiveFrom: number;    // 適用開始の回 or 年度（例：大会回 104）
+  effectiveTo?: number;
+  isMemorial?: boolean;     // 記念大会
+  field: {
+    seeds: number;          // シード校数
+    qualifiers: number;     // 予選会通過校数
+    selectTeam?: { name: string; counted: boolean }; // 連合・選抜チーム（順位に数えるか）
+    regionalSlots?: { region: string; count: number }[]; // 出雲・全日本の地区枠
+    invited?: number;
+  };
+  entry: {
+    teamEntryMax: number;   // チームエントリー（例 16）
+    sectionEntry: { regulars: number; reserves: number }; // 区間エントリー（正選手＋補欠）
+    changeDay: { maxChanges: number; perDayMax?: number }; // 当日変更
+  };
+  relay: {
+    kuriage: { relayPointIndex: number; minutesBehindLeader: number }[]; // 繰り上げスタート
+    secondDayStart?: { gapCarry: true; simultaneousIfBehindMin: number }; // 復路の時差・一斉
+  };
+  awards: { dayWins: boolean; overall: boolean; sectionAward: boolean };
+  nextSeedCount: number;    // 次回シード権を得る順位
+}
+
+/** 予選会・選考会 */
+interface QualifierRule {
+  maxStartersPerTeam: number; // 箱根予選会：12
+  countedTop: number;         // 上位10人の合計
+  heats?: { count: number; runnersPerTeamPerHeat: number }; // 全日本選考会：4組×2人
+  passingTeams: number;       // ルールセットから参照
+  entryStandard?: { event: keyof PersonalBests; maxSec: number }; // 参加標準記録
+}
+
+interface DataSource { url: string; checkedAt: string; note?: string } // 'YYYY-MM-DD'
+```
+
+### 3-3. 記録会
+
+```ts
+interface Meet {
+  id: string;               // 'nittai-ld-june'
+  names: { official: string; short: string };
+  month: number; week?: number; // 開催時期（ゲームのカレンダーに配置）
+  events: ('m5000' | 'm10000' | 'half')[];
+  venue: { name: string; surface: 'track' | 'road' };
+  climate: ClimateNormal;
+  levels: MeetHeatLevel[];  // 組（レベル別）
+  entryCondition?: { event: keyof PersonalBests; maxSec: number };
+  entryLimit?: number;
+  sources: DataSource[];
+  estimated?: string[];     // 推測で決めた項目名のリスト
+}
+
+interface MeetHeatLevel {
+  label: string;            // '最終組'
+  targetPacePerKm: number;  // 秒/km
+  fieldSize: number;        // 人数（集団走◎の判定に使う）
+  minPb?: number;
+}
+
+type Affinity = '◎' | '○' | '△' | '×';
+interface MeetForecast { weather: Weather; affinity: Affinity; reasons: string[] }
+```
+
+### 3-4. レースの状態（シミュレーション）
+
+```ts
+interface RaceConfig {
+  raceId: RaceDef['id'];
+  edition: number;          // 第何回
+  dayId: string;
+  seed: string;
+  teams: TeamEntry[];       // 出場チームと区間オーダー
+  weather: Weather[];       // 区間ごと
+}
+
+interface TeamEntry {
+  universityId: string;
+  order: { sectionNo: number; runnerId: string }[];
+  reserves: string[];
+  directives: Record<number, number>; // 区間ごとの監督指示の残り回数
+}
+
+interface RunnerRaceState {
+  runnerId: string;
+  teamId: string;
+  sectionNo: number;
+  distanceM: number;        // 区間内の位置
+  speedMs: number;
+  energy: number;           // 残りの余力（疲労で減る）0〜1
+  braking?: { untilS: number; mul: number };
+  packId?: number;
+  finishedAtS?: number;
+}
+
+interface RaceState {
+  config: RaceConfig;
+  t: number;                // 経過秒（その日のスタートから）
+  rngState: RngState;
+  active: RunnerRaceState[];
+  teamTimes: Record<string, number>; // 累計
+  log: RaceEvent[];         // 実況・速報の元
+  finished: boolean;
+}
+
+type RaceEvent =
+  | { t: number; type: 'pass'; by: string; passed: string }
+  | { t: number; type: 'brake'; runnerId: string }
+  | { t: number; type: 'relay'; teamId: string; sectionNo: number; rank: number }
+  | { t: number; type: 'kuriage'; teamId: string; relayPoint: string }
+  | { t: number; type: 'split'; atKm: number; standings: string[] }   // 予選会の通過速報
+  | { t: number; type: 'directive'; teamId: string; kind: Directive };
+
+type Directive = 'push' | 'hold' | 'chase';   // 行け / 抑えろ / 前を追え
+
+interface RaceResult {
+  standings: { teamId: string; totalS: number; rank: number }[];
+  sectionResults: { sectionNo: number; runnerId: string; timeS: number; rank: number; record?: 'section-record' }[];
+  dayWins?: Record<string, string>;      // 往路優勝・復路優勝
+  nextSeeds: string[];
+}
+```
+
+### 3-5. サクセス
+
+```ts
+interface ExpPoints { speed: number; endurance: number; technique: number; mental: number }
+
+type TrainingId = 'jog' | 'pace' | 'interval' | 'hill' | 'long' | 'strength' | 'rest';
+
+interface SuccessState {
+  version: number;
+  seed: string;
+  rngState: RngState;
+  startYear: number;        // 入学年度
+  week: number;             // 0〜207（4年×52週）
+  universityId: string;
+  universityTier: 'powerhouse' | 'mid' | 'new'; // 難易度
+  player: Runner;
+  stamina: number;          // 体力ゲージ 0〜100
+  exp: ExpPoints;
+  teammates: Runner[];      // 部の他メンバー（AI）
+  companions: { charId: string; bond: number }[]; // 仲間キャラ6〜8人
+  flags: Record<string, number | boolean>;        // イベント進行
+  schedule: ScheduledItem[];                      // 年間カレンダー（大会・記録会）
+  history: { week: number; kind: string; detail: string }[];
+  adRewards: AdRewardLedger;
+  pendingEvent?: { eventId: string };
+}
+
+interface GameEventDef {   // data/events/*.json
+  id: string;
+  trigger: { weekRange?: [number, number]; charId?: string; bondMin?: number; flag?: string; chance?: number };
+  pages: { speaker?: string; text: string }[];
+  choices?: { label: string; effects: EventEffect[] }[];
+}
+
+interface ObCard {          // 選手カード（保存）
+  id: string;
+  createdAt: string;
+  runner: Runner;
+  overallScore: number;     // 総合評価
+  achievements: string[];   // 区間賞など
+}
+```
+
+### 3-6. サービス（差し替え部分）
+
+```ts
+interface StorageService {
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T): Promise<void>;
+  remove(key: string): Promise<void>;
+  keys(): Promise<string[]>;
+}
+
+type AdPlacement = 'exp_boost' | 'stamina_recover' | 'meet_bonus' | 'ending_bonus';
+
+interface AdService {
+  isAvailable(placement: AdPlacement): Promise<boolean>;
+  /** プレイヤーのボタン操作からのみ呼ぶ。最後まで再生されたら completed:true */
+  showRewarded(placement: AdPlacement): Promise<{ completed: boolean }>;
+}
+
+interface AdRewardLedger {   // セーブデータに保存
+  date: string;              // 'YYYY-MM-DD'（日付が変わったらカウントをリセット）
+  counts: Partial<Record<AdPlacement, number>>;
+  lastWatchedAt?: string;
+}
+```
+
+- 「レース中・イベント中は広告を出さない」は **core 側のガード関数**（`canOfferAd(gameState)`）で判定し、UI はそれが true のときだけボタンを出す。
+- 報酬は `showRewarded` の `completed: true` を受けた後に core の `grantAdReward()` で付与。上限・倍率は `balance.ts`。
+
+---
+
+## 4. シミュレーションの設計
+
+### 4-1. 単位を「1秒刻み」にした理由
+- 駅伝は **集団走・抜く／抜かれる** が重要で、これらは「同じ時刻に誰がどこにいるか」で決まる。100m刻み（距離同期）だと各選手が別々の時刻にいるので、並走の判定がずれる
+- 観戦画面の 1x / 4x / 16x 再生と時刻が一致し、描画が素直
+- 計算量：箱根の往路 約5.5時間 ≒ 2万秒 × 26チーム ≒ 52万回の更新。予選会（約500人×約1時間）でも約200万回。スマホでも1秒以内で終わる見込み
+- コースは 100m 単位に前計算した勾配テーブルを持ち、毎秒の位置から引く。ゴール・中継の時刻は最後の1秒の中で線形補間して 0.1秒単位まで出す
+
+### 4-2. 速度の式
+```
+速度 = 基本ペース × 疲労補正 × 坂補正 × 気温・風補正 × 調子補正 × 特殊能力補正 × 集団補正 × 指示補正 × (1 + 小さな乱数)
+```
+- 基本ペース：スピード・スタミナと区間距離から決まる「その距離を走り切れる巡航速度」
+- 疲労：余力 `energy` がペースと距離に応じて減る。判断力が高いほど前半の突っ込みすぎを抑える
+- 坂：勾配 × 上り適性／下り適性（5区・6区で差が大きく出る）
+- ブレーキ：安定感が低いほど確率が上がり、気温・調子でも変動
+- 係数はすべて `balance.ts`。実際の区間タイムに合うように調整し、**テストで「区間ごとのトップ層の平均タイムが実際の大会の目安から±5%以内」** を確認する（目安の値は data に出典付きで置く）
+
+### 4-3. 実況
+- core は `RaceEvent` を出すだけ。文章化は `data/commentary/*.json` のテンプレート（例：「{runner}、ここで前を捉えた！」）をシード乱数で選ぶ
+
+---
+
+## 5. 画面一覧と遷移
+
+タイトル → モード選択 →（サクセス）大学選択 → サクセスのメイン（週・カレンダー・能力・体力・練習ボタン）⇄ イベント / 能力アップ / 記録会の選択（天気予報・相性）/ オーダー確認 → レース観戦 → レース結果 → … → 終了・選手カード保存
+
+ほかに：選手カード一覧 / オーダー編成 / 設定（セーブ・データ削除・プライバシーポリシーへのリンク）
+
+- スマホ縦画面を基準（幅 360〜430px）。PCでは中央に最大幅 480px のカラムで表示
+- 操作はタップのみで完結（ホバー前提のUIは作らない）。ボタンは最低 44px 四方
+- 広告ボタンは他のボタンから離して配置（誤タップ防止）
+
+---
+
+## 6. フェーズの分け方
+
+| フェーズ | 内容 | 完了の条件 |
+|---|---|---|
+| **1** | 土台（Vite+React+TS+Zustand+Vitest）、型定義、シード乱数、Storage/Ad（モック）、**大会データをWebで調査してJSON化**（三大駅伝＋予選会2種、記録会5〜8件）、レースシミュレーション＋テスト、CLAUDE.md 更新 | UIなしで箱根を1本完走できる。同じシードで同じ結果。区間タイムが実際と大きくずれない |
+| **2** | レース観戦画面（Canvas の高低差コース図、順位表、実況、速度切り替え）と結果画面。架空の大学で三大駅伝・予選会を遊べる | ブラウザで4大会＋予選会が遊べる |
+| **3** | サクセス（練習・体力・経験点・イベント・仲間・合宿・記録会・部内選考・能力アップ・選手カード保存） | 4年間を通しで遊べる（40〜60分）。リロード後もセーブが残る |
+| **4** | 監督モード、バランス調整、演出強化 | |
+| **5** | 広告の本番実装、プライバシーポリシー・規約・ads.txt・Cookie同意、PWA本対応、Capacitor 準備 | |
+
+各フェーズの最後に `npm run build` と `npm test` を通し、git にコミットして報告する。
+
+---
+
+## 7. データの書き方ルール
+
+- すべての大会・記録会 JSON に `sources: [{ url, checkedAt, note }]` を書く
+- 公式情報が見つからず推測した値は、その項目名を `estimated: [...]` に列挙し、`note` に推測の根拠を書く
+- 1km ごとの標高は公式の資料に無いことが多い。その場合は地理院地図などの公開データから推測し `elevationEstimated: true` とする
+- 固有名詞（大会名・中継所名・会場名）はコードに書かず、JSON の `names` などに置く
+
+## 8. 権利面
+
+- KONAMI の商標・キャラ・素材、大会の公式ロゴ・写真・中継映像や音楽、実在選手名は使わない
+- 外部素材を使う場合はライセンスを README に書く（最初は図形・絵文字の仮グラフィックのみ）

@@ -1,0 +1,46 @@
+/**
+ * データ（JSON）の読み込み口。core や app はここから読む。
+ * JSON の型推論は文字列リテラルを string に広げてしまうので、ここで型を付け直す。
+ */
+import type { EkidenData, MeetData, QualifierData } from '../core/types/data';
+import type { SpecialAbilityDef } from '../core/types/runner';
+import type { NamePool, University } from '../core/teams/generate';
+import type { CommentaryTemplates } from '../core/commentary/commentary';
+
+import hakone from './races/hakone.json';
+import hakoneQualifier from './races/hakone-qualifier.json';
+import zennihon from './races/zennihon.json';
+import zennihonKantoSelection from './races/zennihon-kanto-selection.json';
+import izumo from './races/izumo.json';
+
+import specialsJson from './abilities/specials.json';
+import universitiesJson from './universities/fictional.json';
+import namesJson from './names/ja.json';
+import commentaryJson from './commentary/ja.json';
+
+const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
+
+export const RACES = {
+  hakone: hakone as unknown as EkidenData,
+  zennihon: zennihon as unknown as EkidenData,
+  izumo: izumo as unknown as EkidenData,
+} as const;
+
+export const QUALIFIERS = {
+  hakoneQualifier: hakoneQualifier as unknown as QualifierData,
+  zennihonKantoSelection: zennihonKantoSelection as unknown as QualifierData,
+} as const;
+
+export const MEETS: MeetData[] = Object.values(meetModules)
+  .map((m) => m.default as MeetData)
+  .sort((a, b) => (a.occurrences[0]?.month ?? 0) - (b.occurrences[0]?.month ?? 0));
+
+export const SPECIALS: SpecialAbilityDef[] = specialsJson as unknown as SpecialAbilityDef[];
+export const SPECIALS_MAP: ReadonlyMap<string, SpecialAbilityDef> = new Map(SPECIALS.map((s) => [s.id, s]));
+
+export const UNIVERSITIES: University[] = (universitiesJson as unknown as { universities: University[] }).universities;
+export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map(UNIVERSITIES.map((u) => [u.id, u]));
+
+export const NAMES: NamePool = namesJson as unknown as NamePool;
+
+export const COMMENTARY: CommentaryTemplates = commentaryJson as unknown as CommentaryTemplates;
