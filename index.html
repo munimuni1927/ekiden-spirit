@@ -10,6 +10,35 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      起動の見張り：プログラムの読み込みに失敗して画面が空のままなら、1回だけ自動で読み込み直す。
+      （開発用サーバーはファイルを100個以上に分けて送るので、まれに1つ届かず真っ白になることがある）
+      2回目も失敗したら、読み込み直しのボタンを出す。main.tsx が起動したら window.__ekidenBooted が立つ。
+    -->
+    <script>
+      (function () {
+        var KEY = 'ekiden-boot-retry';
+        setTimeout(function () {
+          if (window.__ekidenBooted) {
+            sessionStorage.removeItem(KEY);
+            return;
+          }
+          if (!sessionStorage.getItem(KEY)) {
+            sessionStorage.setItem(KEY, '1');
+            location.reload();
+            return;
+          }
+          sessionStorage.removeItem(KEY);
+          var root = document.getElementById('root');
+          if (root && !root.firstChild) {
+            root.innerHTML =
+              '<div style="padding:32px 20px;font-family:sans-serif;text-align:center;color:#16181d">' +
+              '<p style="font-weight:bold;margin-bottom:16px">読み込みに失敗しました</p>' +
+              '<button style="font-size:16px;padding:12px 24px" onclick="location.reload()">もう一度読み込む</button></div>';
+          }
+        }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

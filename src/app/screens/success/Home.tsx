@@ -209,7 +209,17 @@ export function Home(p: HomeProps) {
         <ExpWallet exp={st.exp} />
       </section>
 
-      {phase === 'idle' && raceWeek && (
+      {/* 行動済みなのに結果の表示が無いとき（読み込み直した・ほかの画面から戻った）でも先へ進めるようにする */}
+      {phase === 'idle' && game.acted && (
+        <section className="result-panel">
+          <TextWindow small text="このターンの行動は終わりました。" label="行動済み" />
+          <Button variant="primary" className="result-panel__next" onClick={() => p.afterAction()}>
+            つぎへ！
+          </Button>
+        </section>
+      )}
+
+      {phase === 'idle' && !game.acted && raceWeek && (
         <section className="race-week">
           <div className="race-week__card">
             <IconFlag size={28} />
@@ -224,7 +234,7 @@ export function Home(p: HomeProps) {
         </section>
       )}
 
-      {phase === 'idle' && !raceWeek && (
+      {phase === 'idle' && !game.acted && !raceWeek && (
         <>
           {racePassive && (
             <div className="race-pass">

@@ -233,7 +233,8 @@ function SuccessGameView({ game, initialView }: { game: SuccessGame; initialView
   let body;
   switch (view) {
     case 'event':
-      body = <EventScene game={game} onDone={eventsDone} />;
+      // ターンが変わったら作り直す（イベントのあとに次のターンもイベントで始まると、空の画面のまま止まっていた）
+      body = <EventScene key={game.state.turn} game={game} onDone={eventsDone} />;
       break;
     case 'ability':
       body = <AbilityUp game={game} onBack={() => setView('home')} />;
