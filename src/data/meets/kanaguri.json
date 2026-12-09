@@ -1,0 +1,63 @@
+{
+  "id": "kanaguri",
+  "kind": "meet",
+  "names": {
+    "official": "金栗記念選抜陸上中長距離大会",
+    "short": "金栗記念",
+    "organizer": "熊本陸上競技協会"
+  },
+  "occurrences": [
+    {
+      "month": 4,
+      "weekOfMonth": 2,
+      "label": "4月中旬（グランプリシリーズ）",
+      "startTimeNote": "5000mはタイムレースで、強い組ほど後に走る",
+      "isNight": false,
+      "climate": {
+        "tempC": { "mean": 18, "sd": 3 },
+        "humidity": { "mean": 65, "sd": 12 },
+        "windMs": { "mean": 2.5, "sd": 1.2 },
+        "rainChance": 0.3,
+        "isNight": false
+      }
+    }
+  ],
+  "events": ["m5000"],
+  "venue": {
+    "name": "えがお健康スタジアム",
+    "surface": "track",
+    "city": "熊本県熊本市"
+  },
+  "heats": [
+    { "event": "m5000", "label": "最終組", "targetTimeS": 798, "fieldSize": 25, "minPbS": 815 },
+    { "event": "m5000", "label": "中間の組", "targetTimeS": 822, "fieldSize": 27, "minPbS": 835 },
+    { "event": "m5000", "label": "最初の組", "targetTimeS": 845, "fieldSize": 28 }
+  ],
+  "entry": {
+    "standard": { "event": "m5000", "maxS": 850 },
+    "note": "日本グランプリシリーズの選抜大会。実業団・大学のトップが集まり、5000mは全80人ほどのタイムレース"
+  },
+  "sources": [
+    {
+      "url": "https://www.mhi.com/marathon/jp/result/20250412.html",
+      "checkedAt": "2026-12-10",
+      "note": "第33回（2025年4月12日、えがお健康スタジアム）。男子グランプリ5000m タイムレース総合80人。1位13分15秒07、8位13分19秒92"
+    },
+    {
+      "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0412",
+      "checkedAt": "2026-12-10",
+      "note": "2025年大会。3組で16位13分46秒05、20位13分57秒26"
+    },
+    {
+      "url": "https://www.mhi.com/marathon/jp/result/20260411.html",
+      "checkedAt": "2026-12-10",
+      "note": "第34回（2026年4月11日）"
+    }
+  ],
+  "estimated": [
+    "names.organizer: 公式の要項を確認できず推定",
+    "occurrences[0].climate: 熊本の4月中旬の午後として推定",
+    "heats[]: 組の数と人数は総合80人から3組に分けたとして推定。最初の組の水準は3組の結果から推定",
+    "entry.standard: 選抜大会で参加標準記録の公式な数値が見つからず推定"
+  ]
+}

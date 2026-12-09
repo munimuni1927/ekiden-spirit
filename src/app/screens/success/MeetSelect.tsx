@@ -88,6 +88,11 @@ export function MeetSelect({ game, onBack, afterAction }: { game: SuccessGame; o
                     </span>
                   </span>
                   {o.blockedReason && <span className="meetcard__blocked">{o.blockedReason}</span>}
+                  {o.mates.length > 0 && (
+                    <span className="meetcard__mates">
+                      同じ組：{o.mates.map((m) => `${m.name.split(' ')[0]}（${m.grade}年）`).join('・')}　一緒に走ると記録が出やすい
+                    </span>
+                  )}
                   <span className="meetcard__reasons">
                     {o.compat.reasons.slice(0, 3).map((r, i) => (
                       <span key={i} className={`reason ${r.good ? 'reason--good' : 'reason--bad'}`}>

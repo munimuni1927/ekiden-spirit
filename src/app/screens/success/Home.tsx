@@ -18,6 +18,8 @@ import { teamChipStyle } from '../../lib/color';
 import { bondStage, BOND_LABELS, companionParts as companionPartsOf, playerParts, plansAt, RACE_NAMES, uniformOf } from '../../lib/successUi';
 import { showToast, useGame } from '../../store/gameStore';
 import type { RaceChoice } from '../../../core/race/session';
+import { BACKGROUND_LABELS } from '../../../core/types/success';
+import { GROWTH_LABELS } from '../../../core/types/runner';
 
 const TALK: string[][] = [
   ['今日も走るぞ！', 'いい天気だな', 'まだまだ行ける'],
@@ -249,6 +251,7 @@ export function Home(p: HomeProps) {
               <>
                 <div className="pred__row">
                   <b className="pred__name">{preview.label}</b>
+                  {preview.combo && <span className="pred__combo">コンボのチャンス「{preview.combo.name}」</span>}
                   <span className="pred__exp">
                     {EXP_KINDS.filter((k) => preview.exp[k] > 0).map((k) => (
                       <span key={k} className={`pred__x pred__x--${k}`}>
@@ -305,7 +308,15 @@ export function Home(p: HomeProps) {
         <section className="result-panel">
           <TextWindow
             small
-            text={outcome.injuredTurns > 0 ? '足に痛みが……' : outcome.id === 'rest' ? 'ゆっくり休んだ！' : `${TRAINING_LABELS[outcome.id]}をした！`}
+            text={
+              outcome.injuredTurns > 0
+                ? '足に痛みが……'
+                : outcome.combo
+                  ? `コンボ「${outcome.combo.name}」発動！ ${outcome.combo.note ?? ''}`
+                  : outcome.id === 'rest'
+                    ? 'ゆっくり休んだ！'
+                    : `${TRAINING_LABELS[outcome.id]}をした！`
+            }
             label="練習の結果"
           />
           <ChangeChips changes={outcome.changes} />
@@ -427,6 +438,11 @@ function TrainButton({
           </span>
         )}
         {id !== 'rest' && <span className="cmd__lv">Lv{pv.level}</span>}
+        {pv.combo && !blocked && (
+          <span className="cmd__combo" title={`コンボのチャンス：${pv.combo.name}`}>
+            連
+          </span>
+        )}
         <TrainIcon id={id} size={32} className="cmd__icon" />
         <span className="cmd__label">{TRAINING_LABELS[id]}</span>
         {blocked ? (
@@ -517,6 +533,10 @@ export function PlayerSheet({ game, open, onClose }: { game: SuccessGame; open: 
             <CondMeter cond={p.condition} small />
           </div>
         </div>
+        <p className="psheet__profile">
+          {BACKGROUND_LABELS[game.state.background ?? 'prefecture']}
+          <span className={`profile__growth profile__growth--${p.growth ?? 'normal'}`}>{GROWTH_LABELS[p.growth ?? 'normal']}</span>
+        </p>
         <AbilityList ability={p.ability} keys={ABILITY_KEYS} />
         <h3 className="psheet__h">特殊能力</h3>
         {p.specials.length > 0 ? <SpecialChips ids={p.specials} max={20} onTap={(n, d) => showToast(`${n}：${d}`)} /> : <p className="muted">まだありません</p>}

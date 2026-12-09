@@ -1,0 +1,80 @@
+{
+  "id": "hokuren",
+  "kind": "meet",
+  "names": {
+    "official": "ホクレン・ディスタンスチャレンジ",
+    "short": "ホクレンDC",
+    "organizer": "北海道陸上競技協会"
+  },
+  "occurrences": [
+    {
+      "month": 6,
+      "weekOfMonth": 2,
+      "label": "深川大会（6月中旬）",
+      "startTimeNote": "夏の北海道を転戦する記録会シリーズの初戦。10000mは夕方〜夜の組が速い",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 15, "sd": 3 },
+        "humidity": { "mean": 82, "sd": 8 },
+        "windMs": { "mean": 2.0, "sd": 1.0 },
+        "rainChance": 0.3,
+        "isNight": true
+      }
+    },
+    {
+      "month": 7,
+      "weekOfMonth": 3,
+      "label": "網走大会（7月中旬）",
+      "startTimeNote": "シリーズの終盤。本州より涼しく、夏でも記録を狙える",
+      "isNight": true,
+      "climate": {
+        "tempC": { "mean": 19, "sd": 3 },
+        "humidity": { "mean": 80, "sd": 8 },
+        "windMs": { "mean": 2.5, "sd": 1.2 },
+        "rainChance": 0.25,
+        "isNight": true
+      }
+    }
+  ],
+  "events": ["m5000", "m10000"],
+  "venue": {
+    "name": "深川市陸上競技場／網走市営陸上競技場",
+    "surface": "track",
+    "city": "北海道"
+  },
+  "heats": [
+    { "event": "m10000", "label": "A組", "targetTimeS": 1680, "fieldSize": 25, "minPbS": 1710 },
+    { "event": "m10000", "label": "B組", "targetTimeS": 1735, "fieldSize": 30, "minPbS": 1770 },
+    { "event": "m10000", "label": "C組", "targetTimeS": 1775, "fieldSize": 30 },
+    { "event": "m5000", "label": "A組", "targetTimeS": 802, "fieldSize": 25, "minPbS": 822 },
+    { "event": "m5000", "label": "B組", "targetTimeS": 828, "fieldSize": 30 }
+  ],
+  "entry": {
+    "standard": { "event": "m5000", "maxS": 860 },
+    "note": "実業団と大学の選手が夏の北海道で記録を狙うシリーズ。涼しい夕方に行われ、夏でも好記録が出やすい"
+  },
+  "sources": [
+    {
+      "url": "https://www.mhi.com/marathon/jp/result/20250611.html",
+      "checkedAt": "2026-12-10",
+      "note": "2025年6月11日 深川大会。10000m A組（25人）1位27分26秒89、3位27分53秒69、7位28分08秒99。湿度90%超"
+    },
+    {
+      "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0719",
+      "checkedAt": "2026-12-10",
+      "note": "2025年7月19日 第5戦網走大会（網走市営陸上競技場）。10000m A組11位28分57秒75、B組4位28分50秒83・14位29分15秒94"
+    },
+    {
+      "url": "https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0611",
+      "checkedAt": "2026-12-10",
+      "note": "2025年 第1戦深川大会"
+    }
+  ],
+  "estimated": [
+    "names.organizer: 公式の要項を確認できず推定",
+    "occurrences[].climate: 深川・網走の6〜7月の夕方として推定",
+    "occurrences[].weekOfMonth: 年によって日程が変わるため、2025年の深川（6/11）・網走（7/19）から推定",
+    "heats[]: 組ごとの全結果は見つからず、A組・B組の上位のタイムから各組の水準と人数を推定。C組と5000mの組も推定",
+    "entry.standard: 参加標準記録の公式な数値が見つからず推定"
+  ]
+}

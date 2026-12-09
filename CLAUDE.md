@@ -35,11 +35,11 @@
   - `success/` 育成モード：`game.ts`（本体 SuccessGame）、`calendar.ts`（1ターン＝半月）、`meet.ts`（記録会）、`selection.ts`（部内選考）、`autoplay.ts`（自動で進める。テスト・スクショ用）
   - `commentary/` 実況（イベント→テンプレートの文章）
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
-- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況、`success/` に育成モードの仲間・合宿地・イベント）。読み込み口は `src/data/index.ts`（core からは import しない）
+- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
 - `src/app/` React の画面と Zustand ストア
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
-- `scripts/` 確認用（`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
+- `scripts/` 確認用（`npx vite-node scripts/fuzz-success.ts 500 1` で育成の画面をボタン連打で遊ばせてエラー・真っ白を探す、`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
 
 ## コーディングルール
 - core の関数・クラスは、データ（大学・大会）を引数で受け取る。core から `src/data`・`app`・`platform` を import しない

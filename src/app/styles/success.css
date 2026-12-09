@@ -1818,3 +1818,54 @@ div.obcard { cursor: default; }
 
 /* ===== 修正：モード選択は中身を縦の中央に ===== */
 .screen__body--center { justify-content: center; }
+
+/* ---------------------------------------------------------------- 選手をつくる：経歴と伸び方 */
+.profile {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: var(--bw-thick) solid var(--c-ink);
+  box-shadow: var(--sh-card);
+}
+.profile__row { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.profile__key { min-width: 4em; font-size: var(--fs-sm); color: var(--c-ink-2); font-weight: var(--fw-bold); }
+.profile__val { font-size: var(--fs-h3); font-weight: var(--fw-black); }
+.profile--ihChamp .profile__val { color: var(--c-rank-s, #b8860b); }
+.profile__note { margin: 0; font-size: var(--fs-sm); color: var(--c-ink-2); }
+.profile__growth { padding: 2px 10px; font-weight: var(--fw-black); color: #fff; background: var(--c-ink); }
+.profile__growth--early { background: #d9480f; }
+.profile__growth--normal { background: #2f6f4f; }
+.profile__growth--late { background: #3b4cc0; }
+.profile__hint { font-size: var(--fs-xs); color: var(--c-ink-2); }
+.profile .btn--small { justify-self: start; }
+.psheet__profile { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.psheet__profile .profile__growth { font-size: var(--fs-xs); }
+
+/* ---------------------------------------------------------------- 練習のコンボ */
+.cmd__combo {
+  position: absolute;
+  top: 26px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  color: #fff;
+  background: #d9480f;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  animation: combo-pulse 1.2s ease-in-out infinite;
+}
+@keyframes combo-pulse { 50% { transform: scale(1.15); } }
+[data-anim='off'] .cmd__combo { animation: none; }
+.pred__combo {
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  color: #fff;
+  background: #d9480f;
+}
+.meetcard__mates { display: block; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: #2f6f4f; }

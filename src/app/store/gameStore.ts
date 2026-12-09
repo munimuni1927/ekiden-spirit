@@ -12,6 +12,8 @@ import { SuccessGame, type RaceOutcome } from '../../core/success/game';
 import type { SuccessState } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
 import { createWebServices } from '../../platform/web/services';
+import type { BackgroundId } from '../../core/types/success';
+import type { GrowthType } from '../../core/types/runner';
 
 export const services = createWebServices();
 const saveRepo = new SaveRepository(services.storage);
@@ -67,7 +69,7 @@ interface GameState {
   showToast(message: string): void;
   setUi(patch: Partial<UiSettings>): Promise<void>;
   /** 新しく育成を始める */
-  newGame(opts: { universityId: string; seed: string; playerName: string; faceSeed?: string }): SuccessGame;
+  newGame(opts: { universityId: string; seed: string; playerName: string; faceSeed?: string; background?: BackgroundId; growth?: GrowthType }): SuccessGame;
   /** 保存してある育成を続ける。なければ false */
   resumeGame(): boolean;
   /** URL などで作ったゲームを差し込む（保存はしない） */
@@ -149,6 +151,8 @@ export const useGame = create<GameState>((set, get) => ({
       startYear: get().save.settings.startYear,
       seed: opts.seed,
       playerName: opts.playerName,
+      background: opts.background,
+      growth: opts.growth,
     });
     if (opts.faceSeed) game.state.faceSeed = opts.faceSeed;
     set({ game });

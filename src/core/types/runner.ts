@@ -132,4 +132,11 @@ export interface Runner {
   pb: PersonalBests;
   isPlayer?: boolean;
   obCardId?: string;
+  /** 伸び方（育成モードで使う。無ければ普通） */
+  growth?: GrowthType;
 }
+
+/** 伸び方：早熟は1・2年で伸び、晩成は3・4年で伸びる */
+export type GrowthType = 'early' | 'normal' | 'late';
+export const GROWTH_TYPES: readonly GrowthType[] = ['early', 'normal', 'late'];
+export const GROWTH_LABELS: Record<GrowthType, string> = { early: '早熟', normal: '普通', late: '晩成' };

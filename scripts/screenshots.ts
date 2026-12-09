@@ -34,6 +34,7 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '17-success-selection', hash: `#/success?${sx}&turn=12&view=selection`, timeoutMs: 120_000, mobileOnly: true },
   { name: '18-success-ending', hash: `#/success?${sx}&turn=96&view=ending&step=2`, timeoutMs: 240_000, mobileOnly: true },
   { name: '19-success-new', hash: '#/success-new?anim=0' },
+  { name: '21-success-player', hash: '#/success-new?uni=kikyo&step=player&anim=0', mobileOnly: true },
   { name: '20-cards', hash: '#/cards?anim=0' },
 ];
 

@@ -193,3 +193,23 @@
 
 推測した項目：6件
 
+
+## ホクレン・ディスタンスチャレンジ（ホクレンDC）
+
+ファイル：`src/data/meets/hokuren.json`
+
+- https://www.mhi.com/marathon/jp/result/20250611.html（確認日 2026-12-10）：2025年6月11日 深川大会。10000m A組（25人）1位27分26秒89、3位27分53秒69、7位28分08秒99。湿度90%超
+- https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0719（確認日 2026-12-10）：2025年7月19日 第5戦網走大会（網走市営陸上競技場）。10000m A組11位28分57秒75、B組4位28分50秒83・14位29分15秒94
+- https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0611（確認日 2026-12-10）：2025年 第1戦深川大会
+
+推測した項目：5件
+
+## 金栗記念選抜陸上中長距離大会（金栗記念）
+
+ファイル：`src/data/meets/kanaguri.json`
+
+- https://www.mhi.com/marathon/jp/result/20250412.html（確認日 2026-12-10）：第33回（2025年4月12日、えがお健康スタジアム）。男子グランプリ5000m タイムレース総合80人。1位13分15秒07、8位13分19秒92
+- https://www.asahi-kasei.com/jp/sports-event/track-field/schedule/2025/0412（確認日 2026-12-10）：2025年大会。3組で16位13分46秒05、20位13分57秒26
+- https://www.mhi.com/marathon/jp/result/20260411.html（確認日 2026-12-10）：第34回（2026年4月11日）
+
+推測した項目：4件

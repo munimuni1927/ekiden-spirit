@@ -14,6 +14,11 @@ import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
 import type { TeamInfo } from '../lib/teams';
 import { useGame } from '../store/gameStore';
+import { rollProfile } from '../../core/success/game';
+import { BACKGROUND_LABELS, BACKGROUND_NOTES } from '../../core/types/success';
+import { GROWTH_LABELS } from '../../core/types/runner';
+
+const GROWTH_NOTES = { early: '1・2年で大きく伸びる', normal: '4年間まんべんなく伸びる', late: '3・4年で大きく伸びる' } as const;
 
 interface Diff {
   id: UniversityTier;
@@ -120,13 +125,15 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
   const [n, setN] = useState(0);
   const [name, setName] = useState(() => generateName(Rng.fromSeed(`name:${base}`), NAMES, new Set()));
   const [entering, setEntering] = useState(false);
+  const [roll, setRoll] = useState(0);
+  const profile = useMemo(() => rollProfile(`${base}:${roll}`), [base, roll]);
   const faceSeed = `${base}:${n}`;
   const parts = useMemo(() => partsFromSeed(faceSeed), [faceSeed]);
   useReady(true);
 
   const start = () => {
     setEntering(true);
-    newGame({ universityId: uniId, seed: base, playerName: name.trim() || 'ランナー', faceSeed });
+    newGame({ universityId: uniId, seed: base, playerName: name.trim() || 'ランナー', faceSeed, background: profile.background, growth: profile.growth });
     window.setTimeout(() => navigate('success', { uni: null, turn: null, view: null, seed: null }), animOff() ? 0 : 1600);
   };
 
@@ -157,6 +164,21 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
           <input className="input input--name" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="選手の名前" />
         </label>
         <Button onClick={() => setN(n + 1)}>顔をもう一度つくる</Button>
+        <section className={`profile profile--${profile.background}`} aria-label="経歴と伸び方">
+          <div className="profile__row">
+            <span className="profile__key">経歴</span>
+            <b className="profile__val">{BACKGROUND_LABELS[profile.background]}</b>
+          </div>
+          <p className="profile__note">{BACKGROUND_NOTES[profile.background]}</p>
+          <div className="profile__row">
+            <span className="profile__key">伸び方</span>
+            <b className={`profile__growth profile__growth--${profile.growth}`}>{GROWTH_LABELS[profile.growth]}</b>
+            <small className="profile__hint">{GROWTH_NOTES[profile.growth]}</small>
+          </div>
+          <Button className="btn--small" onClick={() => setRoll(roll + 1)}>
+            経歴を引き直す
+          </Button>
+        </section>
         <p className="muted">
           {uni.name}の1年生として入学します。4年間で何を目指すかは、あなた次第です。
         </p>

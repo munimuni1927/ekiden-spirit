@@ -15,6 +15,8 @@ import type { Ability, PersonalBests, Runner, SpecialAbilityDef } from '../types
 import type { TurnDate } from '../types/success';
 import { meetsAt } from './calendar';
 
+const S = BALANCE.success;
+
 export const EVENT_KM: Record<EventId, number> = { m5000: 5, m10000: 10, half: 21.0975 };
 export const EVENT_LABELS: Record<EventId, string> = { m5000: '5000m', m10000: '10000m', half: 'ハーフ' };
 
@@ -43,6 +45,8 @@ export interface MeetOption {
   canEnter: boolean;
   /** 出られない理由 */
   blockedReason?: string;
+  /** 同じ組を走るチームメイト（一緒に走ると少し記録が出やすい） */
+  mates: { id: string; name: string; grade: number }[];
 }
 
 export interface MeetRunResult {
@@ -131,6 +135,8 @@ export function meetOptions(input: {
   player: Runner;
   stamina: number;
   specials: ReadonlyMap<string, SpecialAbilityDef>;
+  /** チームメイト（持ちタイムで同じ組になる人が一緒に出る） */
+  teammates?: readonly Runner[];
 }): MeetOption[] {
   const out: MeetOption[] = [];
   for (const { meet, occurrence, index } of meetsAt(input.meets, input.date)) {
@@ -141,6 +147,13 @@ export function meetOptions(input: {
       const pb = input.player.pb[event];
       const hi = heatForPb(heats, pb);
       const heat = heats[hi];
+      // 同じ組になるチームメイトから、何人かが一緒に出る（ターンと記録会で決まる）
+      const pool = (input.teammates ?? []).filter((r) => !(r.injury && r.injury.weeksLeft > 0) && heatForPb(heats, r.pb[event]) === hi);
+      const mateRng = Rng.fromSeed(`${input.seed}:meetmates:${input.turn}:${meet.id}:${event}`);
+      const mates = mateRng
+        .shuffle([...pool])
+        .slice(0, mateRng.int(0, S.meetMatesMax))
+        .map((r) => ({ id: r.id, name: r.name, grade: r.grade }));
       let blockedReason: string | undefined;
       const std = meet.entry.standard;
       if (std && std.event === event && (input.player.pb[event] ?? Infinity) > std.maxS) blockedReason = '参加標準記録に届いていない';
@@ -162,6 +175,7 @@ export function meetOptions(input: {
         compat: compatOf(input.player, input.stamina, forecast, meet.venue.surface, heat.fieldSize, input.specials, event),
         canEnter: blockedReason === undefined,
         blockedReason,
+        mates,
       });
     }
   }
@@ -208,6 +222,8 @@ export function runMeet(input: {
   meet: MeetData;
   player: Runner;
   specials: ReadonlyMap<string, SpecialAbilityDef>;
+  /** チームメイト（option.mates の人を探すのに使う） */
+  teammates?: readonly Runner[];
 }): MeetRunResult {
   const { option, meet, player } = input;
   const km = EVENT_KM[option.event];
@@ -215,7 +231,8 @@ export function runMeet(input: {
   // 組の目安タイムは「その組の上位が出すタイム」。組の平均はそれより少し遅い
   const top = abilityForTime(km, option.targetTimeS);
   const field: SimParticipant[] = [];
-  const n = Math.min(option.fieldSize, 60) - 1;
+  const mates = (option.mates ?? []).map((m) => input.teammates?.find((r) => r.id === m.id)).filter((r): r is Runner => !!r);
+  const n = Math.min(option.fieldSize, 60) - 1 - mates.length;
   for (let i = 0; i < n; i++) {
     const m = top + 1.5 - rng.float(0, 9) + rng.normal(0, 1.2);
     const a = uniformAbility(m);
@@ -229,11 +246,16 @@ export function runMeet(input: {
       condition: rollCondition(rng, m),
     });
   }
+  for (const r of mates) {
+    field.push({ runnerId: r.id, teamId: r.universityId, name: r.name, ability: r.ability, specials: r.specials, condition: r.condition });
+  }
+  // チームメイトと一緒に走ると、少しだけ記録が出やすい
+  const boost = mates.length * S.meetMateBonus;
   field.push({
     runnerId: player.id,
     teamId: player.universityId,
     name: player.name,
-    ability: player.ability,
+    ability: boost > 0 ? { ...player.ability, speed: player.ability.speed + boost, stamina: player.ability.stamina + boost } : player.ability,
     specials: player.specials,
     condition: player.condition,
   });

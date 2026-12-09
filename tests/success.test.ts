@@ -6,7 +6,7 @@ import { BALANCE } from '../src/core/balance';
 import { overallOf } from '../src/core/runner/ability';
 import { formatTurnDate, TOTAL_TURNS, turnDate } from '../src/core/success/calendar';
 import { abilityForTime, heatForPb } from '../src/core/success/meet';
-import { SuccessGame } from '../src/core/success/game';
+import { rollProfile, SuccessGame } from '../src/core/success/game';
 import { runSelection } from '../src/core/success/selection';
 import type { SuccessState } from '../src/core/types/success';
 import { SUCCESS_DATA } from '../src/data/success';
@@ -217,5 +217,90 @@ describe('4年間の通しプレイ', () => {
     expect(overallOf(card.runner.ability)).toBe(summary.overall);
     // 毎年、部員が入れ替わっている（卒業と新入生）
     expect(game.state.teammates.every((r) => r.grade >= 1 && r.grade <= 4)).toBe(true);
+  });
+});
+
+describe('経歴と伸び方', () => {
+  it('経歴で入学時の強さが変わる（元インターハイ王者 ＞ 無名）。同じシードなら同じ経歴', () => {
+    const champ = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 'bg', background: 'ihChamp' });
+    const unknown = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 'bg', background: 'unknown' });
+    expect(overallOf(champ.state.player.ability)).toBeGreaterThan(overallOf(unknown.state.player.ability));
+    expect(champ.state.background).toBe('ihChamp');
+    expect(rollProfile('same')).toEqual(rollProfile('same'));
+    expect(newGame('x').state.background).toBe(newGame('x').state.background);
+  });
+
+  it('早熟は1年目の練習の伸びが大きく、晩成は4年目の伸びが大きい', () => {
+    const early = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 'gr', background: 'prefecture', growth: 'early' });
+    const late = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 'gr', background: 'prefecture', growth: 'late' });
+    expect(early.growthMul).toBeGreaterThan(late.growthMul);
+    early.state.player.grade = 4;
+    late.state.player.grade = 4;
+    expect(late.growthMul).toBeGreaterThan(early.growthMul);
+  });
+
+  it('チームメイトにも伸び方がつき、経歴・伸び方を条件にしたイベントが起きる', () => {
+    const g = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 'ev', background: 'unknown' });
+    expect(g.state.teammates.every((r) => r.growth !== undefined)).toBe(true);
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      for (let ev = g.nextEvent(); ev; ev = g.nextEvent()) {
+        seen.add(ev.def.id);
+        g.resolveEvent(ev.def.choices ? 0 : undefined);
+      }
+      g.train('rest');
+      clearEvents(g);
+      g.advance();
+    }
+    expect(seen.has('bg_unknown')).toBe(true);
+    expect(seen.has('bg_ihchamp')).toBe(false);
+  });
+});
+
+describe('練習のコンボ', () => {
+  it('前のターンの練習との組み合わせでコンボのチャンスが出て、発動すると経験点が増える', () => {
+    let fired = 0;
+    for (const seed of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
+      const g = newGame(seed);
+      clearEvents(g);
+      expect(g.previewTraining('interval').combo).toBeUndefined();
+      g.train('pace');
+      clearEvents(g);
+      g.advance();
+      clearEvents(g);
+      const pv = g.previewTraining('interval');
+      expect(pv.combo?.id).toBe('speedEndurance');
+      const out = g.train('interval');
+      if (out.combo) {
+        fired++;
+        if (out.injuredTurns === 0) expect(out.exp.speed).toBe(Math.round(pv.exp.speed * out.combo.mul));
+      }
+    }
+    // 発動は確率（comboChance）なので、6回なら1回以上は起きる
+    expect(fired).toBeGreaterThan(0);
+    expect(fired).toBeLessThan(6 + 1);
+  });
+});
+
+describe('記録会のチームメイト', () => {
+  it('同じ組になるチームメイトが一緒に出ることがあり、結果の表にも載る', () => {
+    let withMates = 0;
+    for (const seed of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']) {
+      const g = newGame(seed);
+      while (g.date.turnInYear < 1) {
+        clearEvents(g);
+        g.train('jog');
+        clearEvents(g);
+        g.advance();
+      }
+      clearEvents(g);
+      const o = g.meetOptions().find((x) => x.canEnter && x.mates.length > 0);
+      if (!o) continue;
+      withMates++;
+      expect(o.mates.length).toBeLessThanOrEqual(BALANCE.success.meetMatesMax);
+      const { result } = g.enterMeet(o.key);
+      for (const m of o.mates) expect(result.rows.some((r) => r.runnerId === m.id)).toBe(true);
+    }
+    expect(withMates).toBeGreaterThan(0);
   });
 });

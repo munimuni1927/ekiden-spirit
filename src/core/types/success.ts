@@ -2,7 +2,7 @@
  * 育成モード（サクセス）の型。セーブデータにそのまま入るので、すべて JSON にできる形にする。
  */
 import type { RngState } from '../rng';
-import type { Ability, Condition, Runner } from './runner';
+import type { Ability, Condition, GrowthType, Runner } from './runner';
 
 export type ExpKind = 'speed' | 'endurance' | 'technique' | 'mental';
 export type ExpPoints = Record<ExpKind, number>;
@@ -67,7 +67,12 @@ export interface EventTrigger {
   staminaMax?: number;
   /** 1回きり（既定 true） */
   once?: boolean;
+  /** 自分の経歴がこのどれか */
+  background?: BackgroundId[];
+  /** 自分の伸び方がこのどれか */
+  growth?: GrowthType[];
 }
+
 
 export type EventEffect =
   | { type: 'exp'; kind: ExpKind | 'all'; value: number }
@@ -176,6 +181,37 @@ export interface PendingEvent {
   charId?: string;
 }
 
+/** 練習の組み合わせ（コンボ）：前のターンが prev のどれかで、今回 next を選ぶと、ときどき経験点が増える */
+export interface ComboDef {
+  id: string;
+  name: string;
+  prev: TrainingId[];
+  next: TrainingId;
+  /** 経験点の倍率 */
+  mul: number;
+  /** 発動したら調子も上がる（段階） */
+  condition?: number;
+  note?: string;
+}
+
+/** 入学前の経歴 */
+export type BackgroundId = 'ihChamp' | 'national' | 'prefecture' | 'unknown' | 'convert';
+export const BACKGROUND_IDS: readonly BackgroundId[] = ['ihChamp', 'national', 'prefecture', 'unknown', 'convert'];
+export const BACKGROUND_LABELS: Record<BackgroundId, string> = {
+  ihChamp: '元インターハイ王者',
+  national: '全国大会の経験者',
+  prefecture: '県大会の上位',
+  unknown: '無名の高校出身',
+  convert: 'ほかの競技からの転向',
+};
+export const BACKGROUND_NOTES: Record<BackgroundId, string> = {
+  ihChamp: '入学時から力がある。期待も大きいが、伸びしろは小さめ',
+  national: '全国の舞台を知っている。ふつうより少し強い',
+  prefecture: 'ごく普通のスタート。ここからが勝負',
+  unknown: '入学時は弱いが、練習の吸収がいい',
+  convert: 'スピードはあるが長い距離はこれから。練習の吸収がいい',
+};
+
 export interface SuccessState {
   version: number;
   seed: string;
@@ -215,6 +251,11 @@ export interface SuccessState {
   /** 顔の絵を決めるシード（作り直せる） */
   faceSeed: string;
   finished: boolean;
+  /** 最後にした練習とそのターン（コンボの判定用。すぐ前のターンのときだけ使う） */
+  lastTraining?: TrainingId;
+  lastTrainingTurn?: number;
+  /** 入学前の経歴（古いセーブには無い＝県大会の上位） */
+  background?: BackgroundId;
 }
 
 export interface TurnDate {

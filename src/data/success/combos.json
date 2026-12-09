@@ -1,0 +1,13 @@
+{
+  "_note": "練習の組み合わせ（コンボ）。前のターンの練習が prev のどれかで、今回 next を選ぶと、comboChance の確率で経験点が mul 倍になる。condition があれば調子も上がる。名前はゲームの中だけのもの",
+  "combos": [
+    { "id": "speedEndurance", "name": "スピード持久", "prev": ["pace"], "next": "interval", "mul": 1.5, "note": "ペース走で作った土台に、インターバルで刺激を入れる" },
+    { "id": "buildUp", "name": "積み上げ", "prev": ["jog"], "next": "long", "mul": 1.4, "note": "ジョグで脚を作ってから距離を踏む" },
+    { "id": "legPower", "name": "脚づくり", "prev": ["strength"], "next": "hill", "mul": 1.5, "note": "筋トレで鍛えた脚で坂を駆け上がる" },
+    { "id": "sharpen", "name": "刺激入れ", "prev": ["long"], "next": "pace", "mul": 1.4, "note": "距離のあとにペースを上げて、走りを締める" },
+    { "id": "hillToSpeed", "name": "坂から平地へ", "prev": ["hill"], "next": "interval", "mul": 1.4, "note": "坂で作った力を、平地のスピードにつなげる" },
+    { "id": "refreshPace", "name": "休んで全開", "prev": ["rest"], "next": "pace", "mul": 1.3, "condition": 1, "note": "しっかり休んだ体で、気持ちよく走れた" },
+    { "id": "refreshInterval", "name": "休んで全開", "prev": ["rest"], "next": "interval", "mul": 1.3, "condition": 1, "note": "しっかり休んだ体で、気持ちよく走れた" },
+    { "id": "recovery", "name": "つなぎのジョグ", "prev": ["interval", "hill"], "next": "jog", "mul": 1.6, "note": "きつい練習の次の日に、ゆっくり脚をほぐす" }
+  ]
+}

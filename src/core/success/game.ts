@@ -16,16 +16,19 @@ import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
 import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
 import { initialHakoneStandings } from '../race/rules';
 import type { MeetData } from '../types/data';
-import type { Ability, Condition, Rank, Runner, SpecialAbilityDef } from '../types/runner';
-import { ABILITY_KEYS } from '../types/runner';
+import type { Ability, Condition, GrowthType, Rank, Runner, SpecialAbilityDef } from '../types/runner';
+import { ABILITY_KEYS, GROWTH_TYPES } from '../types/runner';
 import type { AdPlacement } from '../services/ad';
 import type { ObCard } from '../save/save';
 import {
+  BACKGROUND_IDS,
   EXP_KINDS,
   EXP_LABELS,
   TRAINING_IDS,
   TRAINING_LABELS,
+  type BackgroundId,
   type CampDef,
+  type ComboDef,
   type CompanionDef,
   type EventEffect,
   type EventPage,
@@ -51,6 +54,8 @@ export interface SuccessData {
   companions: readonly CompanionDef[];
   camps: readonly CampDef[];
   events: readonly GameEventDef[];
+  /** 練習の組み合わせ。無ければコンボなし */
+  combos?: readonly ComboDef[];
 }
 
 /** 画面に出す「何がどれだけ変わったか」 */
@@ -68,6 +73,8 @@ export interface TrainingPreview {
   /** 怪我の確率（%） */
   injuryPct: number;
   companions: string[];
+  /** 前の練習との組み合わせでコンボのチャンスがあるとき */
+  combo?: ComboDef;
 }
 
 export interface TrainingOutcome {
@@ -78,6 +85,8 @@ export interface TrainingOutcome {
   injuredTurns: number;
   companions: string[];
   changes: Change[];
+  /** 発動したコンボ */
+  combo?: ComboDef;
 }
 
 export interface EventView {
@@ -135,7 +144,7 @@ export class SuccessGame {
 
   static create(
     data: SuccessData,
-    opts: { universityId: string; startYear: number; seed: string; playerName?: string },
+    opts: { universityId: string; startYear: number; seed: string; playerName?: string; background?: BackgroundId; growth?: GrowthType },
   ): SuccessGame {
     const w = data.world;
     const univ = w.universities.find((u) => u.id === opts.universityId);
@@ -145,8 +154,14 @@ export class SuccessGame {
     const used = new Set(roster.map((r) => r.name));
     // いちばん弱い1年生と入れ替わりで自分が入る
     const weakestFresh = [...roster].filter((r) => r.grade === 1).sort((a, b) => overallOf(a.ability) - overallOf(b.ability))[0];
-    const teammates = roster.filter((r) => r !== weakestFresh);
-    const ability = generateAbility(rng, S.playerAbilityBase + S.playerAbilityPerStrength * univ.strength);
+    const teammates = roster.filter((r) => r !== weakestFresh).map((r) => withGrowth(r, opts.seed));
+    // 経歴と伸び方は、指定が無ければ乱数で決める（乱数は自分専用の列を使い、ほかの結果を変えない）
+    const rolled = rollProfile(opts.seed);
+    const background = opts.background ?? rolled.background;
+    const bg = S.backgrounds[background];
+    const growth = opts.growth ?? (opts.background ? rollProfile(opts.seed, opts.background).growth : rolled.growth);
+    const ability = generateAbility(rng, S.playerAbilityBase + S.playerAbilityPerStrength * univ.strength + bg.abilityBonus);
+    for (const [k, v] of Object.entries(bg.shift ?? {})) ability[k as keyof Ability] = clampStat(ability[k as keyof Ability] + v);
     const player: Runner = {
       id: `${univ.id}-player`,
       name: opts.playerName?.trim() || generateName(rng, w.names, used),
@@ -158,6 +173,7 @@ export class SuccessGame {
       fatigue: 0,
       pb: estimatePbs(rng, ability),
       isPlayer: true,
+      growth,
     };
     // 高校時代の記録なのでハーフの記録はなし
     delete player.pb.half;
@@ -178,7 +194,7 @@ export class SuccessGame {
       flags: {},
       seenEvents: [],
       hints: [],
-      coachEval: S.coachEvalStart,
+      coachEval: S.coachEvalStart + bg.coachEval,
       camp: null,
       season: { hakoneStandings: initial, zennihonStandings: initial },
       records: [],
@@ -189,6 +205,7 @@ export class SuccessGame {
       trainingCount: {},
       faceSeed: player.id,
       finished: false,
+      background,
     };
     const g = new SuccessGame(state, data);
     g.beginTurn();
@@ -305,6 +322,8 @@ export class SuccessGame {
     if (t.flag && !st.flags[t.flag]) return false;
     if (t.notFlag && st.flags[t.notFlag]) return false;
     if (t.staminaMax !== undefined && st.stamina > t.staminaMax) return false;
+    if (t.background && !t.background.includes(st.background ?? 'prefecture')) return false;
+    if (t.growth && !t.growth.includes(st.player.growth ?? 'normal')) return false;
     if (t.charId) {
       if (charId !== undefined && t.charId !== charId) return false;
       const def = this.companionDef(t.charId);
@@ -446,12 +465,19 @@ export class SuccessGame {
   // ---------------------------------------------------------------- 練習
 
   private trainingMul(id: TrainingId): number {
-    let mul = (S.conditionTrainMul[this.state.player.condition] ?? 1) * S.expScale;
+    let mul = (S.conditionTrainMul[this.state.player.condition] ?? 1) * S.expScale * this.growthMul;
     mul *= 1 + (this.trainingLevel(id) - 1) * S.trainingLevelBonus;
     const camp = this.camp;
     if (camp && id !== 'rest') mul *= camp.trainingMul[id] ?? S.campMulDefault;
     if (this.state.expBoostNext) mul *= BALANCE.ads.expBoostMultiplier;
     return mul;
+  }
+
+  /** 伸び方と経歴による、練習の経験点の倍率（学年で変わる） */
+  get growthMul(): number {
+    const p = this.state.player;
+    const byGrade = S.growthExpMul[p.growth ?? 'normal'][p.grade - 1] ?? 1;
+    return byGrade * S.backgrounds[this.state.background ?? 'prefecture'].expMul;
   }
 
   private companionBonus(id: TrainingId): number {
@@ -479,7 +505,15 @@ export class SuccessGame {
       staminaDelta,
       injuryPct: id === 'rest' ? 0 : this.injuryPct(id),
       companions: this.state.lineup[id] ?? [],
+      combo: this.comboFor(id),
     };
+  }
+
+  /** 前のターンの練習と、今回の練習で、そろうコンボ */
+  comboFor(id: TrainingId): ComboDef | undefined {
+    const last = this.state.lastTraining;
+    if (!last || this.state.lastTrainingTurn !== this.state.turn - 1) return undefined;
+    return this.data.combos?.find((c) => c.next === id && c.prev.includes(last));
   }
 
   /** 練習できない理由（できるなら null） */
@@ -506,17 +540,21 @@ export class SuccessGame {
       const [lo, hi] = heavy ? S.injuryHeavyTurns : S.injuryLightTurns;
       injuredTurns = this.rng.int(lo, hi);
     }
+    // コンボ：組み合わせがそろっていれば、ときどき経験点が増える（怪我をしたときは無し）
+    const combo = injuredTurns === 0 && pv.combo && this.rng.chance(S.comboChance) ? pv.combo : undefined;
+    if (combo) changes.push({ text: `コンボ「${combo.name}」！ 経験点 ×${combo.mul}`, good: true });
     // 怪我をしたら経験点は半分
     const exp = zeroExp();
     for (const k of EXP_KINDS) {
-      exp[k] = injuredTurns > 0 ? Math.round(pv.exp[k] / 2) : pv.exp[k];
+      exp[k] = injuredTurns > 0 ? Math.round(pv.exp[k] / 2) : combo ? Math.round(pv.exp[k] * combo.mul) : pv.exp[k];
       if (exp[k] > 0) this.addExp(k, exp[k], changes);
     }
     this.setStamina(pv.staminaDelta, changes);
     if (injuredTurns > 0) this.injure(injuredTurns, changes);
     // 調子の変化
     const condBefore = st.player.condition;
-    if (id === 'rest' && this.rng.chance(S.conditionUpChanceRest)) this.setCondition(1, changes);
+    if (combo?.condition) this.setCondition(combo.condition, changes);
+    else if (id === 'rest' && this.rng.chance(S.conditionUpChanceRest)) this.setCondition(1, changes);
     else if (st.stamina < S.tiredLine && this.rng.chance(S.conditionDownChanceTired)) this.setCondition(-1, changes);
     else if (this.rng.chance(S.conditionDriftChance)) this.setCondition(this.rng.chance(0.5) ? 1 : -1, changes);
     // 絆と、仲間のイベント
@@ -542,11 +580,13 @@ export class SuccessGame {
       this.applyEffect({ type: 'hint', id: h }).forEach((c) => changes.push(c));
     }
     st.trainingCount[id] = (st.trainingCount[id] ?? 0) + 1;
+    st.lastTraining = id;
+    st.lastTrainingTurn = st.turn;
     st.expBoostNext = false;
     st.flags.actedTurn = st.turn;
     st.history.push({ turn: st.turn, kind: 'training', text: TRAINING_LABELS[id] });
     this.save();
-    return { id, exp, staminaDelta: pv.staminaDelta, conditionDelta: st.player.condition - condBefore, injuredTurns, companions: pv.companions, changes };
+    return { id, exp, staminaDelta: pv.staminaDelta, conditionDelta: st.player.condition - condBefore, injuredTurns, companions: pv.companions, changes, combo };
   }
 
   chooseCamp(campId: string): void {
@@ -568,6 +608,7 @@ export class SuccessGame {
       player: this.state.player,
       stamina: this.state.stamina,
       specials: this.specials,
+      teammates: this.state.teammates,
     });
   }
 
@@ -578,7 +619,7 @@ export class SuccessGame {
     if (!opt.canEnter) throw new Error(opt.blockedReason);
     if (this.acted || st.pendingEvents.length > 0) throw new Error('今は出られません');
     const meet = this.data.meets.find((m) => m.id === opt.meetId)!;
-    const result = runMeet({ seed: st.seed, turn: st.turn, option: opt, meet, player: st.player, specials: this.specials });
+    const result = runMeet({ seed: st.seed, turn: st.turn, option: opt, meet, player: st.player, specials: this.specials, teammates: st.teammates });
     const changes: Change[] = [];
     const n = result.rows.length;
     const ratio = n > 1 ? 1 - (result.player.place - 1) / (n - 1) : 1;
@@ -974,7 +1015,7 @@ export class SuccessGame {
     st.teammates = st.teammates
       .filter((r) => r.grade < 4)
       .map((r) => {
-        const g = S.teammateGrowthPerYear[r.grade - 1] ?? 0;
+        const g = (S.teammateGrowthPerYear[r.grade - 1] ?? 0) * (S.growthTeammateMul[r.growth ?? 'normal'][r.grade - 1] ?? 1);
         const a = { ...r.ability };
         for (const k of ABILITY_KEYS) a[k] = clampStat(a[k] + g * (k === 'speed' || k === 'stamina' ? 1 : 0.6) + this.rng.normal(0, 1));
         return { ...r, grade: (r.grade + 1) as Runner['grade'], ability: a };
@@ -982,7 +1023,7 @@ export class SuccessGame {
     const fresh = generateRoster(univ, `${st.seed}:fresh:${year}`, this.data.world.names, this.data.world.specials)
       .filter((r) => r.grade === 1)
       .slice(0, S.freshmenPerYear)
-      .map((r, i) => ({ ...r, id: `${univ.id}-y${year}-${i + 1}` }));
+      .map((r, i) => withGrowth({ ...r, id: `${univ.id}-y${year}-${i + 1}` }, st.seed));
     st.teammates.push(...fresh);
     st.player.grade = Math.min(4, st.player.grade + 1) as Runner['grade'];
     st.season.zksPassed = undefined;
@@ -1023,6 +1064,25 @@ export class SuccessGame {
 }
 
 /** 絆の段階（0〜3） */
+/**
+ * 経歴と伸び方を乱数で決める（選手をつくる画面で「引き直し」に使う）。
+ * 経歴を指定すると、その経歴に合った伸び方の出やすさで伸び方だけを決める
+ */
+export function rollProfile(seed: string, background?: BackgroundId): { background: BackgroundId; growth: GrowthType } {
+  const rng = Rng.fromSeed(`${seed}:background`);
+  const rolled = rng.weighted(BACKGROUND_IDS, (b) => S.backgrounds[b].weight);
+  const bg = background ?? rolled;
+  const weights = S.backgrounds[bg].growth ?? S.growthWeights;
+  return { background: bg, growth: rng.weighted(GROWTH_TYPES, (g) => weights[g]) };
+}
+
+/** チームメイトに伸び方をつける（選手ごとに決まった乱数なので、何度呼んでも同じ） */
+function withGrowth(r: Runner, seed: string): Runner {
+  if (r.growth) return r;
+  const growth = Rng.fromSeed(`${seed}:growth:${r.id}`).weighted(GROWTH_TYPES, (g) => S.growthWeights[g]);
+  return { ...r, growth };
+}
+
 export function bondStage(bond: number): number {
   return S.bondStages.filter((x) => bond >= x).length;
 }

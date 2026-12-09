@@ -218,6 +218,50 @@ export const BALANCE = {
     companionBondHigh: 80,
     companionHighBonus: 0.15,
     companionBondGain: 6,
+    /** 記録会で同じ組を走るチームメイトの最大人数 */
+    meetMatesMax: 3,
+    /** 同じ組にチームメイトが1人いるごとに、自分のスピード・スタミナに足す値（一緒に走ると記録が出やすい） */
+    meetMateBonus: 0.7,
+    /** コンボ（練習の組み合わせ）がそろったとき、実際に発動する確率 */
+    comboChance: 0.5,
+    /** 伸び方ごとの、学年（1〜4年）別の練習の経験点の倍率 */
+    growthExpMul: {
+      early: [1.6, 1.25, 0.8, 0.55],
+      normal: [1, 1, 1, 1],
+      late: [0.6, 0.85, 1.35, 1.7],
+    } as Record<'early' | 'normal' | 'late', readonly number[]>,
+    /** 伸び方ごとの、チームメイトの年ごとの成長の倍率（teammateGrowthPerYear に掛ける。学年別） */
+    growthTeammateMul: {
+      early: [1.7, 1.0, 0.4, 0],
+      normal: [1, 1, 1, 1],
+      late: [0.4, 0.9, 1.6, 1.8],
+    } as Record<'early' | 'normal' | 'late', readonly number[]>,
+    /** 伸び方の出やすさ（早熟・普通・晩成） */
+    growthWeights: { early: 0.25, normal: 0.5, late: 0.25 } as Record<'early' | 'normal' | 'late', number>,
+    /**
+     * 経歴ごとの違い
+     * - weight：出やすさ / abilityBonus：入学時の能力の平均への足し算
+     * - expMul：練習の経験点の倍率（伸びしろ） / coachEval：監督の評価のはじめの足し算
+     * - growth：伸び方の出やすさを上書き（無ければ growthWeights）
+     * - shift：能力ごとの足し算（転向組はスピードが高くスタミナが低い）
+     */
+    backgrounds: {
+      ihChamp: { weight: 0.07, abilityBonus: 13, expMul: 0.9, coachEval: 15, growth: { early: 0.55, normal: 0.35, late: 0.1 } },
+      national: { weight: 0.2, abilityBonus: 6, expMul: 1, coachEval: 5 },
+      prefecture: { weight: 0.4, abilityBonus: 0, expMul: 1, coachEval: 0 },
+      unknown: { weight: 0.23, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
+      convert: { weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+    } as Record<
+      'ihChamp' | 'national' | 'prefecture' | 'unknown' | 'convert',
+      {
+        weight: number;
+        abilityBonus: number;
+        expMul: number;
+        coachEval: number;
+        growth?: Record<'early' | 'normal' | 'late', number>;
+        shift?: Partial<Record<'speed' | 'stamina' | 'guts', number>>;
+      }
+    >,
     /** 絆の段階の境目（画面の表示用。これ以上で 1・2・3 段階目） */
     bondStages: [20, 50, 80] as readonly number[],
     /** 1ターンに練習へ顔を出す仲間の数 */
