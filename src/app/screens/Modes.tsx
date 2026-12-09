@@ -1,42 +1,94 @@
+import { useState } from 'react';
+import { turnDate, formatTurnDate } from '../../core/success/calendar';
+import { UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
-import { IconChevron, IconGear, IconLock } from '../components/Icons';
+import { IconChevron, IconGear } from '../components/Icons';
+import { Modal } from '../components/Modal';
 import { NextRaceBar } from '../components/NextRaceBar';
 import { ScreenHeader } from '../components/Parts';
-import { navigate } from '../lib/router';
+import { FaceBox } from '../components/success/Widgets';
+import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
-import { showToast } from '../store/gameStore';
+import { navigate } from '../lib/router';
+import { useGame } from '../store/gameStore';
 
 export function ModesScreen() {
-  useReady(true);
-  const locked = (name: string, sub: string) => (
-    <button type="button" className="mode-locked" aria-disabled="true" onClick={() => showToast('フェーズ3で遊べるようになります')}>
-      <IconLock size={20} className="mode-locked__lock" />
-      <span className="mode-locked__name">{name}</span>
-      <span className="chip chip--soon">準備中</span>
-      <span className="visually-hidden">{sub}</span>
-    </button>
-  );
+  const loaded = useGame((s) => s.loaded);
+  const save = useGame((s) => s.save);
+  const cardFaces = useGame((s) => s.cardFaces);
+  const [confirm, setConfirm] = useState(false);
+  useReady(loaded);
+
+  const st = save.success && !save.success.finished ? save.success : null;
+  const ending = save.success?.finished ? save.success : null;
+  const last = save.obCards[save.obCards.length - 1];
+  // 右端の胸像：続きがあればその選手、なければ最新の選手カード
+  const face = st
+    ? { parts: partsFromSeed(st.faceSeed), color: UNIVERSITY_MAP.get(st.universityId)?.color }
+    : last
+      ? { parts: partsFromSeed(last.faceSeed ?? cardFaces[last.id] ?? last.runner.id), color: UNIVERSITY_MAP.get(last.runner.universityId)?.color }
+      : null;
+  const resumeText = st ? `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}` : ending ? 'つづきから 4年間の終わり' : '選手を育てて、三大駅伝を走ろう';
+
+  const start = () => navigate(st || ending ? 'success' : 'success-new');
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
-      <main className="screen__body">
-        <button type="button" className="mode-main" onClick={() => navigate('select')}>
+      <main className="screen__body screen__body--center">
+        <button type="button" className="mode-main mode-main--success" onClick={start}>
           <span className="mode-main__stripe" aria-hidden="true" />
           <span className="mode-main__text">
-            <span className="mode-main__name">大会モード（観戦）</span>
-            <span className="mode-main__sub">三大駅伝と予選会を観戦</span>
+            <span className="mode-main__name">育成モード</span>
+            <span className="mode-main__sub">{resumeText}</span>
           </span>
-          <IconChevron size={28} />
+          {face ? <FaceBox parts={face.parts} uniform={face.color ?? '#4f6bc6'} size="lg" tone="me" /> : <IconChevron size={28} />}
         </button>
+        {(st || ending) && (
+          <button type="button" className="mode-restart" onClick={() => setConfirm(true)}>
+            最初からはじめる
+          </button>
+        )}
         <div className="mode-grid">
-          {locked('サクセス', '選手を育てる')}
-          {locked('選手カード', '卒業生のカード')}
+          <button type="button" className="mode-card" onClick={() => navigate('select')}>
+            <i className="mode-card__stripe" aria-hidden="true" />
+            <span className="mode-card__name">大会モード（観戦）</span>
+            <span className="mode-card__sub">三大駅伝と予選会</span>
+          </button>
+          <button type="button" className="mode-card" onClick={() => navigate('cards')}>
+            <i className="mode-card__stripe" aria-hidden="true" />
+            <span className="mode-card__name">選手カード</span>
+            <span className="mode-card__sub">{save.obCards.length}枚</span>
+          </button>
         </div>
         <Button onClick={() => navigate('settings')}>
           <IconGear size={20} /> 設定
         </Button>
       </main>
       <NextRaceBar />
+      <Modal
+        open={confirm}
+        confirm
+        onClose={() => setConfirm(false)}
+        title="最初からはじめますか？"
+        actions={
+          <>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirm(false);
+                navigate('success-new');
+              }}
+            >
+              はじめる
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirm(false)}>
+              やめる
+            </Button>
+          </>
+        }
+      >
+        <p>いまの育成は、新しく始めると消えます</p>
+      </Modal>
     </div>
   );
 }

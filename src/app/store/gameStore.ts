@@ -3,17 +3,48 @@
  * セーブは SaveRepository（StorageService 経由）で扱い、localStorage を直接触らない。
  */
 import { create } from 'zustand';
-import { defaultSave, SAVE_KEY, SaveRepository, type SaveData } from '../../core/save/save';
+import { BALANCE } from '../../core/balance';
+import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
+import type { RaceChoice } from '../../core/race/session';
+import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type SaveData } from '../../core/save/save';
+import type { AdPlacement } from '../../core/services/ad';
+import { SuccessGame, type RaceOutcome } from '../../core/success/game';
+import type { SuccessState } from '../../core/types/success';
+import { SUCCESS_DATA } from '../../data/success';
 import { createWebServices } from '../../platform/web/services';
 
 export const services = createWebServices();
 const saveRepo = new SaveRepository(services.storage);
 /** 最後にセーブした時刻（セーブデータ本体には持たないので、別のキーで保存する） */
 const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';
+/** 見た目の設定（文字の速さなど。セーブデータの形は変えないので別のキーで保存する） */
+const UI_KEY = 'ekiden-game/ui-settings';
+/** 選手カードの顔の部品を決めるシード（ObCard の形は core にあるので、顔だけ別のキーで持つ） */
+const FACES_KEY = 'ekiden-game/card-faces';
 
 export interface Toast {
   id: number;
   message: string;
+}
+
+export type TextSpeed = 'slow' | 'normal' | 'fast' | 'instant';
+export interface UiSettings {
+  textSpeed: TextSpeed;
+  /** 演出を短くする（跳ねる数字の止まる時間を半分・メンバー発表のためを省く） */
+  fastFx: boolean;
+}
+export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false };
+/** テキスト 1 文字あたりの ms（ふつう = --dur-type と同じ 28ms） */
+export const TEXT_MS: Record<TextSpeed, number> = { slow: 45, normal: 28, fast: 12, instant: 0 };
+
+/** 育成モードの大会を観戦・結果画面で開いているときの目印 */
+export interface SuccessRaceLink {
+  choice: RaceChoice;
+  season: number;
+  seed: string;
+  key: string;
+  /** 観戦が終わって finishTeamRace を呼んだあとの結果 */
+  outcome?: RaceOutcome;
 }
 
 interface GameState {
@@ -22,14 +53,42 @@ interface GameState {
   hasSave: boolean;
   lastSavedAt: string | null;
   toast: Toast | null;
+  ui: UiSettings;
+  /** カード ID → 顔のシード */
+  cardFaces: Record<string, string>;
+  /** 育成中のゲーム本体（SuccessGame は state を直接書きかえるので、rev で再描画する） */
+  game: SuccessGame | null;
+  rev: number;
+  successRace: SuccessRaceLink | null;
   load(): Promise<void>;
   setRaceSpeed(speed: 1 | 4 | 16): Promise<void>;
   saveNow(): Promise<void>;
   clearData(): Promise<void>;
   showToast(message: string): void;
+  setUi(patch: Partial<UiSettings>): Promise<void>;
+  /** 新しく育成を始める */
+  newGame(opts: { universityId: string; seed: string; playerName: string; faceSeed?: string }): SuccessGame;
+  /** 保存してある育成を続ける。なければ false */
+  resumeGame(): boolean;
+  /** URL などで作ったゲームを差し込む（保存はしない） */
+  adoptGame(game: SuccessGame): void;
+  /** 画面を再描画し、育成の途中経過を自動セーブする */
+  commit(): void;
+  /** 育成を終えて選手カードを保存し、途中データを消す */
+  finishGame(): ObCard | null;
+  deleteCard(id: string): Promise<void>;
+  setSuccessRace(link: SuccessRaceLink | null): void;
+  adRemaining(placement: AdPlacement): { limit: number; used: number };
+  watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
 }
 
 let toastSeq = 0;
+/** 広告の 1 日の上限（core/balance.ts の値） */
+const BALANCE_LIMIT = BALANCE.ads.dailyLimit;
+
+function stateOf(g: SuccessGame): SuccessState {
+  return g.state;
+}
 
 export const useGame = create<GameState>((set, get) => ({
   save: defaultSave(),
@@ -37,12 +96,20 @@ export const useGame = create<GameState>((set, get) => ({
   hasSave: false,
   lastSavedAt: null,
   toast: null,
+  ui: DEFAULT_UI,
+  cardFaces: {},
+  game: null,
+  rev: 0,
+  successRace: null,
 
   async load() {
     const save = await saveRepo.load();
     const hasSave = (await services.storage.get<unknown>(SAVE_KEY)) !== null;
     const lastSavedAt = await services.storage.get<string>(LAST_SAVED_KEY);
-    set({ save, hasSave, lastSavedAt, loaded: true });
+    const ui = { ...DEFAULT_UI, ...((await services.storage.get<Partial<UiSettings>>(UI_KEY)) ?? {}) };
+    const cardFaces = (await services.storage.get<Record<string, string>>(FACES_KEY)) ?? {};
+    set({ save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
+    applyUi(ui);
   },
 
   async setRaceSpeed(speed) {
@@ -62,13 +129,106 @@ export const useGame = create<GameState>((set, get) => ({
   async clearData() {
     await saveRepo.clear();
     await services.storage.remove(LAST_SAVED_KEY);
-    set({ save: defaultSave(), hasSave: false, lastSavedAt: null });
+    set({ save: defaultSave(), hasSave: false, lastSavedAt: null, game: null });
   },
 
   showToast(message) {
     set({ toast: { id: ++toastSeq, message } });
   },
+
+  async setUi(patch) {
+    const ui = { ...get().ui, ...patch };
+    set({ ui });
+    applyUi(ui);
+    await services.storage.set(UI_KEY, ui);
+  },
+
+  newGame(opts) {
+    const game = SuccessGame.create(SUCCESS_DATA, {
+      universityId: opts.universityId,
+      startYear: get().save.settings.startYear,
+      seed: opts.seed,
+      playerName: opts.playerName,
+    });
+    if (opts.faceSeed) game.state.faceSeed = opts.faceSeed;
+    set({ game });
+    get().commit();
+    return game;
+  },
+
+  resumeGame() {
+    const st = get().save.success;
+    if (!st) return false;
+    if (get().game) return true;
+    set({ game: SuccessGame.load(SUCCESS_DATA, st) });
+    return true;
+  },
+
+  adoptGame(game) {
+    set({ game, rev: get().rev + 1 });
+  },
+
+  commit() {
+    const g = get().game;
+    if (!g) return;
+    const save: SaveData = { ...get().save, success: stateOf(g) };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  finishGame() {
+    const g = get().game;
+    if (!g) return null;
+    const card = g.makeObCard(new Date().toISOString());
+    const old = get().save;
+    const save: SaveData = { ...old, obCards: old.obCards.some((c) => c.id === card.id) ? old.obCards : [...old.obCards, card] };
+    delete save.success;
+    const cardFaces = { ...get().cardFaces, [card.id]: g.state.faceSeed };
+    set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+    void services.storage.set(FACES_KEY, cardFaces);
+    return card;
+  },
+
+  async deleteCard(id) {
+    const old = get().save;
+    const save = { ...old, obCards: old.obCards.filter((c) => c.id !== id) };
+    set({ save });
+    await saveRepo.save(save);
+  },
+
+  setSuccessRace(link) {
+    set({ successRace: link });
+  },
+
+  adRemaining(placement) {
+    const ledger = normalizeLedger(get().save.adLedger, toDateKey(new Date()));
+    const limit = (BALANCE_LIMIT[placement] ?? 0) as number;
+    return { limit, used: ledger.counts[placement] ?? 0 };
+  },
+
+  async watchAd(placement, ctx) {
+    const now = new Date();
+    const ledger = normalizeLedger(get().save.adLedger, toDateKey(now));
+    const out = await watchRewardedAd(services.ads, placement, ledger, ctx, now);
+    if (out.ok) {
+      const save = { ...get().save, adLedger: out.ledger };
+      set({ save });
+      void saveRepo.save(save);
+    }
+    return out;
+  },
 }));
+
+
+export { canOfferAd };
+
+/** 設定を <html> に反映する（演出を短くする = data-fast-fx） */
+export function applyUi(ui: UiSettings): void {
+  if (typeof document === 'undefined') return;
+  if (ui.fastFx) document.documentElement.setAttribute('data-fast-fx', '');
+  else document.documentElement.removeAttribute('data-fast-fx');
+}
 
 export function showToast(message: string): void {
   useGame.getState().showToast(message);

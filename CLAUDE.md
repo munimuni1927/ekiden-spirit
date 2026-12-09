@@ -17,7 +17,8 @@
 ## 進み具合
 - フェーズ1（土台・型・乱数・サービス・大会データ・レースシミュレーション＋テスト）：完了
 - フェーズ2（観戦画面・結果画面・UIデザイン）：完了。デザイン仕様は docs/ui-design.md、トークンは src/app/styles/tokens.css
-- 次はフェーズ3
+- フェーズ3（育成モード＋パワプロ風の見た目へのつくり直し）：完了。デザインは docs/ui-design.md v2「襷ポップ」
+- 次はフェーズ4（3Dの観戦表示・バランス調整・監督モードなど）
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -31,13 +32,14 @@
   - `race/viewer.ts` 観戦用ビューア（進める・順位表・差・指示）、`race/session.ts` 大会モード1回分の流れ
   - `race/` 大会運営：`rules.ts`（ルールセット・出場校）、`ekidenRace.ts`（2日制）、`qualifier.ts`（予選会・選考会）、`order.ts`（オーダー）、`season.ts`（予選会→本戦をつなぐ）、`stats.ts`
   - `teams/generate.ts` 架空の大学の選手を自動生成
+  - `success/` 育成モード：`game.ts`（本体 SuccessGame）、`calendar.ts`（1ターン＝半月）、`meet.ts`（記録会）、`selection.ts`（部内選考）、`autoplay.ts`（自動で進める。テスト・スクショ用）
   - `commentary/` 実況（イベント→テンプレートの文章）
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
-- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況）。読み込み口は `src/data/index.ts`（core からは import しない）
+- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況、`success/` に育成モードの仲間・合宿地・イベント）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
 - `src/app/` React の画面と Zustand ストア
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
-- `scripts/` 確認用（`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
+- `scripts/` 確認用（`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
 
 ## コーディングルール
 - core の関数・クラスは、データ（大学・大会）を引数で受け取る。core から `src/data`・`app`・`platform` を import しない

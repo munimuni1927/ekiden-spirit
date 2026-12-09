@@ -4,6 +4,7 @@
 import type { AdRewardLedger } from '../ads/ledger';
 import type { StorageService } from '../services/storage';
 import type { Runner } from '../types/runner';
+import type { SuccessState } from '../types/success';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'ekiden-game/save';
@@ -14,6 +15,8 @@ export interface ObCard {
   runner: Runner;
   overallScore: number;
   achievements: string[];
+  /** 顔の絵を決めるシード */
+  faceSeed?: string;
 }
 
 export interface Settings {
@@ -28,8 +31,8 @@ export interface SaveData {
   settings: Settings;
   obCards: ObCard[];
   adLedger?: AdRewardLedger;
-  /** サクセスの途中データ（フェーズ3） */
-  success?: unknown;
+  /** 育成モードの途中データ */
+  success?: SuccessState;
 }
 
 export function defaultSave(): SaveData {

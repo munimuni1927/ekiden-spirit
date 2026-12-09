@@ -12,6 +12,7 @@ import { isAnimOffByUrl, currentParams, navigate, raceParams } from '../lib/rout
 import { useReady } from '../lib/ready';
 import { applyTeam, dropEntry, runToEnd, usePreparedEntry } from '../lib/sessions';
 import { makeTeamInfo, type TeamInfo } from '../lib/teams';
+import { useGame } from '../store/gameStore';
 import { kmText } from '../lib/format';
 
 type Tab = 'overall' | 'awards' | 'mine' | 'indiv';
@@ -118,6 +119,17 @@ export function ResultScreen() {
     navigate(session.ekidenData ? 'order' : 'watch', { race: p.choice, season: p.season, team: myTeamId });
   };
   const toSelect = () => navigate('select', { race: p.choice, season: p.season, team: myTeamId });
+  // 育成モードから来たとき：ボタンは「つづける」だけ。大会の結果を育成に反映してから「あなたの走り」へ
+  const successLink = useGame((st) => st.successRace);
+  const successGame = useGame((st) => st.game);
+  const fromSuccess = !!successLink && successLink.key === entry.key && !!successGame;
+  const goBackToSuccess = () => {
+    if (!successLink || !successGame) return;
+    const outcome = successGame.finishTeamRace();
+    useGame.getState().commit();
+    useGame.getState().setSuccessRace({ ...successLink, outcome });
+    navigate('success', { view: 'raceresult' });
+  };
 
   if (!finished || !info) {
     return (
@@ -246,10 +258,18 @@ export function ResultScreen() {
       </div>
 
       <div className="result__actions">
-        <Button onClick={again}>もう一度観る</Button>
-        <Button variant="primary" onClick={toSelect}>
-          大会選択へ
-        </Button>
+        {fromSuccess ? (
+          <Button variant="primary" onClick={goBackToSuccess}>
+            つづける
+          </Button>
+        ) : (
+          <>
+            <Button onClick={again}>もう一度観る</Button>
+            <Button variant="primary" onClick={toSelect}>
+              大会選択へ
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

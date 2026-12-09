@@ -56,7 +56,9 @@ export function buildRosters(world: WorldData, seed: string): Rosters {
 export function withRaceDayCondition(runners: readonly Runner[], seed: string, teamId?: string): SimParticipant[] {
   const rng = Rng.fromSeed(seed);
   return runners.map((r) => {
-    const p = toParticipant(r, rollCondition(rng, r.ability.stability));
+    const rolled = rollCondition(rng, r.ability.stability);
+    // 育成モードの自分は、その時の調子のまま走る
+    const p = toParticipant(r, r.isPlayer ? r.condition : rolled);
     return teamId ? { ...p, teamId } : p;
   });
 }

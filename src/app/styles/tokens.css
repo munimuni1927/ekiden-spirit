@@ -1,54 +1,131 @@
 /*
- * 駅伝育成ゲーム デザイントークン（docs/ui-design.md と対応）
+ * 駅伝育成ゲーム デザイントークン v2（docs/ui-design.md v2 と対応）
+ *
+ * コンセプト「襷ポップ」
+ *  - 明るい紙色の地に、墨の太い輪郭とぼかしのない判子影。押すと沈み、数字は跳ねる
+ *  - 作品の印は「襷カット（右上・左下を斜めに落とす）」と「-12° の傾き」。角丸の四角だけで作らない
+ *  - 育成モードの舞台は「冬晴れの空」と「競技場のトラック（赤茶と白線）」のベタ塗り。グラデーションは使わない
+ *  - レース中だけは暗い「中継パネル（--c-bc-*）」で緊張感を出す（v1 から継続）
  *
  * テーマ：ライト固定（ダークモードは作らない）
- *  - 駅伝は「冬の晴れた朝〜昼」の競技。明るい紙色の地が、作品の明るさ・コミカルさに合う
- *  - 大学カラー（約65校）は紺・えんじ・深緑など濃い色が多い。明るい地なら大半が判別できる
- *  - テレビ中継の緊張感は、画面全体を暗くするのではなく「中継パネル（--c-bc-*）」という
- *    暗い帯（上部テロップ・コース図）だけで出す。明るい地＋暗い中継帯の対比がこの作品の顔
- *  - 屋外・日中のスマホでも読みやすい。将来の広告枠（多くが白地）とも馴染む
+ * v1 の変数名はすべて残している。v2 で足したものには「v2」と書いた
  */
 
 :root {
   color-scheme: light;
 
   /* ===== 地と文字（紙＋墨） ===== */
-  --c-paper: #f5f2ea;        /* アプリの地。やや温かい生成り */
+  --c-paper: #f7f3e8;        /* アプリの地。やや温かい生成り */
+  --c-paper-deep: #ebe5d6;   /* v2 PC で 480px カラムの外側 */
   --c-surface: #ffffff;      /* カード */
-  --c-surface-2: #ede9df;    /* くぼみ・表の見出し・入力欄 */
+  --c-surface-2: #eeeadf;    /* くぼみ・表の見出し・入力欄・空のゲージ */
   --c-line: #d9d3c5;         /* 区切り線 */
-  --c-ink: #16181d;          /* 本文・太枠・スタンプ影 */
+  --c-ink: #16181d;          /* 本文・太枠・判子影 */
   --c-ink-2: #555b68;        /* 補足文字（地に対し 6:1 以上） */
-  --c-ink-3: #8a8f9a;        /* 無効・ロック（大きい文字のみ） */
+  --c-ink-3: #8a8f9a;        /* 無効・ロック（18px 以上かアイコンと一緒のときだけ） */
   --c-on-ink: #ffffff;
+  --c-scrim: rgb(16 22 42 / 0.5); /* v2 モーダルの暗幕 */
 
-  /* ===== 中継パネル（broadcast） テロップ帯・コース図 ===== */
+  /* ===== 中継パネル（broadcast） レース中のテロップ帯・コース図・メンバー発表 ===== */
   --c-bc: #10162a;
-  --c-bc-2: #1c2440;         /* パネル内のカード・行 */
+  --c-bc-2: #1c2440;
   --c-bc-line: #2e3a5c;
   --c-on-bc: #f5f7ff;
-  --c-on-bc-2: #a9b3cf;      /* パネル上の補足文字（8:1） */
+  --c-on-bc-2: #a9b3cf;
 
   /* ===== ブランド ===== */
   --c-brand: #ff6b1a;        /* たすきオレンジ：主ボタン・選択中 */
   --c-brand-press: #e5550a;
   --c-on-brand: #16181d;     /* オレンジ上は墨文字（6.9:1） */
-  --c-brand-soft: #ffe3d1;
-  --c-myteam: #ffd43b;       /* 自分のチームの印（黄） */
-  --c-myteam-soft: #fff5cc;  /* 自分のチームの行の背景 */
+  --c-brand-soft: #ffe3d1;   /* 能力アップの「予定分」・選択中の地 */
+  --c-myteam: #ffd43b;       /* 自分（自チーム・自分の選手）の印。黄色は自分専用 */
+  --c-myteam-soft: #fff5cc;
 
   /* ===== 意味の色 ===== */
-  --c-up: #12805c;           /* 順位アップ ▲ */
+  --c-up: #12805c;
   --c-up-soft: #d6f2e6;
-  --c-down: #d02f2f;         /* 順位ダウン ▼・ブレーキ・削除 */
+  --c-down: #d02f2f;
   --c-down-soft: #fde0dd;
-  --c-record: #b5179e;       /* 区間新（白文字 5.9:1） */
+  --c-record: #b5179e;
   --c-record-soft: #fbe0f5;
-  --c-award: #f4c430;        /* 区間賞・優勝（墨文字） */
-  --c-seed: #0b7a75;         /* シード圏・通過ラインの線 */
+  --c-award: #f4c430;
+  --c-seed: #0b7a75;
   --c-seed-soft: #d7efed;
-  --c-kuriage: #6b7280;      /* 繰り上げスタート */
-  --c-focus: #2563eb;        /* キーボードフォーカスの輪 */
+  --c-kuriage: #6b7280;
+  --c-focus: #2563eb;
+
+  /* ===== v2 育成モードの舞台（ベタ塗りの帯。グラデーション禁止） ===== */
+  --c-sky: #d3ecff;          /* 冬晴れの空（舞台の上 70%） */
+  --c-sky-cloud: #ffffff;    /* 雲（角の丸い長方形 2〜3 個） */
+  --c-field: #7cc47f;        /* フィールドの芝（細い帯） */
+  --c-track: #c4553c;        /* トラック（赤茶） */
+  --c-track-lane: #ffffff;   /* レーンの白線 */
+  --c-on-track: #ffffff;     /* トラック上の文字（4.6:1） */
+
+  /* v2 イベントの場所の地（場所チップの名前は JSON。色はこの5つから選ぶ） */
+  --c-scene-ground: #d3ecff; /* 競技場・グラウンド */
+  --c-scene-dorm: #f6e6c6;   /* 寮・食堂・部室 */
+  --c-scene-office: #e4e0f2; /* 監督室・大学 */
+  --c-scene-camp: #d6efd0;   /* 合宿地・山・ロード */
+  --c-scene-night: #2a2f55;  /* 夜（このときだけ場所チップと名前帯の文字を白に） */
+
+  /* ===== v2 経験点（4種類。数字の色は白地で 4.5:1 以上） ===== */
+  --c-exp-speed: #0077b6;      /* 速：スピード点（アイコン＝風の3本線） */
+  --c-exp-speed-soft: #dcefff;
+  --c-exp-endurance: #1f7a3f;  /* 持：持久点（アイコン＝トラックの楕円） */
+  --c-exp-endurance-soft: #dcf3e2;
+  --c-exp-technique: #6a3fc0;  /* 技：技術点（アイコン＝足あと） */
+  --c-exp-technique-soft: #ebe2fb;
+  --c-exp-mental: #d1401f;     /* 心：精神点（アイコン＝炎） */
+  --c-exp-mental-soft: #fde3da;
+
+  /* ===== v2 体力ゲージ（10 個の斜めの区切り） ===== */
+  --c-hp-high: #24a35a;      /* 60 以上 */
+  --c-hp-mid: #f2a516;       /* 30〜59 */
+  --c-hp-low: #e0393e;       /* 29 以下（点滅） */
+  --c-hp-empty: #e6e1d4;     /* 空の区切り */
+  --c-hp-cost: rgb(22 24 29 / 0.28); /* 練習を選んだとき「減る予定」の区切りに重ねる */
+  --c-hp-gain: #9be3b4;      /* 休養を選んだとき「増える予定」の区切り */
+
+  /* ===== v2 怪我の危険度 ===== */
+  --c-risk-mid: #f2a516;     /* 注意（三角＋「!」、墨文字） */
+  --c-risk-high: #e0393e;    /* 危険（三角＋「!」、白文字、ボタンの枠も赤） */
+
+  /* ===== v2 仲間の絆（顔枠の色で 4 段階） ===== */
+  --c-bond-0: #b8bcc6;       /* 知り合い */
+  --c-bond-1: #4f9cf0;       /* 仲間 */
+  --c-bond-2: #ff8a3d;       /* 相棒（練習ボーナスが出始める） */
+  --c-bond-3: #f4c430;       /* 最高（結び目マーク。友情ボーナス確定） */
+
+  /* ===== v2 テキストウィンドウ ===== */
+  --c-window: #fffdf7;
+  --c-window-line: var(--c-ink);
+  --c-choice: #ffffff;
+  --c-choice-press: var(--c-brand-soft);
+
+  /* ===== v2 広告（ごほうび）ボタン。主ボタンと見分けられる色にする ===== */
+  --c-reward: #0f7a5f;       /* 枠・文字（白地で 5.4:1） */
+  --c-reward-soft: #dcf5ec;  /* ごほうび枠の地 */
+  --c-on-reward: #ffffff;    /* 「▶ 広告」タグの文字 */
+
+  /* ===== v2 キャラの顔（SVG の塗り。ui-design.md 3章） ===== */
+  --c-face-line: #3a2a22;      /* 輪郭・髪の線（真っ黒にしない） */
+  --c-face-line-soft: #9a6a52; /* 鼻・あごの影線・耳の中 */
+  --c-eye: #2a1f1a;
+  --c-eye-white: #ffffff;
+  --c-cheek: rgb(255 110 110 / 0.35); /* 好調以上のときだけ出す頬 */
+  --c-sweat: #8fd0ff;          /* 不調・体力が低いときの汗 */
+  --c-skin-1: #ffe4cf;
+  --c-skin-2: #f9d3b4;
+  --c-skin-3: #eebd94;
+  --c-skin-4: #d9a072;
+  --c-skin-5: #b97c50;
+  --c-hair-1: #1f1a1a;  /* 黒 */
+  --c-hair-2: #3b2a22;  /* こげ茶 */
+  --c-hair-3: #5e4030;  /* 茶 */
+  --c-hair-4: #8a6142;  /* 明るい茶 */
+  --c-hair-5: #2c3350;  /* 青みの黒 */
+  --c-hair-6: #c9c6c0;  /* 白髪（監督などの年配キャラだけ） */
 
   /* ===== 特殊能力チップ ===== */
   --c-sp-gold-bg: #f6c344;
@@ -61,34 +138,34 @@
   --c-sp-red-fg: #a3221a;
   --c-sp-red-bd: #e07a70;
 
-  /* ===== 能力ランク（S は黒地に金、A→G は 熱い色→冷たい色） ===== */
+  /* ===== 能力ランク（S は黒地に金、A 赤紫・B 朱・C 山吹・D 水色・E 藍・F 灰青・G 灰。形は平行四辺形＋墨の枠） ===== */
   --c-rank-s-bg: #16181d;  --c-rank-s-fg: #ffd43b;
-  --c-rank-a-bg: #c81e3a;  --c-rank-a-fg: #ffffff;
-  --c-rank-b-bg: #ee6a1f;  --c-rank-b-fg: #16181d;
-  --c-rank-c-bg: #f2b92e;  --c-rank-c-fg: #16181d;
-  --c-rank-d-bg: #6bae3b;  --c-rank-d-fg: #16181d;
-  --c-rank-e-bg: #2e9c94;  --c-rank-e-fg: #16181d;
-  --c-rank-f-bg: #4f6bc6;  --c-rank-f-fg: #ffffff;
+  --c-rank-a-bg: #b3147d;  --c-rank-a-fg: #ffffff;
+  --c-rank-b-bg: #f0562f;  --c-rank-b-fg: #16181d;
+  --c-rank-c-bg: #f5c518;  --c-rank-c-fg: #16181d;
+  --c-rank-d-bg: #7fd3f0;  --c-rank-d-fg: #16181d;
+  --c-rank-e-bg: #2a3f8f;  --c-rank-e-fg: #ffffff;
+  --c-rank-f-bg: #5b7186;  --c-rank-f-fg: #ffffff;
   --c-rank-g-bg: #9aa0ab;  --c-rank-g-fg: #16181d;
 
-  /* ===== 調子（5段階） ===== */
-  --c-cond-p2: #d9480f;    /* 絶好調 ⬆ */
-  --c-cond-p1: #e8890c;    /* 好調 ↗ */
-  --c-cond-0: #6b7280;     /* 普通 → */
-  --c-cond-m1: #3b5bdb;    /* 不調 ↘ */
-  --c-cond-m2: #5f3dc4;    /* 絶不調 ⬇ */
+  /* ===== 調子（5段階。v2 から矢印ではなく「5マスのメーター」で出す） ===== */
+  --c-cond-p2: #d9480f;    /* 絶好調 */
+  --c-cond-p1: #e8890c;    /* 好調 */
+  --c-cond-0: #6b7280;     /* 普通 */
+  --c-cond-m1: #3b5bdb;    /* 不調 */
+  --c-cond-m2: #5f3dc4;    /* 絶不調 */
 
   /* ===== コース図 Canvas（getComputedStyle で読む） ===== */
   --cv-bg: #10162a;
   --cv-grid: #222c48;
   --cv-terrain-fill: #24345c;
-  --cv-terrain-line: #8fb3ff;   /* 平坦 */
-  --cv-uphill: #ff9f6b;         /* 上り（勾配 +2% 以上） */
-  --cv-downhill: #6fd3ff;       /* 下り（勾配 -2% 以下） */
-  --cv-relay: #f5f7ff;          /* 中継所の縦線 */
+  --cv-terrain-line: #8fb3ff;
+  --cv-uphill: #ff9f6b;
+  --cv-downhill: #6fd3ff;
+  --cv-relay: #f5f7ff;
   --cv-label: #a9b3cf;
   --cv-label-strong: #f5f7ff;
-  --cv-section-active: rgb(255 212 59 / 0.10); /* 自チームが走っている区間の帯 */
+  --cv-section-active: rgb(255 212 59 / 0.10);
   --cv-dot-ring: #ffffff;
   --cv-myteam: #ffd43b;
 
@@ -97,21 +174,28 @@
     "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
   --font-num: ui-monospace, "SF Mono", "Roboto Mono", "Cascadia Mono", Consolas, Menlo, monospace;
 
+  --fs-hero: 4rem;       /* v2 64px 総合評価のランク文字・区間の判子 */
   --fs-display: 2.5rem;  /* 40px タイトル・優勝演出 */
-  --fs-h1: 1.75rem;      /* 28px 画面見出し・大きい時計 */
+  --fs-h1: 1.75rem;      /* 28px 画面見出し・大きい時計・跳ねる数字 */
   --fs-h2: 1.375rem;     /* 22px */
-  --fs-h3: 1.125rem;     /* 18px カード見出し */
+  --fs-h3: 1.125rem;     /* 18px カード見出し・選択肢 */
+  --fs-window: 1.0625rem;/* v2 17px テキストウィンドウの本文 */
   --fs-body: 1rem;       /* 16px */
-  --fs-sm: 0.875rem;     /* 14px 順位表の本文 */
-  --fs-xs: 0.75rem;      /* 12px 補足 */
+  --fs-sm: 0.875rem;     /* 14px */
+  --fs-xs: 0.75rem;      /* 12px */
   --fs-2xs: 0.6875rem;   /* 11px これより小さくしない */
 
   --lh-tight: 1.15;
   --lh-body: 1.5;
+  --lh-window: 1.7;      /* v2 */
 
   --fw-regular: 400;
   --fw-bold: 700;
   --fw-black: 900;
+
+  /* v2 縁取り文字（跳ねる数字・判子の文字）。paint-order: stroke fill と一緒に使う */
+  --stroke-pop: 6px;
+  --stroke-pop-color: #ffffff;
 
   /* ===== 余白（4px 単位） ===== */
   --sp-1: 4px;
@@ -129,54 +213,89 @@
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
+  --r-face: 14px;       /* v2 顔枠（丸にしない。角丸の四角） */
   --r-pill: 999px;
-  --cut: 10px;          /* 襷カット：右上・左下を斜めに落とす量 */
+  --cut: 10px;
   --cut-sm: 6px;
-  --skew: -12deg;       /* 斜めの帯・バッジの傾き */
+  --cut-lg: 16px;       /* v2 テキストウィンドウ・大きいパネル */
+  --skew: -12deg;
 
-  /* ===== 線・影 ===== */
+  /* ===== 線・影（影はこの5つだけ） ===== */
   --bw: 2px;                                  /* 押せる物の枠線 */
-  --sh-stamp: 0 3px 0 var(--c-ink);           /* ボタンの「判子」影（ぼかしなし） */
+  --bw-thick: 3px;                            /* v2 テキストウィンドウ・選択中・顔枠（大） */
+  --sh-stamp: 0 3px 0 var(--c-ink);           /* ボタンの判子影 */
   --sh-stamp-press: 0 1px 0 var(--c-ink);
+  --sh-stamp-lg: 0 5px 0 var(--c-ink);        /* v2 練習コマンド・テキストウィンドウ */
   --sh-card: 0 1px 0 var(--c-line);
-  --sh-pop: 0 10px 28px rgb(16 22 42 / 0.28); /* モーダル・トースト */
+  --sh-pop: 0 10px 28px rgb(16 22 42 / 0.28);
 
   /* ===== 動き ===== */
   --dur-instant: 80ms;
   --dur-fast: 140ms;
   --dur-base: 220ms;
   --dur-slow: 400ms;
-  --dur-flash: 900ms;   /* 順位変動の色フラッシュ */
-  --dur-show: 1600ms;   /* 優勝・通過の演出 */
+  --dur-pop: 520ms;      /* v2 数字・バッジが跳ねて出る */
+  --dur-hold: 900ms;     /* v2 跳ねた数字が止まっている時間 */
+  --dur-stagger: 120ms;  /* v2 複数の数字を順に出す間隔 */
+  --dur-flash: 900ms;
+  --dur-reveal: 800ms;   /* v2 メンバー発表の1行ごとの間隔 */
+  --dur-drumroll: 1500ms;/* v2 自分の名前が出る直前のため */
+  --dur-show: 1600ms;
+  --dur-type: 28ms;      /* v2 テキストの1文字の速さ（設定の「ふつう」） */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
-  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* 少し跳ねる（コミカル用） */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);  /* 少し跳ねる */
+  --ease-stamp: cubic-bezier(0.5, 0, 0.6, 1.4);   /* v2 判子：速く落ちて小さく弾む */
 
   /* ===== レイアウト ===== */
   --tap: 44px;
-  --app-max: 480px;     /* スマホ・PC 中央カラム */
-  --app-wide: 1040px;   /* PC 2カラム（レース観戦・結果） */
+  --app-max: 480px;
+  --app-wide: 1040px;
   --telop-h: 52px;
   --ticker-h: 36px;
   --course-h: 168px;
   --course-h-wide: 240px;
   --controls-h: 64px;
   --row-h: 44px;
+  --hud-h: 56px;         /* v2 育成メインの上部（年・月・週） */
+  --plan-h: 32px;        /* v2 「次の予定」帯 */
+  --stage-h: 248px;      /* v2 育成メインの舞台 */
+  --cmd-h: 92px;         /* v2 練習コマンド1つの高さ */
+  --nav-h: 64px;         /* v2 育成メインの下ナビ */
+  --window-h: 176px;     /* v2 テキストウィンドウの最小の高さ */
+  --ad-gap: 24px;        /* v2 広告ボタンと他のボタンの最小の距離 */
+  --face-xl: 160px;      /* v2 舞台の胸像 */
+  --face-lg: 96px;       /* v2 カード・話し手 */
+  --face-md: 56px;
+  --face-sm: 32px;       /* v2 オーダー・一覧 */
+  --face-xs: 26px;       /* v2 練習コマンドに乗る仲間 */
 
   --z-sticky: 10;
   --z-controls: 20;
+  --z-pop: 30;           /* v2 跳ねる数字 */
   --z-toast: 40;
   --z-modal: 50;
+  --z-overlay: 60;       /* v2 イベント・発表・演出の全画面 */
 }
 
-/* 動きを減らす設定：移動・拡大の時間をほぼ 0 にする（色の変化は残す。詳細は ui-design.md 7章） */
+/* v2 設定「演出を短くする」：<html data-fast-fx> のとき止まる時間・発表の間隔を半分、ためを省く */
+:root[data-fast-fx] {
+  --dur-hold: 450ms;
+  --dur-reveal: 400ms;
+  --dur-drumroll: 1ms;
+}
+
+/* 動きを減らす設定：移動・拡大の時間をほぼ 0 にする（色の変化は残す。詳細は ui-design.md 8章） */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-instant: 1ms;
     --dur-fast: 1ms;
     --dur-base: 1ms;
     --dur-slow: 1ms;
+    --dur-pop: 1ms;
     --dur-show: 1ms;
+    --dur-drumroll: 1ms;
     --ease-pop: linear;
+    --ease-stamp: linear;
   }
 }

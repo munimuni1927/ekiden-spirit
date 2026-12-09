@@ -1,0 +1,1292 @@
+{
+  "note": "育成モードのイベント。trigger.turnInYear は 4月前半=0 … 3月後半=23。speaker は仲間の id か narration / me。effects の type は src/core/types/success.ts の EventEffect",
+  "events": [
+    {
+      "id": "enter",
+      "title": "入学",
+      "scene": "dorm",
+      "place": "陸上部の寮",
+      "trigger": {
+        "year": [
+          1
+        ],
+        "turnInYear": [
+          0,
+          0
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "narration",
+          "text": "春。陸上部の寮に荷物を運び込むと、グラウンドから足音が聞こえてきた。"
+        },
+        {
+          "speaker": "coach",
+          "text": "よく来たな。うちは4年間で強くなりたい者だけが残る。君は何を目指す？"
+        }
+      ],
+      "choices": [
+        {
+          "label": "三大駅伝で区間賞を取りたいです！",
+          "effects": [
+            {
+              "type": "coach",
+              "value": 5
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 15
+            }
+          ],
+          "after": [
+            {
+              "speaker": "coach",
+              "text": "大きく出たな。その言葉、4年後に聞かせてもらおう。"
+            }
+          ]
+        },
+        {
+          "label": "まずは基礎からしっかり作ります",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 20
+            }
+          ],
+          "after": [
+            {
+              "speaker": "coach",
+              "text": "いい心がけだ。土台のない選手は夏に崩れる。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meet_rival",
+      "title": "見覚えのある顔",
+      "scene": "ground",
+      "place": "グラウンド",
+      "trigger": {
+        "year": [
+          1
+        ],
+        "turnInYear": [
+          0,
+          1
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "rival",
+          "text": "おい、県大会で俺の前を走ってたやつだろ。同じ大学とはな。"
+        },
+        {
+          "speaker": "rival",
+          "text": "今度は負けない。4年間、覚悟しとけよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "bond",
+          "charId": "rival",
+          "value": 10
+        },
+        {
+          "type": "exp",
+          "kind": "speed",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "junior_join",
+      "title": "後輩がやってきた",
+      "scene": "ground",
+      "place": "グラウンド",
+      "trigger": {
+        "year": [
+          2
+        ],
+        "turnInYear": [
+          0,
+          0
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "junior",
+          "text": "今日から入部します、小鳥遊です！先輩の走り、高校のときに動画で見てました！"
+        },
+        {
+          "speaker": "me",
+          "text": "（もう先輩と呼ばれる立場か……）"
+        }
+      ],
+      "effects": [
+        {
+          "type": "bond",
+          "charId": "junior",
+          "value": 15
+        },
+        {
+          "type": "exp",
+          "kind": "mental",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "year3_start",
+      "title": "チームの柱として",
+      "scene": "office",
+      "place": "監督室",
+      "trigger": {
+        "year": [
+          3
+        ],
+        "turnInYear": [
+          0,
+          0
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "coach",
+          "text": "今年から君にはチームの柱になってもらう。練習の質で後輩に示せ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "coach",
+          "value": 5
+        },
+        {
+          "type": "exp",
+          "kind": "all",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "captain",
+      "title": "主将の打診",
+      "scene": "office",
+      "place": "監督室",
+      "trigger": {
+        "year": [
+          4
+        ],
+        "turnInYear": [
+          0,
+          0
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "coach",
+          "text": "最後の1年だ。主将を任せたいと思っている。引き受けてくれるか。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "引き受けます",
+          "effects": [
+            {
+              "type": "coach",
+              "value": 10
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 35
+            },
+            {
+              "type": "stamina",
+              "value": -10
+            },
+            {
+              "type": "flag",
+              "name": "captain"
+            }
+          ],
+          "after": [
+            {
+              "speaker": "coach",
+              "text": "頼んだぞ。背中で引っ張れ。"
+            }
+          ]
+        },
+        {
+          "label": "走りに集中させてください",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": 15
+            },
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 20
+            }
+          ],
+          "after": [
+            {
+              "speaker": "coach",
+              "text": "それも一つの答えだ。結果で示してくれ。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ace_graduation",
+      "title": "主将の卒業",
+      "scene": "ground",
+      "place": "卒業の日のグラウンド",
+      "trigger": {
+        "year": [
+          1
+        ],
+        "turnInYear": [
+          22,
+          22
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "ace",
+          "text": "俺は今日で引退だ。……最後に一つだけ言っておく。"
+        },
+        {
+          "speaker": "ace",
+          "text": "長い距離は、苦しくなってからが本番だ。そこで粘れるやつが箱根で勝つ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "endurance",
+          "value": 20
+        },
+        {
+          "type": "hint",
+          "id": "long_distance"
+        }
+      ]
+    },
+    {
+      "id": "before_hakone",
+      "title": "箱根を前に",
+      "scene": "dorm",
+      "place": "寮のミーティング室",
+      "trigger": {
+        "turnInYear": [
+          17,
+          17
+        ],
+        "once": false,
+        "chance": 1
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "箱根のコース資料、まとめておいたよ。上り下り、全部頭に入れておいてね。"
+        },
+        {
+          "speaker": "me",
+          "text": "（いよいよ箱根だ。）"
+        }
+      ],
+      "effects": [
+        {
+          "type": "condition",
+          "value": 1
+        },
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "camp_night",
+      "title": "合宿の夜",
+      "scene": "night",
+      "place": "合宿所の夜",
+      "trigger": {
+        "turnInYear": [
+          9,
+          9
+        ],
+        "chance": 0.7,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "mood",
+          "text": "なあ、今日の練習きつかったな！でも、みんなで走るとなんかいけちゃうんだよな。"
+        },
+        {
+          "speaker": "narration",
+          "text": "宿舎の窓から星がよく見えた。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "みんなで夜まで語る",
+          "effects": [
+            {
+              "type": "bond",
+              "charId": "mood",
+              "value": 10
+            },
+            {
+              "type": "bond",
+              "charId": "rival",
+              "value": 5
+            },
+            {
+              "type": "condition",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "label": "早く寝て体を休める",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exam",
+      "title": "試験期間",
+      "scene": "dorm",
+      "place": "寮の自室",
+      "trigger": {
+        "turnInYear": [
+          6,
+          7
+        ],
+        "chance": 0.5,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "narration",
+          "text": "前期の試験が近づいてきた。練習のあと、机に向かう時間が必要だ。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "しっかり勉強する",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": -5
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 12
+            },
+            {
+              "type": "coach",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "label": "最低限にして練習を優先",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 10
+            }
+          ],
+          "successChance": 0.7,
+          "failEffects": [
+            {
+              "type": "condition",
+              "value": -1
+            },
+            {
+              "type": "coach",
+              "value": -3
+            }
+          ],
+          "failAfter": [
+            {
+              "speaker": "coach",
+              "text": "単位を落としかけたそうだな。文武両道を忘れるな。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oversleep",
+      "title": "寝坊",
+      "scene": "dorm",
+      "place": "寮の自室",
+      "trigger": {
+        "chance": 0.04,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "narration",
+          "text": "目が覚めると、朝練の集合時間を過ぎていた！"
+        }
+      ],
+      "choices": [
+        {
+          "label": "全力で走ってグラウンドへ",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": -10
+            },
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "label": "正直に謝る",
+          "effects": [
+            {
+              "type": "coach",
+              "value": -1
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snack",
+      "title": "差し入れ",
+      "scene": "ground",
+      "place": "グラウンド脇",
+      "trigger": {
+        "chance": 0.06,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "練習おつかれさま。はちみつレモン作ってきたよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "stamina",
+          "value": 15
+        },
+        {
+          "type": "bond",
+          "charId": "manager",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "rain_day",
+      "title": "雨の日",
+      "scene": "ground",
+      "place": "雨のグラウンド",
+      "trigger": {
+        "chance": 0.05,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "narration",
+          "text": "朝から強い雨。グラウンドは水たまりだらけだ。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "室内で体幹トレーニング",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "technique",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "label": "雨の中を走る",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 15
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 8
+            }
+          ],
+          "successChance": 0.75,
+          "failEffects": [
+            {
+              "type": "condition",
+              "value": -1
+            }
+          ],
+          "failAfter": [
+            {
+              "speaker": "narration",
+              "text": "体が冷えて、少し調子を崩してしまった。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "too_tired",
+      "title": "監督の声",
+      "scene": "ground",
+      "place": "グラウンド",
+      "trigger": {
+        "staminaMax": 25,
+        "chance": 0.6,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "coach",
+          "text": "顔色が悪いぞ。今日は休め。……それでも走るか？"
+        }
+      ],
+      "choices": [
+        {
+          "label": "休みます",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": 25
+            },
+            {
+              "type": "coach",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "label": "走らせてください",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 20
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 10
+            }
+          ],
+          "successChance": 0.6,
+          "failEffects": [
+            {
+              "type": "injury",
+              "turns": 2
+            }
+          ],
+          "failAfter": [
+            {
+              "speaker": "narration",
+              "text": "無理がたたって、足に痛みが走った……。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "festival",
+      "title": "学園祭",
+      "scene": "dorm",
+      "place": "学園祭の模擬店",
+      "trigger": {
+        "turnInYear": [
+          14,
+          15
+        ],
+        "chance": 0.5
+      },
+      "pages": [
+        {
+          "speaker": "mood",
+          "text": "学園祭で陸上部の模擬店やるってさ！ちょっとだけ顔出そうぜ。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "楽しむ",
+          "effects": [
+            {
+              "type": "condition",
+              "value": 1
+            },
+            {
+              "type": "bond",
+              "charId": "mood",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "label": "練習に戻る",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "new_year",
+      "title": "新しい年度",
+      "scene": "dorm",
+      "place": "部室",
+      "trigger": {
+        "year": [
+          2,
+          3,
+          4
+        ],
+        "turnInYear": [
+          1,
+          1
+        ],
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "去年の記録、全部まとめておいたよ。今年はどこを伸ばす？"
+        }
+      ],
+      "choices": [
+        {
+          "label": "スピードを磨く",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 15
+            }
+          ]
+        },
+        {
+          "label": "距離への強さ",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 15
+            }
+          ]
+        },
+        {
+          "label": "走りの技術",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "technique",
+              "value": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rival_1",
+      "title": "勝負だ",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "rival",
+        "bondMin": 20,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "rival",
+          "text": "最後の1本、どっちが先にゴールするか勝負しようぜ。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "受けて立つ",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 20
+            },
+            {
+              "type": "bond",
+              "charId": "rival",
+              "value": 10
+            }
+          ],
+          "successChance": 0.5,
+          "after": [
+            {
+              "speaker": "rival",
+              "text": "くそっ、今日はお前の勝ちだ。次は負けねえ。"
+            }
+          ],
+          "failEffects": [
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 10
+            },
+            {
+              "type": "exp",
+              "kind": "mental",
+              "value": 10
+            },
+            {
+              "type": "bond",
+              "charId": "rival",
+              "value": 6
+            }
+          ],
+          "failAfter": [
+            {
+              "speaker": "rival",
+              "text": "へへっ、まだまだだな！"
+            }
+          ]
+        },
+        {
+          "label": "今日はやめておく",
+          "effects": [
+            {
+              "type": "stamina",
+              "value": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rival_2",
+      "title": "ライバルの本音",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "rival",
+        "bondMin": 50,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "rival",
+          "text": "……正直、お前がいなかったらここまで練習してなかったと思う。"
+        },
+        {
+          "speaker": "rival",
+          "text": "ラストの切り替え、俺なりのコツがあるんだ。教えてやるよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "speed",
+          "value": 15
+        },
+        {
+          "type": "bond",
+          "charId": "rival",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "rival_3",
+      "title": "ラストスパートの秘密",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "rival",
+        "bondMin": 80,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "rival",
+          "text": "残り300で一段、残り100でもう一段。腕を振れば脚はついてくる。お前ならできる。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "last_spurt"
+        },
+        {
+          "type": "exp",
+          "kind": "speed",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "id": "mood_1",
+      "title": "みんなで走ろう",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "mood",
+        "bondMin": 25,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "mood",
+          "text": "集団で走るときはさ、前のやつの背中だけ見てればいいんだよ。風よけにもなるし！"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 12
+        },
+        {
+          "type": "condition",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "mood_2",
+      "title": "集団走の極意",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "mood",
+        "bondMin": 70,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "mood",
+          "text": "リズムを合わせると、自分のペースより楽に走れるんだ。今度一緒に試そうぜ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "pack_runner"
+        },
+        {
+          "type": "exp",
+          "kind": "endurance",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "id": "manager_1",
+      "title": "ケアの時間",
+      "scene": "dorm",
+      "place": "部室",
+      "trigger": {
+        "charId": "manager",
+        "bondMin": 30,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "最近、右の脚をかばって走ってない？ちゃんとストレッチしてね。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "stamina",
+          "value": 20
+        },
+        {
+          "type": "bond",
+          "charId": "manager",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "manager_2",
+      "title": "レースの読み方",
+      "scene": "dorm",
+      "place": "部室",
+      "trigger": {
+        "charId": "manager",
+        "bondMin": 60,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "ラップを見てると、前半で突っ込んだ人はだいたい後半落ちるの。焦らなくていいんだよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "ability",
+          "key": "judgment",
+          "value": 3
+        },
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "manager_3",
+      "title": "二人の作戦会議",
+      "scene": "dorm",
+      "place": "部室",
+      "trigger": {
+        "charId": "manager",
+        "bondMin": 85,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "manager",
+          "text": "あなたのレース、全部記録してあるの。相手の癖も。……勝つための作戦、一緒に考えよう。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "tactician"
+        },
+        {
+          "type": "condition",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "ace_1",
+      "title": "主将の背中",
+      "scene": "ground",
+      "place": "ロードコース",
+      "trigger": {
+        "charId": "ace",
+        "bondMin": 25,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "ace",
+          "text": "……ついてこられるか。今日は40km走る。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "最後までついていく",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 25
+            },
+            {
+              "type": "stamina",
+              "value": -15
+            },
+            {
+              "type": "bond",
+              "charId": "ace",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "label": "自分のペースで走る",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "endurance",
+              "value": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ace_2",
+      "title": "主将の言葉",
+      "scene": "ground",
+      "place": "ロードコース",
+      "trigger": {
+        "charId": "ace",
+        "bondMin": 60,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "ace",
+          "text": "お前の走り、悪くない。粘るところで粘れている。来年はお前が引っ張れ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "ability",
+          "key": "guts",
+          "value": 4
+        },
+        {
+          "type": "coach",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "climber_1",
+      "title": "坂の上の景色",
+      "scene": "ground",
+      "place": "坂道コース",
+      "trigger": {
+        "charId": "climber",
+        "bondMin": 30,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "climber",
+          "text": "上りは歩幅を小さく、ピッチを上げる。腰を前に。ほら、もう一本行こう。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 15
+        },
+        {
+          "type": "ability",
+          "key": "uphill",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "climber_2",
+      "title": "山を走る者",
+      "scene": "ground",
+      "place": "坂道コース",
+      "trigger": {
+        "charId": "climber",
+        "bondMin": 70,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "climber",
+          "text": "坂でつらいときほど、顔を上げるんだ。山は逃げない。……これが僕の全部だよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "hill_climber"
+        },
+        {
+          "type": "flag",
+          "name": "climberDone"
+        }
+      ]
+    },
+    {
+      "id": "climber_3",
+      "title": "山の申し子",
+      "scene": "ground",
+      "place": "坂道コース",
+      "trigger": {
+        "charId": "climber",
+        "bondMin": 95,
+        "timing": "afterTraining",
+        "flag": "climberDone"
+      },
+      "pages": [
+        {
+          "speaker": "climber",
+          "text": "今の上り……僕より速かった。もう教えることはないよ。"
+        },
+        {
+          "speaker": "narration",
+          "text": "坂を駆け上がる感覚が、体に刻み込まれた！"
+        }
+      ],
+      "effects": [
+        {
+          "type": "special",
+          "id": "mountain_child"
+        }
+      ]
+    },
+    {
+      "id": "descender_1",
+      "title": "下りの怖さ",
+      "scene": "ground",
+      "place": "坂道コース",
+      "trigger": {
+        "charId": "descender",
+        "bondMin": 30,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "descender",
+          "text": "下りでブレーキかけると脚にくるんだよ。体を前に倒して、重力にまかせる！"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 12
+        },
+        {
+          "type": "ability",
+          "key": "downhill",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "descender_2",
+      "title": "風になる",
+      "scene": "ground",
+      "place": "坂道コース",
+      "trigger": {
+        "charId": "descender",
+        "bondMin": 70,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "descender",
+          "text": "ほら、今の感じ！足が勝手に回ってただろ？それが下りの走りだよ。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "downhill_artisan"
+        }
+      ]
+    },
+    {
+      "id": "junior_1",
+      "title": "先輩、引っ張ってください",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "junior",
+        "bondMin": 30,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "junior",
+          "text": "先輩の後ろを走ると、すごく楽なんです！今度は僕が前を引きますね！"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "mental",
+          "value": 12
+        },
+        {
+          "type": "condition",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "junior_2",
+      "title": "ペースを作る",
+      "scene": "ground",
+      "place": "練習のあと",
+      "trigger": {
+        "charId": "junior",
+        "bondMin": 70,
+        "timing": "afterTraining"
+      },
+      "pages": [
+        {
+          "speaker": "junior",
+          "text": "先頭を走るときは、1kmごとのラップを体で覚えるんです。先輩も一緒にやりましょう！"
+        }
+      ],
+      "effects": [
+        {
+          "type": "hint",
+          "id": "front_runner"
+        }
+      ]
+    },
+    {
+      "id": "coach_review",
+      "title": "監督の講評",
+      "scene": "office",
+      "place": "監督室",
+      "trigger": {
+        "timing": "afterRace",
+        "chance": 0.5,
+        "once": false
+      },
+      "pages": [
+        {
+          "speaker": "coach",
+          "text": "今日のレース、映像で見返しておけ。良かったところも、悪かったところもな。"
+        }
+      ],
+      "effects": [
+        {
+          "type": "exp",
+          "kind": "technique",
+          "value": 10
+        },
+        {
+          "type": "coach",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

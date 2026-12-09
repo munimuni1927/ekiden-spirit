@@ -184,7 +184,7 @@ export function IndividualTable({
                 </span>
               </td>
               <td className="c-pill">
-                <UniPill team={info(s.teamId)} my={my} />
+                <UniPill team={info(s.teamId)} />
               </td>
               <td className="c-team">
                 <span className="team-name">{s.runnerName}</span>

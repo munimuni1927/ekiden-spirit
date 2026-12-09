@@ -12,7 +12,9 @@ import { chromium, type Browser } from 'playwright-core';
 import { createServer } from 'vite';
 
 const q = 'season=2026&seed=demo&anim=0';
-const SHOTS: { name: string; hash: string; waitMs?: number }[] = [
+const UNI = 'shirasagi';
+const sx = 'uni=' + UNI + '&seed=demo&anim=0';
+const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; mobileOnly?: boolean }[] = [
   { name: '01-title', hash: '#/title?anim=0' },
   { name: '02-modes', hash: '#/modes?anim=0' },
   { name: '03-select', hash: `#/select?${q}` },
@@ -24,6 +26,15 @@ const SHOTS: { name: string; hash: string; waitMs?: number }[] = [
   { name: '09-result-hakone', hash: `#/result?race=hakone&${q}` },
   { name: '10-result-qualifier', hash: `#/result?race=hakone-qualifier&${q}` },
   { name: '11-settings', hash: '#/settings?anim=0' },
+  { name: '12-success-main', hash: `#/success?${sx}&turn=3`, timeoutMs: 90_000 },
+  { name: '13-success-event', hash: `#/success?${sx}&turn=3&view=event`, timeoutMs: 90_000 },
+  { name: '14-success-ability', hash: `#/success?${sx}&turn=3&view=ability`, timeoutMs: 90_000 },
+  { name: '15-success-meet', hash: `#/success?${sx}&turn=1&view=meet`, timeoutMs: 90_000 },
+  { name: '16-success-camp', hash: `#/success?${sx}&turn=8&view=camp`, timeoutMs: 90_000 },
+  { name: '17-success-selection', hash: `#/success?${sx}&turn=12&view=selection`, timeoutMs: 120_000, mobileOnly: true },
+  { name: '18-success-ending', hash: `#/success?${sx}&turn=96&view=ending&step=2`, timeoutMs: 240_000, mobileOnly: true },
+  { name: '19-success-new', hash: '#/success-new?anim=0' },
+  { name: '20-cards', hash: '#/cards?anim=0' },
 ];
 
 const VIEWPORTS = [
@@ -64,9 +75,10 @@ async function main() {
       page.on('pageerror', (e) => errors.push(e.message));
       for (const s of SHOTS) {
         if (filter && !s.name.includes(filter)) continue;
-        await page.goto(base + s.hash, { waitUntil: 'networkidle' });
+        if (s.mobileOnly && vp.label !== 'mobile') continue;
+        await page.goto(base + s.hash, { waitUntil: 'networkidle', timeout: s.timeoutMs ?? 30_000 });
         // 画面側が準備できたら <html data-ready="1"> を付ける約束（最大20秒待つ）
-        await page.waitForSelector('html[data-ready="1"]', { timeout: 20_000 }).catch(() => errors.push(`${s.name}: data-ready が付かなかった`));
+        await page.waitForSelector('html[data-ready="1"]', { timeout: s.timeoutMs ?? 20_000 }).catch(() => errors.push(`${s.name}: data-ready が付かなかった`));
         await page.waitForTimeout(s.waitMs ?? 300);
         const file = join(outDir, `${s.name}-${vp.label}.png`);
         await page.screenshot({ path: file, fullPage: false });

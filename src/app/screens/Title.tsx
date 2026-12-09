@@ -1,18 +1,32 @@
-import type { CSSProperties } from 'react';
-import { navigate } from '../lib/router';
+import { useMemo, type CSSProperties } from 'react';
+import { Rng } from '../../core/rng';
+import { UNIVERSITIES } from '../../data';
+import { FullRunner } from '../components/face/FullRunner';
+import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
+import { isAnimOffByUrl, navigate } from '../lib/router';
 
-/** 5色の点（大学カラー風の装飾）。色は大学データではなくトークンのランク色を借りる */
-const DOTS = ['--c-rank-f-bg', '--c-rank-a-bg', '--c-rank-d-bg', '--c-rank-c-bg', '--c-rank-e-bg'];
+/** 帯の上を走るランナーの数 */
+const RUNNERS = 3;
 
 export function TitleScreen() {
   useReady(true);
+  // ランナーの大学カラーと顔は毎回変える（画面確認のときは固定）。乱数は Rng を使う
+  const runners = useMemo(() => {
+    const rng = Rng.fromSeed(isAnimOffByUrl() ? 'title-fixed' : `title-${Date.now()}`);
+    return Array.from({ length: RUNNERS }, (_, i) => ({
+      parts: partsFromSeed(`title:${rng.int(0, 99999)}:${i}`),
+      color: rng.pick(UNIVERSITIES).color,
+    }));
+  }, []);
   return (
     <button type="button" className="title-screen" aria-label="スタート" onClick={() => navigate('modes')}>
       <span className="title-screen__band" aria-hidden="true" />
-      <span className="title-screen__dots" aria-hidden="true">
-        {DOTS.map((c, i) => (
-          <i key={c} style={{ background: `var(${c})`, animationDelay: `${i * -0.35}s`, '--i': i } as CSSProperties} />
+      <span className="title-screen__runners" aria-hidden="true">
+        {runners.map((r, i) => (
+          <i key={i} className="title-screen__runner" style={{ animationDelay: `${i * -1.5}s`, '--i': i } as CSSProperties}>
+            <FullRunner parts={r.parts} uniform={r.color} height={120} />
+          </i>
         ))}
       </span>
       <span className="title-screen__head">
@@ -22,7 +36,7 @@ export function TitleScreen() {
       <span className="title-screen__tap">
         <span className="title-screen__tap-text">タップしてスタート</span>
       </span>
-      <span className="title-screen__foot">v0.2　© 架空の大学のみ登場</span>
+      <span className="title-screen__foot">v0.3　© 架空の大学のみ登場</span>
     </button>
   );
 }

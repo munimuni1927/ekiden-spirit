@@ -1,5 +1,5 @@
 /** 観戦画面の部品：テロップ・実況ティッカー・指示の帯・操作バー・実況の一覧 */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BALANCE } from '../../../core/balance';
 import type { LiveStanding, RaceViewer } from '../../../core/race/viewer';
 import { SKY_LABELS } from '../../../core/course/weather';
@@ -20,7 +20,19 @@ export function Telop({ viewer, t }: { viewer: RaceViewer | null; t: number }) {
   return (
     <div className="telop">
       <div className="telop__name">
-        <span className="telop__title">{viewer?.title ?? '読み込み中'}</span>
+        <span className="telop__title">
+          {(() => {
+            const m = /^(第d+回)s*(.*)$/.exec(viewer?.title ?? '');
+            return m ? (
+              <>
+                <small>{m[1]}</small>
+                {m[2]}
+              </>
+            ) : (
+              (viewer?.title ?? '読み込み中')
+            );
+          })()}
+        </span>
         {viewer?.dayLabel && <span className="chip chip--day">{viewer.dayLabel}</span>}
       </div>
       <div className="telop__clock" role="timer" aria-label={`経過時間 ${clockText(t)}`}>
@@ -104,7 +116,9 @@ export function DirectiveBand({
   playing,
   flash,
   onDirective,
+  face,
 }: {
+  face?: ReactNode;
   team: TeamInfo;
   row: LiveStanding | null;
   rank: number | null;
@@ -119,6 +133,7 @@ export function DirectiveBand({
   return (
     <section className="directive" aria-label="監督の指示">
       <div className="directive__head">
+        {face}
         <UniPill team={team} my />
         <span className="directive__who">{running ? `${row!.sectionNo}区 ${row!.runnerName}` : row?.finished ? 'ゴール' : '待機中'}</span>
         {rank !== null && <span className="directive__rank">現在 {rank}位</span>}

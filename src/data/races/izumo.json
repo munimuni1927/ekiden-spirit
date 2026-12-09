@@ -7,7 +7,7 @@
     "organizer": "公益社団法人日本学生陸上競技連合、出雲市"
   },
   "editionRule": { "baseEdition": 38, "baseYear": 2026 },
-  "dateRule": { "month": 10, "rule": "10月第2月曜（スポーツの日）" },
+  "dateRule": { "month": 10, "half": 0, "rule": "10月第2月曜（スポーツの日）" },
   "days": [
     { "id": "main", "label": "本戦", "startTime": "09:10", "sectionNos": [1, 2, 3, 4, 5, 6] }
   ],

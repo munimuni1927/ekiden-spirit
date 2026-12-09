@@ -7,6 +7,10 @@ import { CourseCanvas } from '../canvas/CourseCanvas';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { Tabs } from '../components/Tabs';
+import { FaceBox } from '../components/success/Widgets';
+import { partsFromSeed } from '../lib/face';
+import { playerParts } from '../lib/successUi';
+import { useGame } from '../store/gameStore';
 import { LEG_KIND_LABEL, legKind } from '../lib/course';
 import { useIsWide, useReducedMotion } from '../lib/motion';
 import { useReady } from '../lib/ready';
@@ -51,6 +55,19 @@ export function WatchScreen() {
   const q = qualifierData(p.choice);
   const myTeamId = R.myTeamId;
   const myInfo = myTeamId ? info(myTeamId) : null;
+  // 育成モードから来たとき：指示帯の左に走っている自チームの選手の顔
+  const sLink = useGame((s) => s.successRace);
+  const sGame = useGame((s) => s.game);
+  const runnerId = snap?.myRow?.runnerId ?? null;
+  const face =
+    sLink && sLink.key === entry.key && sGame && myInfo && runnerId ? (
+      <FaceBox
+        parts={runnerId === sGame.state.player.id ? playerParts(sGame) : partsFromSeed(runnerId)}
+        uniform={myInfo.color}
+        size="sm"
+        tone={runnerId === sGame.state.player.id ? 'me' : 'other'}
+      />
+    ) : undefined;
 
   // ---- タブ
   const tabs: { id: Tab; label: string }[] = isEkiden
@@ -157,7 +174,7 @@ export function WatchScreen() {
 
   const band =
     myInfo && (isEkiden ? (
-      <DirectiveBand team={myInfo} row={snap?.myRow ?? null} rank={snap?.myRank ?? null} playing={R.playing} flash={R.flash} onDirective={R.directive} />
+      <DirectiveBand face={face} team={myInfo} row={snap?.myRow ?? null} rank={snap?.myRank ?? null} playing={R.playing} flash={R.flash} onDirective={R.directive} />
     ) : (
       <MyRunnersBand
         team={myInfo}

@@ -1272,9 +1272,17 @@ ol {
   line-clamp: 2;
   overflow: hidden;
   white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
   line-height: var(--lh-tight);
   font-weight: var(--fw-black);
+}
+.telop__title small {
+  display: block;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-on-bc-2);
 }
 .telop__clock {
   flex: none;

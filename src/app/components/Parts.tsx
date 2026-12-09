@@ -11,7 +11,7 @@ import { ConditionArrow, IconBack } from './Icons';
 import { navigate, type RouteName } from '../lib/router';
 
 /** ランクバッジ（平行四辺形。S は黒地に金文字と金の三角） */
-export function RankBadge({ value, rank, size = 'sm' }: { value?: number; rank?: Rank; size?: 'sm' | 'lg' }) {
+export function RankBadge({ value, rank, size = 'sm' }: { value?: number; rank?: Rank; size?: 'sm' | 'lg' | 'xl' }) {
   const r = rank ?? rankOf(value ?? 0);
   return (
     <span className={`rank-badge rank-badge--${size} rank-badge--${r.toLowerCase()}`} aria-label={`ランク${r}`}>

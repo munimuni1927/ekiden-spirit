@@ -1,0 +1,37 @@
+{
+  "note": "夏合宿の合宿地（架空の一般的な場所）。trainingMul に書いていない練習は balance.ts の campMulDefault",
+  "camps": [
+    {
+      "id": "highland",
+      "name": "高原合宿（標高1,500m級）",
+      "description": "空気の薄い高地で心肺を鍛える。持久系の練習がよく伸びるが、体力の消耗も大きい",
+      "trainingMul": { "long": 1.8, "pace": 1.6, "jog": 1.5 },
+      "staminaMul": 1.15,
+      "hints": ["long_distance", "tenacity"]
+    },
+    {
+      "id": "lakeside",
+      "name": "避暑地の湖畔",
+      "description": "涼しく走りやすい。どの練習もまんべんなく伸び、体力も減りにくい",
+      "trainingMul": {},
+      "staminaMul": 0.85,
+      "hints": ["pack_runner", "cold_lover"]
+    },
+    {
+      "id": "seaside",
+      "name": "海沿いの町",
+      "description": "暑さの中でのスピード練習。暑さに強い体を作れる",
+      "trainingMul": { "interval": 1.8, "strength": 1.6 },
+      "staminaMul": 1.05,
+      "hints": ["heat_lover", "road_master"]
+    },
+    {
+      "id": "mountain",
+      "name": "起伏の多い山あいの町",
+      "description": "上り下りの多いコースで、山の区間に向けた走りを身につける",
+      "trainingMul": { "hill": 2.0, "long": 1.5 },
+      "staminaMul": 1.1,
+      "hints": ["hill_climber", "downhill_artisan"]
+    }
+  ]
+}

@@ -5,7 +5,7 @@
 import { RaceSession, type RaceChoice } from '../../core/race/session';
 import type { RaceViewer } from '../../core/race/viewer';
 import { WORLD } from '../../data/world';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface SessionEntry {
   key: string;
@@ -18,7 +18,7 @@ export interface SessionEntry {
 
 const cache = new Map<string, SessionEntry>();
 const pending = new Map<string, Promise<void>>();
-const MAX_ENTRIES = 4;
+const MAX_ENTRIES = 8;
 
 export function sessionKey(choice: RaceChoice, season: number, seed: string): string {
   return `${choice}|${season}|${seed}`;
@@ -40,6 +40,15 @@ export function getEntry(choice: RaceChoice, season: number, seed: string): Sess
     cache.delete(oldest);
     pending.delete(oldest);
   }
+  return e;
+}
+
+/** 育成モードの大会：準備ずみのセッションを観戦・結果画面から使えるように入れておく */
+export function registerEntry(choice: RaceChoice, season: number, seed: string, session: RaceSession): SessionEntry {
+  const key = sessionKey(choice, season, seed);
+  const e: SessionEntry = { key, session, viewer: null, dayIdx: 0 };
+  cache.set(key, e);
+  pending.delete(key);
   return e;
 }
 
@@ -65,7 +74,12 @@ export function prepareEntry(entry: SessionEntry): Promise<void> {
 }
 
 export function usePreparedEntry(choice: RaceChoice, season: number, seed: string): { entry: SessionEntry; ready: boolean } {
-  const entry = getEntry(choice, season, seed);
+  // 画面が開いている間は同じ入れ物を持ち続ける（キャッシュから押し出されて、観戦中に別のセッションに
+  // すり替わり、自チームの表示が消えるのを防ぐ）
+  const key = sessionKey(choice, season, seed);
+  const held = useRef<SessionEntry | null>(null);
+  if (!held.current || held.current.key !== key) held.current = getEntry(choice, season, seed);
+  const entry = held.current;
   const [readyKey, setReadyKey] = useState<string | null>(entry.session.prepared ? entry.key : null);
   useEffect(() => {
     let alive = true;

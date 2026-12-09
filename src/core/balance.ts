@@ -183,6 +183,128 @@ export const BALANCE = {
     regionalNoise: 6,
   },
 
+  // ---------------------------------------------------------------- 育成モード（サクセス）
+  success: {
+    /** 1年のターン数（1ターン＝半月。4月前半が 0） */
+    turnsPerYear: 24,
+    years: 4,
+    /** 入学時の自分の能力の平均（大学の強さで少し変える：平均 = base + perStrength × 強さ） */
+    playerAbilityBase: 46,
+    playerAbilityPerStrength: 0.08,
+    playerAbilitySd: 3,
+    /** 体力 0〜100 */
+    staminaMax: 100,
+    /** 練習メニュー：経験点（speed=スピード点, endurance=持久点, technique=技術点, mental=精神点）と体力の消費 */
+    trainings: {
+      jog: { exp: { speed: 4, endurance: 10, technique: 2, mental: 4 }, stamina: -8, injury: 0.3 },
+      pace: { exp: { speed: 10, endurance: 12, technique: 3, mental: 3 }, stamina: -18, injury: 0.8 },
+      interval: { exp: { speed: 22, endurance: 4, technique: 3, mental: 5 }, stamina: -24, injury: 1.2 },
+      hill: { exp: { speed: 6, endurance: 8, technique: 16, mental: 6 }, stamina: -22, injury: 1.1 },
+      long: { exp: { speed: 2, endurance: 22, technique: 2, mental: 8 }, stamina: -26, injury: 1.0 },
+      strength: { exp: { speed: 6, endurance: 4, technique: 10, mental: 12 }, stamina: -14, injury: 0.6 },
+      rest: { exp: { speed: 0, endurance: 0, technique: 0, mental: 2 }, stamina: 50, injury: 0 },
+    } as Record<string, { exp: { speed: number; endurance: number; technique: number; mental: number }; stamina: number; injury: number }>,
+    /** 練習レベル：同じ練習を trainingLevelEvery 回やるごとに1上がる（最大 trainingLevelMax）。1上がるごとに経験点 +trainingLevelBonus */
+    trainingLevelEvery: 4,
+    trainingLevelMax: 5,
+    trainingLevelBonus: 0.08,
+    /** 練習・大会でもらう経験点の全体の倍率（バランス調整用のつまみ） */
+    expScale: 0.6,
+    /** 調子（やる気）による練習の効率 */
+    conditionTrainMul: { 2: 1.25, 1: 1.12, 0: 1, [-1]: 0.88, [-2]: 0.75 } as Record<number, number>,
+    /** 仲間1人と一緒に練習したときの経験点の上乗せ（友情ボーナス）と、絆の上がり方 */
+    companionExpBonus: 0.2,
+    /** 絆が高い（companionBondHigh 以上）仲間はさらに上乗せ */
+    companionBondHigh: 80,
+    companionHighBonus: 0.15,
+    companionBondGain: 6,
+    /** 絆の段階の境目（画面の表示用。これ以上で 1・2・3 段階目） */
+    bondStages: [20, 50, 80] as readonly number[],
+    /** 1ターンに練習へ顔を出す仲間の数 */
+    companionsPerTurn: 3,
+    /**
+     * 怪我の確率（%）= injuryBase × 練習の injury × 体力による倍率
+     * 体力による倍率 = 1 + max(0, injuryStaminaLine - 体力) × injuryPerStamina
+     */
+    injuryBase: 1.2,
+    /** 怪我の危険度の表示：この確率（%）以上で「注意」「危険」 */
+    injuryRiskLevels: [3, 8] as readonly number[],
+    injuryStaminaLine: 50,
+    injuryPerStamina: 0.12,
+    /** 怪我の重さ：軽い（1〜2ターン休み）／重い（3〜5ターン） */
+    injuryHeavyChance: 0.25,
+    injuryLightTurns: [1, 2] as readonly [number, number],
+    injuryHeavyTurns: [3, 5] as readonly [number, number],
+    /** 練習のあと調子が変わる確率（休養のあとは上がりやすい） */
+    conditionUpChanceRest: 0.35,
+    conditionDownChanceTired: 0.25,
+    conditionDriftChance: 0.12,
+    /** 体力がこれより少ないと「疲れている」（調子が下がりやすい） */
+    tiredLine: 30,
+    /** 夏合宿：練習の経験点の倍率 */
+    campMulDefault: 1.4,
+    /**
+     * 能力1上げるのに必要な経験点 = abilityCostBase × (1 + max(0, 今の値 - abilityCostFrom) / abilityCostSlope)
+     * 値が高いほど上げにくい
+     */
+    abilityCostBase: 7,
+    abilityCostFrom: 45,
+    abilityCostSlope: 14,
+    /** 能力ごとに使う経験点（割合） */
+    abilityExp: {
+      speed: { speed: 1 },
+      stamina: { endurance: 1 },
+      guts: { mental: 0.7, endurance: 0.3 },
+      uphill: { technique: 0.7, endurance: 0.3 },
+      downhill: { technique: 0.7, speed: 0.3 },
+      stability: { mental: 1 },
+      judgment: { technique: 0.6, mental: 0.4 },
+      heatTolerance: { endurance: 0.5, mental: 0.5 },
+      coldTolerance: { endurance: 0.5, mental: 0.5 },
+    } as Record<string, Partial<Record<'speed' | 'endurance' | 'technique' | 'mental', number>>>,
+    /** 特殊能力（青）の取得に使う経験点（技術点・精神点を半分ずつ）。ヒントを持っていると安くなる */
+    specialCost: 120,
+    specialHintDiscount: 0.5,
+    /** 赤特（悪い特殊能力）を消すのに使う経験点 */
+    removeRedCost: 90,
+    /** 記録会・大会のあとの経験点（順位が良いほど多い）。各経験点に足す */
+    raceExpBase: 12,
+    raceExpTop: 30,
+    /** 大会・記録会に出ると体力が減る */
+    raceStamina: -20,
+    /** 区間賞・区間新・PB 更新でもらえる経験点 */
+    sectionAwardExp: 25,
+    sectionRecordExp: 40,
+    pbExp: 10,
+    /** 部内選考の評価：持ちタイムが能力の予想より速いと加点（1% ごと）、監督の評価（0〜100）の重み */
+    selectionPbWeight: 0.5,
+    selectionCoachWeight: 0.02,
+    /** 監督の評価の上がり方 */
+    coachEvalRaceTop: 6,
+    coachEvalPb: 3,
+    coachEvalStart: 40,
+    /** チームメイト（AI）の1年の成長（主な能力に足す） */
+    teammateGrowthPerYear: [3, 2.5, 2, 0] as readonly number[],
+    /** 毎年4月に入ってくる新入生の人数 */
+    freshmenPerYear: 5,
+    /** 最後の評価：総合力 × 1 ＋ 特殊能力（金 30・青 12・赤 -10）＋ 実績 */
+    scoreGold: 30,
+    scoreBlue: 12,
+    scoreRed: -10,
+    scorePerAchievement: 8,
+    /** 総合評価のランクの下限（点） */
+    scoreRanks: [
+      ['S', 1050],
+      ['A', 900],
+      ['B', 780],
+      ['C', 660],
+      ['D', 540],
+      ['E', 420],
+      ['F', 250],
+      ['G', 0],
+    ] as const,
+  },
+
   // ---------------------------------------------------------------- 広告（リワード）
   ads: {
     /** 経験点ボーナスの倍率 */

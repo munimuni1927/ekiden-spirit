@@ -7,7 +7,7 @@
     "organizer": "公益社団法人日本学生陸上競技連合、朝日新聞社、テレビ朝日、メ～テレ"
   },
   "editionRule": { "baseEdition": 58, "baseYear": 2026 },
-  "dateRule": { "month": 11, "rule": "11月第1日曜" },
+  "dateRule": { "month": 11, "half": 0, "rule": "11月第1日曜" },
   "days": [
     { "id": "main", "label": "本戦", "startTime": "08:10", "sectionNos": [1, 2, 3, 4, 5, 6, 7, 8] }
   ],

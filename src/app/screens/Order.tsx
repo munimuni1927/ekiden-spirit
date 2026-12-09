@@ -7,8 +7,12 @@ import { Button, IconButton } from '../components/Button';
 import { ElevationChart } from '../components/ElevationChart';
 import { IconInfo } from '../components/Icons';
 import { Modal } from '../components/Modal';
-import { AbilityList, ConditionLabel, RankBadge, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
-import { SPECIALS_MAP } from '../../data';
+import { AbilityList, RankBadge, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
+import { SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
+import { CondMeter } from '../components/success/Gauges';
+import { FaceBox } from '../components/success/Widgets';
+import { partsFromSeed } from '../lib/face';
+import { playerParts } from '../lib/successUi';
 import { LEG_KIND_LABEL, MAIN_ABILITIES, legKind } from '../lib/course';
 import { deltaText, kmText } from '../lib/format';
 import { useFlip } from '../lib/flip';
@@ -16,7 +20,7 @@ import { useReady } from '../lib/ready';
 import { currentParams, navigate, raceParams } from '../lib/router';
 import { applyTeam, usePreparedEntry } from '../lib/sessions';
 import { makeTeamInfo } from '../lib/teams';
-import { showToast } from '../store/gameStore';
+import { showToast, useGame } from '../store/gameStore';
 
 /** 入れ替え対象：区間の位置（数）か、補欠の選手 ID（文字列） */
 type Target = number | string;
@@ -32,6 +36,7 @@ export function OrderScreen() {
   const [moreOf, setMoreOf] = useState<Runner | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const isEkiden = !!session.ekidenData;
+  const sGame = useGame((st) => st.game);
 
   useEffect(() => {
     if (ready) {
@@ -121,7 +126,7 @@ export function OrderScreen() {
     const on = sel === target;
     const chipTap = (name: string, desc: string) => showToast(`${name}：${desc}`);
     return (
-      <div key={r.id} data-flip={r.id} className={`leg-card ${on ? 'is-selected' : ''}`}>
+      <div key={r.id} data-flip={r.id} className={`leg-card ${on ? 'is-selected' : ''} ${r.isPlayer ? 'is-mine' : ''}`}>
         <button
           type="button"
           className="leg-card__hit"
@@ -130,9 +135,15 @@ export function OrderScreen() {
           onClick={() => tap(target)}
         />
         <div className="leg-card__top">
+          <FaceBox
+            parts={r.isPlayer && sGame ? playerParts(sGame) : partsFromSeed(r.id)}
+            uniform={UNIVERSITY_MAP.get(r.universityId)?.color ?? '#555b68'}
+            size="sm"
+            tone={r.isPlayer ? 'me' : 'other'}
+          />
           <span className="leg-card__name">{r.name}</span>
           <span className="leg-card__grade">{r.grade}年</span>
-          <ConditionLabel cond={session.conditionOf(r.id)} />
+          <CondMeter cond={session.conditionOf(r.id)} small />
         </div>
         <div className="leg-card__abilities">
           {MAIN_ABILITIES[kind].map((a) => (

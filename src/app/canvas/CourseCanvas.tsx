@@ -399,8 +399,14 @@ export function CourseCanvas(props: CourseCanvasProps) {
         // 点の右隣に出す（上は自チームの吹き出しやラベルと重なりやすい）
         ctx.textAlign = 'left';
         const ty = cy - rOther + 4;
-        ctx.fillText(text, cx + rOther + 3, ty);
-        placed.push({ x: cx + rOther + 3, y: ty - 11, w: tw, h: 11 });
+        const r = { x: cx + rOther + 3, y: ty - 11, w: tw, h: 11 };
+        // 自チームの吹き出しなどに重なるときは出さない
+        if (overlaps(r)) {
+          ctx.textAlign = 'center';
+          continue;
+        }
+        ctx.fillText(text, r.x, ty);
+        placed.push(r);
         ctx.textAlign = 'center';
       }
       ctx.font = font(700, colors.fs2xs);

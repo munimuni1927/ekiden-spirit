@@ -1,0 +1,231 @@
+/**
+ * 育成モード（サクセス）の型。セーブデータにそのまま入るので、すべて JSON にできる形にする。
+ */
+import type { RngState } from '../rng';
+import type { Ability, Condition, Runner } from './runner';
+
+export type ExpKind = 'speed' | 'endurance' | 'technique' | 'mental';
+export type ExpPoints = Record<ExpKind, number>;
+
+export const EXP_KINDS: readonly ExpKind[] = ['speed', 'endurance', 'technique', 'mental'];
+export const EXP_LABELS: Record<ExpKind, string> = {
+  speed: 'スピード',
+  endurance: '持久',
+  technique: '技術',
+  mental: '精神',
+};
+
+export type TrainingId = 'jog' | 'pace' | 'interval' | 'hill' | 'long' | 'strength' | 'rest';
+export const TRAINING_IDS: readonly TrainingId[] = ['jog', 'pace', 'interval', 'hill', 'long', 'strength', 'rest'];
+export const TRAINING_LABELS: Record<TrainingId, string> = {
+  jog: 'ジョグ',
+  pace: 'ペース走',
+  interval: 'インターバル',
+  hill: '坂道',
+  long: 'ロング走',
+  strength: '筋トレ',
+  rest: '休養',
+};
+
+// ---------------------------------------------------------------- データ（JSON）
+
+/** 仲間キャラ（data/success/companions.json） */
+export interface CompanionDef {
+  id: string;
+  name: string;
+  /** 同期・先輩・後輩・マネージャー・監督 など */
+  role: string;
+  /** 入学時の学年（先輩は 2〜4、後輩は 0 で「2年目から入部」） */
+  grade: number;
+  /** 一緒にやることが多い練習 */
+  favorite: TrainingId[];
+  /** 絆が上がるとヒントをくれる特殊能力 */
+  teaches?: string;
+  /** 練習に顔を出さない（監督など） */
+  noTraining?: boolean;
+  /** 顔の絵の部品を決めるための値（app 側で使う） */
+  look: { hair: number; hairColor: string; skin: string; eyes: number; brows?: number; glasses?: boolean };
+  description: string;
+}
+
+export interface EventTrigger {
+  /** その年の何ターン目（0〜23）の範囲 */
+  turnInYear?: [number, number];
+  /** 何年目（1〜4） */
+  year?: number[];
+  /** そのイベントを起こす仲間と、必要な絆 */
+  charId?: string;
+  bondMin?: number;
+  /** フラグが立っている／立っていない */
+  flag?: string;
+  notFlag?: string;
+  /** 条件を満たしたターンに起きる確率（0〜1。省略で 1） */
+  chance?: number;
+  /** 何で起きるか：ターンの始め（既定）／その仲間と練習したあと／大会のあと */
+  timing?: 'turnStart' | 'afterTraining' | 'afterRace';
+  /** 体力がこれ以下 */
+  staminaMax?: number;
+  /** 1回きり（既定 true） */
+  once?: boolean;
+}
+
+export type EventEffect =
+  | { type: 'exp'; kind: ExpKind | 'all'; value: number }
+  | { type: 'stamina'; value: number }
+  | { type: 'condition'; value: number }
+  | { type: 'ability'; key: keyof Ability; value: number }
+  | { type: 'special'; id: string }
+  | { type: 'hint'; id: string }
+  | { type: 'bond'; charId: string; value: number }
+  | { type: 'coach'; value: number }
+  | { type: 'flag'; name: string; value?: number | boolean }
+  | { type: 'injury'; turns: number };
+
+export interface EventPage {
+  /** 話し手（仲間の id か "narration"・"me"） */
+  speaker?: string;
+  text: string;
+}
+
+export interface EventChoice {
+  label: string;
+  effects: EventEffect[];
+  /** 選んだあとに続くページ */
+  after?: EventPage[];
+  /** 成功するかどうかの確率（省略で必ず成功）。失敗したら failEffects */
+  successChance?: number;
+  failEffects?: EventEffect[];
+  failAfter?: EventPage[];
+}
+
+export type EventScene = 'ground' | 'dorm' | 'office' | 'camp' | 'night';
+
+export interface GameEventDef {
+  id: string;
+  title: string;
+  /** 背景の種類（グラウンド・寮・監督室・合宿地・夜） */
+  scene?: EventScene;
+  /** 場所の名前（「寮の食堂」など） */
+  place?: string;
+  trigger: EventTrigger;
+  pages: EventPage[];
+  /** 選択肢がないイベントは effects をそのまま受け取る */
+  effects?: EventEffect[];
+  choices?: EventChoice[];
+}
+
+/** 夏合宿の合宿地（data/success/camps.json） */
+export interface CampDef {
+  id: string;
+  name: string;
+  description: string;
+  /** 練習ごとの経験点の倍率（書いていない練習は BALANCE.success.campMulDefault） */
+  trainingMul: Partial<Record<TrainingId, number>>;
+  /** 体力の減り方の倍率 */
+  staminaMul: number;
+  /** この合宿でヒントがもらえるかもしれない特殊能力 */
+  hints: string[];
+}
+
+// ---------------------------------------------------------------- 状態
+
+export interface CompanionState {
+  charId: string;
+  bond: number;
+  /** 入部済み（後輩は2年目から） */
+  joined: boolean;
+}
+
+/** その年の大会の結果のうち、あとの大会の出場校を決めるのに要るもの */
+export interface SeasonRecord {
+  /** 前年の箱根の総合順位（チーム ID の並び。最初はデータの順位） */
+  hakoneStandings: string[];
+  /** 前年の全日本の順位 */
+  zennihonStandings: string[];
+  /** 今年の全日本の関東地区選考会を通過した大学 */
+  zksPassed?: string[];
+  /** 今年の箱根予選会の結果（連合チームを選ぶのに使う。イベントは捨てる） */
+  hakoneQualifier?: {
+    passed: string[];
+    individuals: { runnerId: string; teamId: string; name: string; timeS: number; place: number }[];
+  };
+}
+
+export interface HistoryEntry {
+  turn: number;
+  kind: 'training' | 'meet' | 'race' | 'event' | 'injury' | 'ability' | 'selection' | 'info';
+  text: string;
+}
+
+/** 大会や記録会での自分の記録 */
+export interface RaceRecord {
+  turn: number;
+  raceId: string;
+  name: string;
+  /** 「3区」「5000m 最終組」など */
+  detail: string;
+  timeS: number;
+  rank: number | null;
+  /** 区間賞・区間新・PB など */
+  marks: string[];
+}
+
+export interface PendingEvent {
+  eventId: string;
+  /** 仲間イベントの相手 */
+  charId?: string;
+}
+
+export interface SuccessState {
+  version: number;
+  seed: string;
+  rngState: RngState;
+  /** 入学年度 */
+  startYear: number;
+  /** 0〜95（1ターン＝半月、4月前半が 0） */
+  turn: number;
+  universityId: string;
+  player: Runner;
+  /** 体力 0〜100 */
+  stamina: number;
+  exp: ExpPoints;
+  /** 自分の大学の他の部員（AI） */
+  teammates: Runner[];
+  companions: CompanionState[];
+  /** このターンに各練習へ顔を出す仲間 */
+  lineup: Partial<Record<TrainingId, string[]>>;
+  flags: Record<string, number | boolean>;
+  /** 起きたイベント（1回きりのもの） */
+  seenEvents: string[];
+  /** ヒント（特殊能力を安く取れる） */
+  hints: string[];
+  /** 監督の評価 0〜100（部内選考に使う） */
+  coachEval: number;
+  /** 夏合宿の合宿地（その年に選んだもの） */
+  camp: { year: number; campId: string } | null;
+  season: SeasonRecord;
+  records: RaceRecord[];
+  achievements: string[];
+  history: HistoryEntry[];
+  pendingEvents: PendingEvent[];
+  /** 次の練習の経験点を増やす（広告の報酬） */
+  expBoostNext: boolean;
+  /** 練習ごとの回数（練習レベルに使う） */
+  trainingCount: Partial<Record<TrainingId, number>>;
+  /** 顔の絵を決めるシード（作り直せる） */
+  faceSeed: string;
+  finished: boolean;
+}
+
+export interface TurnDate {
+  /** 1〜4 年目 */
+  year: number;
+  /** 年度（4月始まり） */
+  season: number;
+  month: number;
+  /** 0 = 前半 / 1 = 後半 */
+  half: 0 | 1;
+  turnInYear: number;
+}
+
+export type { Condition };

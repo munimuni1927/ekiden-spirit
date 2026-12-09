@@ -300,7 +300,11 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
         if (!isNotable(e, filter)) continue;
         const text = describeEvent(e, ctx, COMMENTARY, R.rng);
         if (!text) continue;
-        const kind = kindOf(e, myTeamId);
+        let kind = kindOf(e, myTeamId);
+        // 育成モード：自分の選手の名前が出た行は「MY」の種類にする
+        const sl = useGame.getState().successRace;
+        const pn = sl && sl.key === entry.key ? useGame.getState().game?.state.player.name : null;
+        if (pn && text.includes(pn) && kind !== 'record' && kind !== 'top') kind = 'my';
         R.feed = [{ id: ++R.feedId, t: e.t, text, kind }, ...R.feed].slice(0, FEED_MAX);
         if (kind === 'record' || kind === 'top' || kind === 'my') R.srText = text;
       }

@@ -1,0 +1,85 @@
+{
+  "note": "育成モードの仲間キャラ（すべて架空）。grade は入学時の学年（0 は2年目に入部する後輩）。look は顔の絵の部品番号",
+  "companions": [
+    {
+      "id": "rival",
+      "name": "早瀬 迅",
+      "role": "同期",
+      "grade": 1,
+      "favorite": ["interval", "pace"],
+      "teaches": "last_spurt",
+      "look": { "hair": 2, "hairColor": "#2b1d14", "skin": "#f1c9a5", "eyes": 1, "brows": 2 },
+      "description": "同じ高校の県大会で競った同期。負けず嫌いで、スピード練習になると目の色が変わる"
+    },
+    {
+      "id": "mood",
+      "name": "日向 陽太",
+      "role": "同期",
+      "grade": 1,
+      "favorite": ["jog", "strength"],
+      "teaches": "pack_runner",
+      "look": { "hair": 4, "hairColor": "#5a3a22", "skin": "#e8b48a", "eyes": 0, "brows": 0 },
+      "description": "部のムードメーカー。集団の中で走るのが好きで、いつも誰かと並んでいる"
+    },
+    {
+      "id": "manager",
+      "name": "白石 結衣",
+      "role": "マネージャー",
+      "grade": 1,
+      "favorite": ["rest", "jog"],
+      "teaches": "tactician",
+      "look": { "hair": 6, "hairColor": "#1f1a17", "skin": "#f6d6bb", "eyes": 2, "brows": 1 },
+      "description": "同期のマネージャー。記録の管理とレース分析が得意で、選手のことをよく見ている"
+    },
+    {
+      "id": "ace",
+      "name": "神崎 大地",
+      "role": "4年・主将",
+      "grade": 4,
+      "favorite": ["long", "pace"],
+      "teaches": "long_distance",
+      "look": { "hair": 1, "hairColor": "#141414", "skin": "#d9a47e", "eyes": 1, "brows": 3 },
+      "description": "チームの主将でエース。口数は少ないが、ロング走ではいつも先頭を引っ張る"
+    },
+    {
+      "id": "climber",
+      "name": "峰岸 透",
+      "role": "3年",
+      "grade": 3,
+      "favorite": ["hill", "long"],
+      "teaches": "hill_climber",
+      "look": { "hair": 3, "hairColor": "#3b2a1e", "skin": "#e2ae86", "eyes": 0, "brows": 2, "glasses": true },
+      "description": "上りの坂道を走らせたら部で一番。山の区間を走るのが夢"
+    },
+    {
+      "id": "descender",
+      "name": "風間 涼",
+      "role": "2年",
+      "grade": 2,
+      "favorite": ["hill", "interval"],
+      "teaches": "downhill_artisan",
+      "look": { "hair": 5, "hairColor": "#6b4a2b", "skin": "#f0c29c", "eyes": 2, "brows": 0 },
+      "description": "下り坂の怖いもの知らず。軽い足さばきで坂を駆け下りる"
+    },
+    {
+      "id": "junior",
+      "name": "小鳥遊 葵",
+      "role": "後輩",
+      "grade": 0,
+      "favorite": ["interval", "jog"],
+      "teaches": "front_runner",
+      "look": { "hair": 7, "hairColor": "#4a2f1d", "skin": "#f5cfae", "eyes": 0, "brows": 1 },
+      "description": "2年目に入ってくる後輩。物おじせず、先頭で集団を引っ張るのが好き"
+    },
+    {
+      "id": "coach",
+      "name": "大河内 監督",
+      "role": "監督",
+      "grade": 9,
+      "favorite": [],
+      "noTraining": true,
+      "look": { "hair": 0, "hairColor": "#8a8a8a", "skin": "#d8a27a", "eyes": 1, "brows": 3, "glasses": true },
+      "description": "陸上部の監督。厳しいが、選手の成長をよく見ている。部内選考は監督の評価も大事"
+    }
+  ]
+}

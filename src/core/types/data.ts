@@ -42,6 +42,8 @@ export interface EditionRule {
 export interface DateRule {
   month: number;
   day?: number;
+  /** 育成モードでのターン：その月の前半(0)か後半(1)。day があればそこから決める */
+  half?: 0 | 1;
   /** 人が読む説明（例「1月2日・3日」「10月第2月曜（スポーツの日）」） */
   rule: string;
 }

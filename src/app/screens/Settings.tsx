@@ -4,10 +4,20 @@ import { IconExternal } from '../components/Icons';
 import { Modal } from '../components/Modal';
 import { NextRaceBar } from '../components/NextRaceBar';
 import { Card, ScreenHeader } from '../components/Parts';
+import { Tabs } from '../components/Tabs';
+import { BALANCE } from '../../core/balance';
+import { normalizeLedger, toDateKey } from '../../core/ads/ledger';
 import { useReady } from '../lib/ready';
-import { showToast, useGame } from '../store/gameStore';
+import { showToast, useGame, type TextSpeed } from '../store/gameStore';
 
-const APP_VERSION = '0.2';
+const AD_NAMES: Record<string, string> = {
+  exp_boost: '練習・大会のあと（経験点ボーナス）',
+  stamina_recover: '体力の回復',
+  meet_bonus: '記録会のあと（経験点ボーナス）',
+  ending_bonus: '4年間の終了（ボーナス）',
+};
+
+const APP_VERSION = '0.3';
 /** 削除するボタンを押せるようになるまでの秒数 */
 const DELETE_LOCK_S = 2;
 
@@ -19,7 +29,8 @@ function formatSavedAt(iso: string | null): string {
 }
 
 export function SettingsScreen() {
-  const { loaded, hasSave, lastSavedAt, saveNow, clearData } = useGame();
+  const { loaded, hasSave, lastSavedAt, saveNow, clearData, ui, setUi, save } = useGame();
+  const ledger = normalizeLedger(save.adLedger, toDateKey(new Date()));
   const [confirm, setConfirm] = useState(false);
   const [count, setCount] = useState(DELETE_LOCK_S);
   const [busy, setBusy] = useState(false);
@@ -54,10 +65,49 @@ export function SettingsScreen() {
             今すぐセーブ
           </Button>
         </Card>
+        <Card title="育成モードの表示">
+          <div className="setting-row">
+            <span className="setting-row__label">テキストの速さ</span>
+            <Tabs<TextSpeed>
+              label="テキストの速さ"
+              options={[
+                { id: 'slow', label: '遅い' },
+                { id: 'normal', label: 'ふつう' },
+                { id: 'fast', label: '速い' },
+                { id: 'instant', label: '一瞬' },
+              ]}
+              value={ui.textSpeed}
+              onChange={(v) => void setUi({ textSpeed: v })}
+            />
+          </div>
+          <div className="setting-row">
+            <span className="setting-row__label">演出を短くする</span>
+            <Tabs<'on' | 'off'>
+              label="演出を短くする"
+              options={[
+                { id: 'off', label: 'オフ' },
+                { id: 'on', label: 'オン' },
+              ]}
+              value={ui.fastFx ? 'on' : 'off'}
+              onChange={(v) => void setUi({ fastFx: v === 'on' })}
+            />
+            <small className="muted">跳ねる数字の止まる時間を半分に、メンバー発表のためを省きます</small>
+          </div>
+        </Card>
         <Card title="データ">
           <Button variant="danger" disabled={!hasSave} onClick={() => setConfirm(true)}>
             データを削除
           </Button>
+        </Card>
+        <Card title="広告（ごほうび）">
+          <ul className="ad-count">
+            {Object.entries(BALANCE.ads.dailyLimit).map(([k, limit]) => (
+              <li key={k}>
+                <span>{AD_NAMES[k] ?? k}</span>
+                <b>今日あと {Math.max(0, limit - (ledger.counts[k as keyof typeof ledger.counts] ?? 0))}回</b>
+              </li>
+            ))}
+          </ul>
         </Card>
         <Card title="その他">
           <button type="button" className="link-row" onClick={() => showToast('公開時にプライバシーポリシーを掲載します')}>

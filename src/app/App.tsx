@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { ToastHost } from './components/Toast';
 import { isAnimOffByUrl, useRoute } from './lib/router';
+import { CardsScreen } from './screens/Cards';
 import { ModesScreen } from './screens/Modes';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
 import { SelectScreen } from './screens/Select';
 import { SettingsScreen } from './screens/Settings';
+import { SuccessScreen } from './screens/Success';
+import { SuccessNewScreen } from './screens/SuccessNew';
 import { TitleScreen } from './screens/Title';
 import { WatchScreen } from './screens/Watch';
 import { useGame } from './store/gameStore';
@@ -44,6 +47,15 @@ export function App() {
       break;
     case 'settings':
       screen = <SettingsScreen />;
+      break;
+    case 'success':
+      screen = <SuccessScreen />;
+      break;
+    case 'success-new':
+      screen = <SuccessNewScreen />;
+      break;
+    case 'cards':
+      screen = <CardsScreen />;
       break;
     default:
       screen = <TitleScreen />;

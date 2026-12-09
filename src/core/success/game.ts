@@ -1,0 +1,1061 @@
+/**
+ * 育成モード（サクセス）の本体。状態（SuccessState）はすべて JSON にできる形で持ち、
+ * このクラスはそれを書きかえる操作をまとめたもの。乱数は state.rngState から続けて使う。
+ *
+ * 1ターン（半月）の流れ：
+ *   beginTurn()（仲間の顔ぶれ・ターン始めのイベント）→ イベントを順に resolveEvent()
+ *   → 行動を1つ：train() / enterMeet() / 大会（prepareTeamRace() → 観戦 → finishTeamRace()）
+ *   → advance()（次のターンへ。4月になると学年が上がる）
+ */
+import { BALANCE } from '../balance';
+import { clampStat, overallOf } from '../runner/ability';
+import { Rng } from '../rng';
+import { RaceSession, type RaceChoice } from '../race/session';
+import { resolveRuleSet } from '../race/rules';
+import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
+import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
+import { initialHakoneStandings } from '../race/rules';
+import type { MeetData } from '../types/data';
+import type { Ability, Condition, Rank, Runner, SpecialAbilityDef } from '../types/runner';
+import { ABILITY_KEYS } from '../types/runner';
+import type { AdPlacement } from '../services/ad';
+import type { ObCard } from '../save/save';
+import {
+  EXP_KINDS,
+  EXP_LABELS,
+  TRAINING_IDS,
+  TRAINING_LABELS,
+  type CampDef,
+  type CompanionDef,
+  type EventEffect,
+  type EventPage,
+  type EventTrigger,
+  type ExpKind,
+  type ExpPoints,
+  type GameEventDef,
+  type RaceRecord,
+  type SuccessState,
+  type TrainingId,
+  type TurnDate,
+} from '../types/success';
+import { halfOfDateRule, isCampTurn, TOTAL_TURNS, turnDate, turnInYearOf } from './calendar';
+import { EVENT_LABELS, meetOptions, runMeet, updatePb, type MeetOption, type MeetRunResult } from './meet';
+import { runSelection, type SelectionRow } from './selection';
+
+const S = BALANCE.success;
+export const SUCCESS_VERSION = 1;
+
+export interface SuccessData {
+  world: WorldData;
+  meets: readonly MeetData[];
+  companions: readonly CompanionDef[];
+  camps: readonly CampDef[];
+  events: readonly GameEventDef[];
+}
+
+/** 画面に出す「何がどれだけ変わったか」 */
+export interface Change {
+  text: string;
+  good: boolean;
+}
+
+export interface TrainingPreview {
+  id: TrainingId;
+  label: string;
+  level: number;
+  exp: ExpPoints;
+  staminaDelta: number;
+  /** 怪我の確率（%） */
+  injuryPct: number;
+  companions: string[];
+}
+
+export interface TrainingOutcome {
+  id: TrainingId;
+  exp: ExpPoints;
+  staminaDelta: number;
+  conditionDelta: number;
+  injuredTurns: number;
+  companions: string[];
+  changes: Change[];
+}
+
+export interface EventView {
+  def: GameEventDef;
+  charId?: string;
+}
+
+export interface EventOutcome {
+  pages: EventPage[];
+  success: boolean;
+  changes: Change[];
+}
+
+export interface TeamRaceInfo {
+  choice: RaceChoice;
+  name: string;
+  /** 部内選考の結果（自分の大学） */
+  selection: SelectionRow[];
+  slots: number;
+  /** team = 大学のメンバーとして出る / select = 連合チームで出る / bench = 大学は出るが自分は出ない / none = 大学が出ない */
+  participation: 'team' | 'select' | 'bench' | 'none';
+  /** 応援するチーム */
+  myTeamId: string;
+}
+
+export interface RaceOutcome {
+  record: RaceRecord | null;
+  changes: Change[];
+  /** 自分の大学（または連合）のチームとしての結果 */
+  teamRank: number | null;
+  teamPassed?: boolean;
+}
+
+function zeroExp(): ExpPoints {
+  return { speed: 0, endurance: 0, technique: 0, mental: 0 };
+}
+
+const TEAM_RACES: RaceChoice[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+
+export class SuccessGame {
+  private rng: Rng;
+  private raceSession: RaceSession | null = null;
+  private raceInfo: TeamRaceInfo | null = null;
+  readonly specials: ReadonlyMap<string, SpecialAbilityDef>;
+
+  constructor(
+    public state: SuccessState,
+    readonly data: SuccessData,
+  ) {
+    this.rng = new Rng(state.rngState);
+    this.specials = data.world.specialsMap;
+  }
+
+  // ---------------------------------------------------------------- はじめる
+
+  static create(
+    data: SuccessData,
+    opts: { universityId: string; startYear: number; seed: string; playerName?: string },
+  ): SuccessGame {
+    const w = data.world;
+    const univ = w.universities.find((u) => u.id === opts.universityId);
+    if (!univ) throw new Error(`unknown university ${opts.universityId}`);
+    const rng = Rng.fromSeed(`${opts.seed}:success`);
+    const roster = generateRoster(univ, `${opts.seed}:team`, w.names, w.specials);
+    const used = new Set(roster.map((r) => r.name));
+    // いちばん弱い1年生と入れ替わりで自分が入る
+    const weakestFresh = [...roster].filter((r) => r.grade === 1).sort((a, b) => overallOf(a.ability) - overallOf(b.ability))[0];
+    const teammates = roster.filter((r) => r !== weakestFresh);
+    const ability = generateAbility(rng, S.playerAbilityBase + S.playerAbilityPerStrength * univ.strength);
+    const player: Runner = {
+      id: `${univ.id}-player`,
+      name: opts.playerName?.trim() || generateName(rng, w.names, used),
+      universityId: univ.id,
+      grade: 1,
+      ability,
+      specials: [],
+      condition: 0,
+      fatigue: 0,
+      pb: estimatePbs(rng, ability),
+      isPlayer: true,
+    };
+    // 高校時代の記録なのでハーフの記録はなし
+    delete player.pb.half;
+    const initial = initialHakoneStandings(w.universities);
+    const state: SuccessState = {
+      version: SUCCESS_VERSION,
+      seed: opts.seed,
+      rngState: rng.state,
+      startYear: opts.startYear,
+      turn: 0,
+      universityId: univ.id,
+      player,
+      stamina: S.staminaMax,
+      exp: { speed: 20, endurance: 20, technique: 20, mental: 20 },
+      teammates,
+      companions: data.companions.map((c) => ({ charId: c.id, bond: 0, joined: c.grade >= 1 && c.grade <= 4 ? true : c.grade > 4 })),
+      lineup: {},
+      flags: {},
+      seenEvents: [],
+      hints: [],
+      coachEval: S.coachEvalStart,
+      camp: null,
+      season: { hakoneStandings: initial, zennihonStandings: initial },
+      records: [],
+      achievements: [],
+      history: [],
+      pendingEvents: [],
+      expBoostNext: false,
+      trainingCount: {},
+      faceSeed: player.id,
+      finished: false,
+    };
+    const g = new SuccessGame(state, data);
+    g.beginTurn();
+    return g;
+  }
+
+  /** セーブデータから戻す */
+  static load(data: SuccessData, state: SuccessState): SuccessGame {
+    return new SuccessGame(state, data);
+  }
+
+  private save(): void {
+    this.state.rngState = this.rng.state;
+  }
+
+  // ---------------------------------------------------------------- 状態の読み出し
+
+  get date(): TurnDate {
+    return turnDate(this.state.turn, this.state.startYear);
+  }
+
+  get university(): University {
+    return this.data.world.universities.find((u) => u.id === this.state.universityId)!;
+  }
+
+  get turnsLeft(): number {
+    return TOTAL_TURNS - this.state.turn;
+  }
+
+  get injured(): boolean {
+    const inj = this.state.player.injury;
+    return !!inj && inj.weeksLeft > 0;
+  }
+
+  /** このターンの行動がもう終わったか */
+  get acted(): boolean {
+    return this.state.flags.actedTurn === this.state.turn;
+  }
+
+  companionDef(id: string): CompanionDef | undefined {
+    return this.data.companions.find((c) => c.id === id);
+  }
+
+  /** 今の学年（仲間）。卒業していたら null */
+  companionGrade(def: CompanionDef): number | null {
+    if (def.grade > 4) return null; // 監督など
+    const g = def.grade === 0 ? this.date.year - 1 : def.grade + this.date.year - 1;
+    return g >= 1 && g <= 4 ? g : null;
+  }
+
+  private activeCompanions(): CompanionDef[] {
+    return this.data.companions.filter((c) => !c.noTraining && this.companionGrade(c) !== null);
+  }
+
+  bondOf(charId: string): number {
+    return this.state.companions.find((c) => c.charId === charId)?.bond ?? 0;
+  }
+
+  trainingLevel(id: TrainingId): number {
+    const n = this.state.trainingCount[id] ?? 0;
+    return Math.min(S.trainingLevelMax, 1 + Math.floor(n / S.trainingLevelEvery));
+  }
+
+  get camp(): CampDef | null {
+    const c = this.state.camp;
+    if (!c || c.year !== this.date.year || !isCampTurn(this.date)) return null;
+    return this.data.camps.find((x) => x.id === c.campId) ?? null;
+  }
+
+  /** 合宿地をまだ選んでいない合宿のターン */
+  get needsCampChoice(): boolean {
+    return isCampTurn(this.date) && (!this.state.camp || this.state.camp.year !== this.date.year);
+  }
+
+  // ---------------------------------------------------------------- ターンの始まり
+
+  /** ターンの始め：練習に来る仲間を決め、ターン始めのイベントを積む（同じターンで2回呼んでも1回だけ） */
+  beginTurn(): void {
+    const st = this.state;
+    if (st.finished || st.flags.startedTurn === st.turn) return;
+    st.flags.startedTurn = st.turn;
+    // 練習に来る仲間
+    const lineup: Partial<Record<TrainingId, string[]>> = {};
+    const pool = this.rng.shuffle([...this.activeCompanions()]);
+    for (const c of pool.slice(0, S.companionsPerTurn)) {
+      const options = TRAINING_IDS.filter((t) => t !== 'rest' || c.favorite.includes('rest'));
+      const t = c.favorite.length > 0 && this.rng.chance(0.7) ? this.rng.pick(c.favorite) : this.rng.pick(options);
+      (lineup[t] ??= []).push(c.id);
+    }
+    st.lineup = lineup;
+    // ターン始めのイベント：日付が決まっているものは全部、確率で起きるものは1つまで
+    let random = 0;
+    for (const def of this.data.events) {
+      const t = def.trigger;
+      if ((t.timing ?? 'turnStart') !== 'turnStart' || t.charId) continue;
+      if (!this.triggerOk(t, def.id)) continue;
+      const fixed = t.turnInYear !== undefined && t.chance === undefined;
+      if (!fixed) {
+        if (random >= 1 || !this.rng.chance(t.chance ?? 1)) continue;
+        random++;
+      }
+      st.pendingEvents.push({ eventId: def.id });
+    }
+    this.save();
+  }
+
+  private triggerOk(t: EventTrigger, id: string, charId?: string): boolean {
+    const st = this.state;
+    const d = this.date;
+    if (t.once !== false && st.seenEvents.includes(id)) return false;
+    if (st.pendingEvents.some((p) => p.eventId === id)) return false;
+    if (t.year && !t.year.includes(d.year)) return false;
+    if (t.turnInYear && (d.turnInYear < t.turnInYear[0] || d.turnInYear > t.turnInYear[1])) return false;
+    if (t.flag && !st.flags[t.flag]) return false;
+    if (t.notFlag && st.flags[t.notFlag]) return false;
+    if (t.staminaMax !== undefined && st.stamina > t.staminaMax) return false;
+    if (t.charId) {
+      if (charId !== undefined && t.charId !== charId) return false;
+      const def = this.companionDef(t.charId);
+      if (def && !def.noTraining && this.companionGrade(def) === null) return false;
+      if (t.bondMin !== undefined && this.bondOf(t.charId) < t.bondMin) return false;
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------- イベント
+
+  nextEvent(): EventView | null {
+    const p = this.state.pendingEvents[0];
+    if (!p) return null;
+    const def = this.data.events.find((e) => e.id === p.eventId);
+    if (!def) {
+      this.state.pendingEvents.shift();
+      return this.nextEvent();
+    }
+    return { def, charId: p.charId };
+  }
+
+  /** いちばん前のイベントを、選んだ選択肢（なければ undefined）で終わらせる */
+  resolveEvent(choiceIndex?: number): EventOutcome {
+    const st = this.state;
+    const view = this.nextEvent();
+    if (!view) return { pages: [], success: true, changes: [] };
+    st.pendingEvents.shift();
+    const def = view.def;
+    if (def.trigger.once !== false) st.seenEvents.push(def.id);
+    let effects: EventEffect[] = def.effects ?? [];
+    let pages: EventPage[] = [];
+    let success = true;
+    const choice = def.choices && choiceIndex !== undefined ? def.choices[choiceIndex] : def.choices?.[0];
+    if (choice) {
+      success = choice.successChance === undefined || this.rng.chance(choice.successChance);
+      effects = success ? choice.effects : (choice.failEffects ?? []);
+      pages = (success ? choice.after : choice.failAfter) ?? [];
+    }
+    const changes = effects.flatMap((e) => this.applyEffect(e));
+    st.history.push({ turn: st.turn, kind: 'event', text: def.title });
+    this.save();
+    return { pages, success, changes };
+  }
+
+  private addExp(kind: ExpKind | 'all', value: number, out: Change[]): void {
+    const kinds = kind === 'all' ? EXP_KINDS : [kind];
+    for (const k of kinds) {
+      this.state.exp[k] = Math.max(0, this.state.exp[k] + value);
+      out.push({ text: `${EXP_LABELS[k]}点 ${value >= 0 ? '+' : ''}${value}`, good: value >= 0 });
+    }
+  }
+
+  private setStamina(delta: number, out: Change[]): void {
+    const before = this.state.stamina;
+    this.state.stamina = Math.max(0, Math.min(S.staminaMax, before + delta));
+    const d = this.state.stamina - before;
+    if (d !== 0) out.push({ text: `体力 ${d > 0 ? '+' : ''}${d}`, good: d > 0 });
+  }
+
+  private setCondition(delta: number, out: Change[]): void {
+    const p = this.state.player;
+    const c = Math.max(-2, Math.min(2, p.condition + delta)) as Condition;
+    if (c !== p.condition) out.push({ text: c > p.condition ? '調子が上がった' : '調子が下がった', good: c > p.condition });
+    p.condition = c;
+  }
+
+  private addSpecial(id: string, out: Change[]): void {
+    const p = this.state.player;
+    if (p.specials.includes(id)) return;
+    const def = this.specials.get(id);
+    if (!def) return;
+    if (def.upgradeOf) p.specials = p.specials.filter((s) => s !== def.upgradeOf);
+    p.specials.push(id);
+    this.state.hints = this.state.hints.filter((h) => h !== id);
+    out.push({ text: `特殊能力「${def.name}」を習得！`, good: def.color !== 'red' });
+  }
+
+  private applyEffect(e: EventEffect): Change[] {
+    const st = this.state;
+    const out: Change[] = [];
+    switch (e.type) {
+      case 'exp':
+        this.addExp(e.kind, e.value, out);
+        break;
+      case 'stamina':
+        this.setStamina(e.value, out);
+        break;
+      case 'condition':
+        this.setCondition(e.value, out);
+        break;
+      case 'ability': {
+        const a = st.player.ability;
+        a[e.key] = clampStat(a[e.key] + e.value);
+        out.push({ text: `${abilityLabel(e.key)} ${e.value >= 0 ? '+' : ''}${e.value}`, good: e.value >= 0 });
+        break;
+      }
+      case 'special':
+        this.addSpecial(e.id, out);
+        break;
+      case 'hint': {
+        const def = this.specials.get(e.id);
+        if (def && !st.player.specials.includes(e.id) && !st.hints.includes(e.id)) {
+          st.hints.push(e.id);
+          out.push({ text: `「${def.name}」のヒントを得た！`, good: true });
+        }
+        break;
+      }
+      case 'bond': {
+        const c = st.companions.find((x) => x.charId === e.charId);
+        if (c) {
+          c.bond = Math.max(0, Math.min(100, c.bond + e.value));
+          const name = this.companionDef(e.charId)?.name ?? e.charId;
+          out.push({ text: `${name}との絆 ${e.value >= 0 ? '+' : ''}${e.value}`, good: e.value >= 0 });
+        }
+        break;
+      }
+      case 'coach':
+        st.coachEval = Math.max(0, Math.min(100, st.coachEval + e.value));
+        out.push({ text: `監督の評価が${e.value >= 0 ? '上がった' : '下がった'}`, good: e.value >= 0 });
+        break;
+      case 'flag':
+        st.flags[e.name] = e.value ?? true;
+        break;
+      case 'injury':
+        this.injure(e.turns, out);
+        break;
+    }
+    return out;
+  }
+
+  private injure(turns: number, out: Change[]): void {
+    const p = this.state.player;
+    p.injury = { weeksLeft: Math.max(turns, p.injury?.weeksLeft ?? 0), severity: turns >= S.injuryHeavyTurns[0] ? 'heavy' : 'light' };
+    out.push({ text: `怪我をしてしまった…（${turns}ターン休み）`, good: false });
+    this.state.history.push({ turn: this.state.turn, kind: 'injury', text: `怪我（${turns}ターン）` });
+  }
+
+  // ---------------------------------------------------------------- 練習
+
+  private trainingMul(id: TrainingId): number {
+    let mul = (S.conditionTrainMul[this.state.player.condition] ?? 1) * S.expScale;
+    mul *= 1 + (this.trainingLevel(id) - 1) * S.trainingLevelBonus;
+    const camp = this.camp;
+    if (camp && id !== 'rest') mul *= camp.trainingMul[id] ?? S.campMulDefault;
+    if (this.state.expBoostNext) mul *= BALANCE.ads.expBoostMultiplier;
+    return mul;
+  }
+
+  private companionBonus(id: TrainingId): number {
+    return (this.state.lineup[id] ?? []).reduce((s, c) => s + S.companionExpBonus + (this.bondOf(c) >= S.companionBondHigh ? S.companionHighBonus : 0), 0);
+  }
+
+  private injuryPct(id: TrainingId): number {
+    const def = S.trainings[id];
+    const staminaMul = 1 + Math.max(0, S.injuryStaminaLine - this.state.stamina) * S.injuryPerStamina;
+    return Math.round(S.injuryBase * def.injury * staminaMul * 10) / 10;
+  }
+
+  previewTraining(id: TrainingId): TrainingPreview {
+    const def = S.trainings[id];
+    const mul = this.trainingMul(id) * (1 + this.companionBonus(id));
+    const exp = zeroExp();
+    for (const k of EXP_KINDS) exp[k] = Math.round(def.exp[k] * mul);
+    const camp = this.camp;
+    const staminaDelta = Math.round(def.stamina < 0 && camp ? def.stamina * camp.staminaMul : def.stamina);
+    return {
+      id,
+      label: TRAINING_LABELS[id],
+      level: this.trainingLevel(id),
+      exp,
+      staminaDelta,
+      injuryPct: id === 'rest' ? 0 : this.injuryPct(id),
+      companions: this.state.lineup[id] ?? [],
+    };
+  }
+
+  /** 練習できない理由（できるなら null） */
+  trainingBlocked(id: TrainingId): string | null {
+    if (this.state.finished) return '育成は終わっています';
+    if (this.acted) return 'このターンの行動は終わっています';
+    if (this.state.pendingEvents.length > 0) return 'イベントが残っています';
+    if (this.needsCampChoice) return '合宿地を選んでください';
+    if (this.injured && id !== 'rest') return '怪我のため休養しかできません';
+    if (this.raceInfo?.participation === 'team' || this.raceInfo?.participation === 'select') return '大会に出場します';
+    return null;
+  }
+
+  train(id: TrainingId): TrainingOutcome {
+    const blocked = this.trainingBlocked(id);
+    if (blocked) throw new Error(blocked);
+    const st = this.state;
+    const pv = this.previewTraining(id);
+    const changes: Change[] = [];
+    // 怪我の判定は練習前の体力で
+    let injuredTurns = 0;
+    if (id !== 'rest' && this.rng.chance(pv.injuryPct / 100)) {
+      const heavy = this.rng.chance(S.injuryHeavyChance);
+      const [lo, hi] = heavy ? S.injuryHeavyTurns : S.injuryLightTurns;
+      injuredTurns = this.rng.int(lo, hi);
+    }
+    // 怪我をしたら経験点は半分
+    const exp = zeroExp();
+    for (const k of EXP_KINDS) {
+      exp[k] = injuredTurns > 0 ? Math.round(pv.exp[k] / 2) : pv.exp[k];
+      if (exp[k] > 0) this.addExp(k, exp[k], changes);
+    }
+    this.setStamina(pv.staminaDelta, changes);
+    if (injuredTurns > 0) this.injure(injuredTurns, changes);
+    // 調子の変化
+    const condBefore = st.player.condition;
+    if (id === 'rest' && this.rng.chance(S.conditionUpChanceRest)) this.setCondition(1, changes);
+    else if (st.stamina < S.tiredLine && this.rng.chance(S.conditionDownChanceTired)) this.setCondition(-1, changes);
+    else if (this.rng.chance(S.conditionDriftChance)) this.setCondition(this.rng.chance(0.5) ? 1 : -1, changes);
+    // 絆と、仲間のイベント
+    for (const cid of pv.companions) {
+      const c = st.companions.find((x) => x.charId === cid);
+      if (!c) continue;
+      const fav = this.companionDef(cid)?.favorite.includes(id) ? 2 : 0;
+      c.bond = Math.min(100, c.bond + S.companionBondGain + fav);
+    }
+    for (const cid of pv.companions) {
+      const ev = this.data.events
+        .filter((e) => e.trigger.timing === 'afterTraining' && e.trigger.charId === cid && this.triggerOk(e.trigger, e.id, cid))
+        .sort((a, b) => (a.trigger.bondMin ?? 0) - (b.trigger.bondMin ?? 0))[0];
+      if (ev && this.rng.chance(ev.trigger.chance ?? 1)) {
+        st.pendingEvents.push({ eventId: ev.id, charId: cid });
+        break;
+      }
+    }
+    // 合宿ではヒントを得ることがある
+    const camp = this.camp;
+    if (camp && id !== 'rest' && this.rng.chance(0.12)) {
+      const h = this.rng.pick(camp.hints);
+      this.applyEffect({ type: 'hint', id: h }).forEach((c) => changes.push(c));
+    }
+    st.trainingCount[id] = (st.trainingCount[id] ?? 0) + 1;
+    st.expBoostNext = false;
+    st.flags.actedTurn = st.turn;
+    st.history.push({ turn: st.turn, kind: 'training', text: TRAINING_LABELS[id] });
+    this.save();
+    return { id, exp, staminaDelta: pv.staminaDelta, conditionDelta: st.player.condition - condBefore, injuredTurns, companions: pv.companions, changes };
+  }
+
+  chooseCamp(campId: string): void {
+    if (!this.data.camps.some((c) => c.id === campId)) throw new Error(`unknown camp ${campId}`);
+    this.state.camp = { year: this.date.year, campId };
+    this.state.history.push({ turn: this.state.turn, kind: 'info', text: `夏合宿：${this.data.camps.find((c) => c.id === campId)!.name}` });
+    this.save();
+  }
+
+  // ---------------------------------------------------------------- 記録会
+
+  meetOptions(): MeetOption[] {
+    if (this.camp || this.needsCampChoice) return [];
+    return meetOptions({
+      seed: this.state.seed,
+      turn: this.state.turn,
+      date: this.date,
+      meets: this.data.meets,
+      player: this.state.player,
+      stamina: this.state.stamina,
+      specials: this.specials,
+    });
+  }
+
+  enterMeet(key: string): { result: MeetRunResult; changes: Change[] } {
+    const st = this.state;
+    const opt = this.meetOptions().find((o) => o.key === key);
+    if (!opt) throw new Error(`no meet ${key}`);
+    if (!opt.canEnter) throw new Error(opt.blockedReason);
+    if (this.acted || st.pendingEvents.length > 0) throw new Error('今は出られません');
+    const meet = this.data.meets.find((m) => m.id === opt.meetId)!;
+    const result = runMeet({ seed: st.seed, turn: st.turn, option: opt, meet, player: st.player, specials: this.specials });
+    const changes: Change[] = [];
+    const n = result.rows.length;
+    const ratio = n > 1 ? 1 - (result.player.place - 1) / (n - 1) : 1;
+    const gain = Math.round((S.raceExpBase + S.raceExpTop * ratio) * 0.7 * S.expScale);
+    for (const k of EXP_KINDS) this.addExp(k, gain, changes);
+    const marks: string[] = [];
+    if (result.newPb) {
+      st.player.pb = updatePb(st.player.pb, opt.event, result.player.timeS);
+      marks.push('自己ベスト');
+      this.addExp('all', S.pbExp, changes);
+      st.coachEval = Math.min(100, st.coachEval + S.coachEvalPb);
+      changes.push({ text: `${EVENT_LABELS[opt.event]}の自己ベスト更新！`, good: true });
+    }
+    if (result.player.place === 1) marks.push('組1着');
+    this.setStamina(S.raceStamina, changes);
+    if (st.stamina < S.tiredLine && this.rng.chance(S.conditionDownChanceTired)) this.setCondition(-1, changes);
+    const rec: RaceRecord = {
+      turn: st.turn,
+      raceId: opt.meetId,
+      name: opt.name,
+      detail: `${EVENT_LABELS[opt.event]} ${opt.heatLabel}`,
+      timeS: result.player.timeS,
+      rank: result.player.place,
+      marks,
+    };
+    st.records.push(rec);
+    st.flags.actedTurn = st.turn;
+    st.flags.lastMeetTurn = st.turn;
+    st.history.push({ turn: st.turn, kind: 'meet', text: `${opt.name} ${EVENT_LABELS[opt.event]} ${result.player.place}着` });
+    this.queueAfterRaceEvent();
+    this.save();
+    return { result, changes };
+  }
+
+  private queueAfterRaceEvent(): void {
+    for (const def of this.data.events) {
+      if (def.trigger.timing !== 'afterRace' || !this.triggerOk(def.trigger, def.id)) continue;
+      if (this.rng.chance(def.trigger.chance ?? 1)) {
+        this.state.pendingEvents.push({ eventId: def.id });
+        return;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- 大会（チームで出るレース）
+
+  /** このターンに開かれる大会 */
+  teamRaceChoice(): RaceChoice | null {
+    const w = this.data.world;
+    const d = this.date;
+    const rule = {
+      'zennihon-kanto-selection': w.zennihonKantoSelection.dateRule,
+      izumo: w.izumo.dateRule,
+      'hakone-qualifier': w.hakoneQualifier.dateRule,
+      zennihon: w.zennihon.dateRule,
+      hakone: w.hakone.dateRule,
+    } as const;
+    return TEAM_RACES.find((c) => turnInYearOf(rule[c].month, halfOfDateRule(rule[c])) === d.turnInYear) ?? null;
+  }
+
+  private raceNameOf(choice: RaceChoice): string {
+    const w = this.data.world;
+    switch (choice) {
+      case 'hakone':
+        return w.hakone.names.short;
+      case 'izumo':
+        return w.izumo.names.short;
+      case 'zennihon':
+        return w.zennihon.names.short;
+      case 'hakone-qualifier':
+        return w.hakoneQualifier.names.short;
+      case 'zennihon-kanto-selection':
+        return w.zennihonKantoSelection.names.short;
+    }
+  }
+
+  /** 部内選考の距離と定員 */
+  private selectionSpec(choice: RaceChoice, edition: number): { km: number; slots: number } {
+    const w = this.data.world;
+    if (choice === 'hakone-qualifier') return { km: 21.0975, slots: w.hakoneQualifier.format.maxStartersPerTeam };
+    if (choice === 'zennihon-kanto-selection') return { km: 10, slots: w.zennihonKantoSelection.format.maxStartersPerTeam };
+    const race = choice === 'hakone' ? w.hakone : choice === 'zennihon' ? w.zennihon : w.izumo;
+    const rs = resolveRuleSet(race.ruleSets, edition);
+    const km = race.sections.reduce((s, x) => s + x.distanceKm, 0) / race.sections.length;
+    return { km, slots: rs.entry.teamEntryMax };
+  }
+
+  /** 自分の大学の部員（自分を含む） */
+  members(): Runner[] {
+    return [this.state.player, ...this.state.teammates];
+  }
+
+  /**
+   * 大会の準備（出場校・部内選考・オーダー）。重いので画面は読み込み中を出す。
+   * 同じターンでもう一度呼ぶと同じものを返す。
+   */
+  prepareTeamRace(): { session: RaceSession; info: TeamRaceInfo } | null {
+    const choice = this.teamRaceChoice();
+    if (!choice) return null;
+    if (this.raceSession && this.raceInfo && this.state.flags.raceTurn === this.state.turn) return { session: this.raceSession, info: this.raceInfo };
+    const st = this.state;
+    const d = this.date;
+    const w = this.data.world;
+    const probe = new RaceSession({ world: w, choice, season: d.season, seed: st.seed });
+    const spec = this.selectionSpec(choice, this.editionOf(choice, probe.year));
+    const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval);
+    const selectedIds = new Set(selection.filter((r) => r.selected).map((r) => r.runnerId));
+    const rosters = buildRosters(w, `${st.seed}:y${d.year}`);
+    const own = this.members();
+    // 自分の大学：まずは選ばれた選手で出場校を決める
+    rosters.set(st.universityId, own.filter((r) => selectedIds.has(r.id)));
+    const overrides = {
+      rosters,
+      hakoneStandings: st.season.hakoneStandings,
+      zennihonStandings: st.season.zennihonStandings,
+      zksPassed: st.season.zksPassed,
+      hakoneQualifier: st.season.hakoneQualifier,
+      myTeamId: st.universityId,
+    };
+    let session = new RaceSession({ world: w, choice, season: d.season, seed: `${st.seed}:race:${st.turn}`, overrides });
+    session.prepare();
+    const ownInField = session.teams().some((t) => t.teamId === st.universityId);
+    if (!ownInField) {
+      // 大学が出ないとき：連合チームに選ばれることがある（箱根）。部員を全員渡して作り直す
+      rosters.set(st.universityId, own);
+      session = new RaceSession({ world: w, choice, season: d.season, seed: `${st.seed}:race:${st.turn}`, overrides: { ...overrides, rosters } });
+      session.prepare();
+    }
+    const myTeam = session.teamOfRunner(st.player.id);
+    let participation: TeamRaceInfo['participation'];
+    if (myTeam === SELECT_TEAM_ID) participation = 'select';
+    else if (myTeam) participation = 'team';
+    else if (ownInField) participation = 'bench';
+    else participation = 'none';
+    // 怪我をしていたら出られない（部内選考で外れている）
+    const myTeamId = myTeam ?? st.universityId;
+    session.setMyTeam(myTeamId);
+    const info: TeamRaceInfo = { choice, name: this.raceNameOf(choice), selection, slots: spec.slots, participation, myTeamId };
+    this.raceSession = session;
+    this.raceInfo = info;
+    st.flags.raceTurn = st.turn;
+    if (participation === 'team' || participation === 'select') {
+      st.history.push({ turn: st.turn, kind: 'selection', text: `${info.name}のメンバーに選ばれた` });
+      if (choice === 'hakone') st.flags.hakoneSelected = true;
+    }
+    return { session, info };
+  }
+
+  private editionOf(choice: RaceChoice, year: number): number {
+    const w = this.data.world;
+    const race = choice === 'zennihon' ? w.zennihon : choice === 'izumo' ? w.izumo : w.hakone;
+    return year - race.editionRule.baseYear + race.editionRule.baseEdition;
+  }
+
+  /** 大会が終わったあと：結果を読み、出場校の情報・自分の記録・経験点を更新する */
+  finishTeamRace(): RaceOutcome {
+    const st = this.state;
+    const session = this.raceSession;
+    const info = this.raceInfo;
+    if (!session || !info) throw new Error('no race');
+    if (!session.finished) {
+      // まだ走り終わっていなければ最後まで計算する
+      let v = session.currentViewer ?? session.start();
+      for (;;) {
+        v.skipToEnd();
+        const next = session.nextDay();
+        if (!next) break;
+        v = next;
+      }
+    }
+    const changes: Change[] = [];
+    let record: RaceRecord | null = null;
+    let teamRank: number | null = null;
+    let teamPassed: boolean | undefined;
+    const me = st.player.id;
+    const ek = session.ekidenResult();
+    const qr = session.qualifierResult();
+    const label = `${session.title}`;
+    if (ek) {
+      const order = ek.overall.filter((t) => t.teamId !== SELECT_TEAM_ID && t.rank !== null).map((t) => t.teamId);
+      if (info.choice === 'hakone') st.season.hakoneStandings = mergeStandings(order, st.season.hakoneStandings);
+      if (info.choice === 'zennihon') st.season.zennihonStandings = mergeStandings(order, st.season.zennihonStandings);
+      teamRank = ek.overall.find((t) => t.teamId === info.myTeamId)?.rank ?? null;
+      const sec = ek.days.flatMap((d) => d.sections).find((s) => s.runnerId === me);
+      if (sec) {
+        const n = ek.overall.length;
+        const marks: string[] = [];
+        if (sec.rank === 1) marks.push('区間賞');
+        if (sec.isSectionRecord) marks.push('区間新');
+        record = { turn: st.turn, raceId: info.choice, name: label, detail: `${sec.sectionNo}区`, timeS: sec.timeS, rank: sec.rank, marks };
+        this.rewardRace(sec.rank, n, marks, changes);
+        for (const m of marks) st.achievements.push(`${label} ${sec.sectionNo}区 ${m}`);
+        if (teamRank === 1) st.achievements.push(`${label} 総合優勝`);
+      }
+    }
+    if (qr) {
+      const passed = qr.teams.filter((t) => t.passed).map((t) => t.teamId);
+      if (info.choice === 'hakone-qualifier') {
+        st.season.hakoneQualifier = {
+          passed,
+          individuals: qr.individuals.map((r) => ({ runnerId: r.runnerId, teamId: r.teamId, name: r.name, timeS: r.timeS, place: r.place })),
+        };
+      } else st.season.zksPassed = passed;
+      const t = qr.teams.find((x) => x.teamId === st.universityId);
+      teamRank = t?.rank ?? null;
+      teamPassed = t?.passed;
+      const row = qr.individuals.find((r) => r.runnerId === me);
+      if (row) {
+        const marks: string[] = [];
+        const ev = info.choice === 'hakone-qualifier' ? 'half' : 'm10000';
+        if (st.player.pb[ev] === undefined || row.timeS < st.player.pb[ev]!) {
+          st.player.pb = updatePb(st.player.pb, ev, row.timeS);
+          marks.push('自己ベスト');
+        }
+        if (row.place === 1) marks.push('個人1位');
+        record = { turn: st.turn, raceId: info.choice, name: label, detail: info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m', timeS: row.timeS, rank: row.place, marks };
+        this.rewardRace(row.place, qr.individuals.length, marks, changes);
+        if (row.place === 1) st.achievements.push(`${label} 個人1位`);
+      }
+      if (t?.passed && (info.participation === 'team')) st.achievements.push(`${label} 通過`);
+    }
+    if (record) {
+      st.records.push(record);
+      st.flags.actedTurn = st.turn;
+      st.history.push({ turn: st.turn, kind: 'race', text: `${label} ${record.detail} ${record.rank ?? '-'}位` });
+      this.queueAfterRaceEvent();
+    }
+    st.flags.raceDoneTurn = st.turn;
+    this.raceSession = null;
+    this.raceInfo = null;
+    this.save();
+    return { record, changes, teamRank, teamPassed };
+  }
+
+  private rewardRace(rank: number | null, n: number, marks: string[], changes: Change[]): void {
+    const st = this.state;
+    const ratio = rank !== null && n > 1 ? 1 - (rank - 1) / (n - 1) : 0.5;
+    this.addExp('all', Math.round((S.raceExpBase + S.raceExpTop * ratio) * S.expScale), changes);
+    if (marks.includes('区間賞')) this.addExp('all', S.sectionAwardExp, changes);
+    if (marks.includes('区間新')) this.addExp('all', S.sectionRecordExp, changes);
+    if (marks.includes('自己ベスト')) this.addExp('all', S.pbExp, changes);
+    st.coachEval = Math.max(0, Math.min(100, st.coachEval + Math.round(S.coachEvalRaceTop * ratio) - 2));
+    this.setStamina(S.raceStamina, changes);
+  }
+
+  /** 大会の準備をしていれば、その情報 */
+  get currentRace(): TeamRaceInfo | null {
+    return this.state.flags.raceTurn === this.state.turn ? this.raceInfo : null;
+  }
+
+  // ---------------------------------------------------------------- 能力アップ
+
+  /** 能力を1上げるのに要る経験点 */
+  abilityCost(key: keyof Ability): ExpPoints {
+    const v = this.state.player.ability[key];
+    const total = S.abilityCostBase * (1 + Math.max(0, v - S.abilityCostFrom) / S.abilityCostSlope);
+    const cost = zeroExp();
+    const w = S.abilityExp[key];
+    for (const k of EXP_KINDS) if (w[k]) cost[k] = Math.ceil(total * w[k]!);
+    return cost;
+  }
+
+  private canPay(cost: ExpPoints): boolean {
+    return EXP_KINDS.every((k) => this.state.exp[k] >= cost[k]);
+  }
+
+  private pay(cost: ExpPoints): void {
+    for (const k of EXP_KINDS) this.state.exp[k] -= cost[k];
+  }
+
+  canRaise(key: keyof Ability): boolean {
+    return this.state.player.ability[key] < BALANCE.stat.max && this.canPay(this.abilityCost(key));
+  }
+
+  raiseAbility(key: keyof Ability, times = 1): number {
+    let n = 0;
+    while (n < times && this.canRaise(key)) {
+      this.pay(this.abilityCost(key));
+      this.state.player.ability[key] += 1;
+      n++;
+    }
+    if (n > 0) this.state.history.push({ turn: this.state.turn, kind: 'ability', text: `${abilityLabel(key)} +${n}` });
+    return n;
+  }
+
+  /** 取れる特殊能力（青）と、消せる赤特 */
+  specialOptions(): { def: SpecialAbilityDef; cost: ExpPoints; hint: boolean; kind: 'learn' | 'remove'; canPay: boolean }[] {
+    const p = this.state.player;
+    const out: { def: SpecialAbilityDef; cost: ExpPoints; hint: boolean; kind: 'learn' | 'remove'; canPay: boolean }[] = [];
+    for (const def of this.specials.values()) {
+      if (def.color === 'blue') {
+        if (p.specials.includes(def.id)) continue;
+        // 金特を持っていれば元の青特はいらない
+        if ([...this.specials.values()].some((g) => g.upgradeOf === def.id && p.specials.includes(g.id))) continue;
+        const hint = this.state.hints.includes(def.id);
+        const total = Math.round(S.specialCost * (hint ? S.specialHintDiscount : 1));
+        const cost = { ...zeroExp(), technique: Math.ceil(total / 2), mental: Math.floor(total / 2) };
+        out.push({ def, cost, hint, kind: 'learn', canPay: this.canPay(cost) });
+      } else if (def.color === 'red' && p.specials.includes(def.id)) {
+        const cost = { ...zeroExp(), mental: S.removeRedCost };
+        out.push({ def, cost, hint: false, kind: 'remove', canPay: this.canPay(cost) });
+      }
+    }
+    return out.sort((a, b) => Number(b.hint) - Number(a.hint));
+  }
+
+  learnSpecial(id: string): boolean {
+    const opt = this.specialOptions().find((o) => o.def.id === id);
+    if (!opt || !opt.canPay) return false;
+    this.pay(opt.cost);
+    const p = this.state.player;
+    if (opt.kind === 'remove') p.specials = p.specials.filter((s) => s !== id);
+    else this.addSpecial(id, []);
+    this.state.hints = this.state.hints.filter((h) => h !== id);
+    this.state.history.push({ turn: this.state.turn, kind: 'ability', text: `${opt.kind === 'remove' ? '克服' : '習得'}：${opt.def.name}` });
+    this.save();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- 広告の報酬
+
+  grantAdReward(placement: AdPlacement): Change[] {
+    const out: Change[] = [];
+    const A = BALANCE.ads;
+    switch (placement) {
+      case 'exp_boost':
+        this.state.expBoostNext = true;
+        out.push({ text: `次の練習の経験点が ${A.expBoostMultiplier} 倍！`, good: true });
+        break;
+      case 'stamina_recover': {
+        this.setStamina(A.staminaRecover, out);
+        const inj = this.state.player.injury;
+        if (inj && inj.weeksLeft > 0) {
+          inj.weeksLeft = Math.max(0, inj.weeksLeft - A.injuryWeeksReduce);
+          out.push({ text: '怪我の治りが早まった', good: true });
+        }
+        break;
+      }
+      case 'meet_bonus':
+        this.addExp('all', A.meetBonusExp, out);
+        break;
+      case 'ending_bonus':
+        this.addExp('all', A.meetBonusExp * 2, out);
+        break;
+    }
+    this.save();
+    return out;
+  }
+
+  // ---------------------------------------------------------------- 次のターンへ
+
+  /** 次のターンに進める。大会のターンで大会をまだ計算していなければ、ここで計算する */
+  advance(): { newYear: boolean; changes: Change[]; finished: boolean } {
+    const st = this.state;
+    if (st.finished) return { newYear: false, changes: [], finished: true };
+    if (st.pendingEvents.length > 0) throw new Error('イベントが残っています');
+    const changes: Change[] = [];
+    if (this.teamRaceChoice() && st.flags.raceDoneTurn !== st.turn) {
+      this.prepareTeamRace();
+      changes.push(...this.finishTeamRace().changes);
+      // 大会のあとのイベントは次のターンに見せる
+    }
+    const inj = st.player.injury;
+    if (inj && inj.weeksLeft > 0) {
+      inj.weeksLeft--;
+      if (inj.weeksLeft <= 0) {
+        delete st.player.injury;
+        changes.push({ text: '怪我が治った！', good: true });
+      }
+    }
+    // 行動しなかったターン（怪我など）は少し体力が戻る
+    if (!this.acted) this.setStamina(10, changes);
+    st.turn++;
+    this.raceSession = null;
+    this.raceInfo = null;
+    let newYear = false;
+    if (st.turn >= TOTAL_TURNS) {
+      st.finished = true;
+    } else if (st.turn % S.turnsPerYear === 0) {
+      newYear = true;
+      this.newYear(changes);
+    }
+    this.save();
+    if (!st.finished) this.beginTurn();
+    return { newYear, changes, finished: st.finished };
+  }
+
+  private newYear(out: Change[]): void {
+    const st = this.state;
+    const year = this.date.year;
+    const univ = this.university;
+    // 4年生は卒業。残りは学年が上がって成長する
+    st.teammates = st.teammates
+      .filter((r) => r.grade < 4)
+      .map((r) => {
+        const g = S.teammateGrowthPerYear[r.grade - 1] ?? 0;
+        const a = { ...r.ability };
+        for (const k of ABILITY_KEYS) a[k] = clampStat(a[k] + g * (k === 'speed' || k === 'stamina' ? 1 : 0.6) + this.rng.normal(0, 1));
+        return { ...r, grade: (r.grade + 1) as Runner['grade'], ability: a };
+      });
+    const fresh = generateRoster(univ, `${st.seed}:fresh:${year}`, this.data.world.names, this.data.world.specials)
+      .filter((r) => r.grade === 1)
+      .slice(0, S.freshmenPerYear)
+      .map((r, i) => ({ ...r, id: `${univ.id}-y${year}-${i + 1}` }));
+    st.teammates.push(...fresh);
+    st.player.grade = Math.min(4, st.player.grade + 1) as Runner['grade'];
+    st.season.zksPassed = undefined;
+    st.season.hakoneQualifier = undefined;
+    st.camp = null;
+    delete st.flags.hakoneSelected;
+    out.push({ text: `${year}年目の春。${st.player.grade}年生になった！`, good: true });
+  }
+
+  // ---------------------------------------------------------------- おわり
+
+  /** 総合評価 */
+  finalScore(): number {
+    const p = this.state.player;
+    let score = overallOf(p.ability) * 10;
+    for (const id of p.specials) {
+      const c = this.specials.get(id)?.color;
+      score += c === 'gold' ? S.scoreGold : c === 'blue' ? S.scoreBlue : S.scoreRed;
+    }
+    score += this.state.achievements.length * S.scorePerAchievement;
+    return Math.max(0, Math.round(score));
+  }
+
+  /** 育成を終えて選手カードを作る（now は作った日時。ISO 文字列） */
+  makeObCard(now: string): ObCard {
+    const p = this.state.player;
+    const runner: Runner = { ...p, ability: { ...p.ability }, specials: [...p.specials], pb: { ...p.pb }, grade: 4, condition: 0, fatigue: 0, isPlayer: false };
+    delete runner.injury;
+    return {
+      id: `ob-${this.state.seed}-${p.id}`,
+      createdAt: now,
+      runner,
+      overallScore: this.finalScore(),
+      achievements: [...this.state.achievements],
+      faceSeed: this.state.faceSeed,
+    };
+  }
+}
+
+/** 絆の段階（0〜3） */
+export function bondStage(bond: number): number {
+  return S.bondStages.filter((x) => bond >= x).length;
+}
+
+/** 怪我の危険度：0 = 低い / 1 = 注意 / 2 = 危険 */
+export function injuryRisk(pct: number): 0 | 1 | 2 {
+  const [warn, danger] = S.injuryRiskLevels;
+  return pct >= danger ? 2 : pct >= warn ? 1 : 0;
+}
+
+/** 総合評価のランク（境目は balance.ts の success.scoreRanks） */
+export function scoreRank(score: number): Rank {
+  for (const [rank, min] of S.scoreRanks) if (score >= min) return rank;
+  return 'G';
+}
+
+function abilityLabel(key: keyof Ability): string {
+  const labels: Record<keyof Ability, string> = {
+    speed: 'スピード',
+    stamina: 'スタミナ',
+    guts: '根性',
+    uphill: '上り適性',
+    downhill: '下り適性',
+    stability: '安定感',
+    judgment: '判断力',
+    heatTolerance: '暑さ耐性',
+    coldTolerance: '寒さ耐性',
+  };
+  return labels[key];
+}
+
+/** 大会の順位を先頭に、出ていない大学は前の順のまま後ろにつける */
+function mergeStandings(order: readonly string[], prev: readonly string[]): string[] {
+  const set = new Set(order);
+  return [...order, ...prev.filter((id) => !set.has(id))];
+}
