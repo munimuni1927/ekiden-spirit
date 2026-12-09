@@ -1,4 +1,5 @@
 /** 育成メイン（docs/ui-design.md 5-2）：HUD・舞台・状態・練習コマンド・下ナビ */
+import { EVENT_LABELS } from '../../../core/success/meet';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { formatTime } from '../../../core/runner/performance';
 import { injuryRisk, type SuccessGame, type TrainingOutcome, type TrainingPreview } from '../../../core/success/game';
@@ -542,18 +543,18 @@ export function PlayerSheet({ game, open, onClose }: { game: SuccessGame; open: 
         {p.specials.length > 0 ? <SpecialChips ids={p.specials} max={20} onTap={(n, d) => showToast(`${n}：${d}`)} /> : <p className="muted">まだありません</p>}
         <h3 className="psheet__h">持ちタイム</h3>
         <dl className="psheet__pb">
-          <div>
-            <dt>5000m</dt>
-            <dd>{p.pb.m5000 ? formatTime(p.pb.m5000, true) : '—'}</dd>
-          </div>
-          <div>
-            <dt>10000m</dt>
-            <dd>{p.pb.m10000 ? formatTime(p.pb.m10000, true) : '—'}</dd>
-          </div>
-          <div>
-            <dt>ハーフ</dt>
-            <dd>{p.pb.half ? formatTime(p.pb.half) : '—'}</dd>
-          </div>
+          {(['m5000', 'm10000', 'half'] as const).map((ev) => (
+            <div key={ev}>
+              <dt>{EVENT_LABELS[ev]}</dt>
+              <dd>{p.pb[ev] ? formatTime(p.pb[ev]!, ev !== 'half') : '—'}</dd>
+              {game.recordsFor(ev).map((r) => (
+                <small key={r.def.id} className={`psheet__rec${r.mine ? ' is-mine' : ''}`}>
+                  {r.def.label} {formatTime(r.timeS, ev !== 'half')}
+                  {r.mine && '（あなた）'}
+                </small>
+              ))}
+            </div>
+          ))}
         </dl>
       </div>
     </Modal>

@@ -1,0 +1,17 @@
+{
+  "note": "男子の日本記録・日本学生記録（タイムのみ。保持者の名前は載せない）。timeS は秒",
+  "records": [
+    { "id": "nr", "label": "日本記録", "short": "日本新", "event": "m5000", "timeS": 788.40, "date": "2015-07-17" },
+    { "id": "nr", "label": "日本記録", "short": "日本新", "event": "m10000", "timeS": 1625.92, "date": "2025-11-22" },
+    { "id": "nr", "label": "日本記録", "short": "日本新", "event": "half", "timeS": 3567, "date": "2025-02-02" },
+    { "id": "student", "label": "学生記録", "short": "学生新", "event": "m5000", "timeS": 780.17, "date": "2023-05-04" },
+    { "id": "student", "label": "学生記録", "short": "学生新", "event": "m10000", "timeS": 1626.88, "date": "2023-04-22" }
+  ],
+  "sources": [
+    { "url": "https://www.jaaf.or.jp/record/japan/?segment=1&all=1", "checkedAt": "2026-12-10", "note": "日本陸連 日本記録一覧（2026年12月1日現在、申請中を含む）。5000m 13:08.40、10000m 27:05.92、ハーフ 59:27" },
+    { "url": "https://www.iuau.jp/recordroom/ur.html", "checkedAt": "2026-12-10", "note": "日本学生陸上競技連合 日本学生記録（男子 令和8年9月7日現在）。5000m 13:00.17、10000m 27:06.88。留学生の記録を含む" }
+  ],
+  "estimated": [
+    "records(student, half): 日本学生記録のページの男子の表にハーフマラソンが見つからなかったため入れていない"
+  ]
+}

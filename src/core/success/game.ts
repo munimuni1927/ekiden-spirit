@@ -37,12 +37,14 @@ import {
   type ExpPoints,
   type GameEventDef,
   type RaceRecord,
+  type RecordDef,
   type SuccessState,
   type TrainingId,
   type TurnDate,
 } from '../types/success';
 import { halfOfDateRule, isCampTurn, TOTAL_TURNS, turnDate, turnInYearOf } from './calendar';
 import { EVENT_LABELS, meetOptions, runMeet, updatePb, type MeetOption, type MeetRunResult } from './meet';
+import type { EventId } from '../types/data';
 import { runSelection, type SelectionRow } from './selection';
 
 const S = BALANCE.success;
@@ -56,6 +58,8 @@ export interface SuccessData {
   events: readonly GameEventDef[];
   /** 練習の組み合わせ。無ければコンボなし */
   combos?: readonly ComboDef[];
+  /** 日本記録・学生記録。無ければ記録の判定なし */
+  records?: readonly RecordDef[];
 }
 
 /** 画面に出す「何がどれだけ変わったか」 */
@@ -612,7 +616,7 @@ export class SuccessGame {
     });
   }
 
-  enterMeet(key: string): { result: MeetRunResult; changes: Change[] } {
+  enterMeet(key: string): { result: MeetRunResult; changes: Change[]; marks: string[] } {
     const st = this.state;
     const opt = this.meetOptions().find((o) => o.key === key);
     if (!opt) throw new Error(`no meet ${key}`);
@@ -632,6 +636,7 @@ export class SuccessGame {
       this.addExp('all', S.pbExp, changes);
       st.coachEval = Math.min(100, st.coachEval + S.coachEvalPb);
       changes.push({ text: `${EVENT_LABELS[opt.event]}の自己ベスト更新！`, good: true });
+      this.applyRecords(opt.event, result.player.timeS, marks, changes);
     }
     if (result.player.place === 1) marks.push('組1着');
     this.setStamina(S.raceStamina, changes);
@@ -651,7 +656,7 @@ export class SuccessGame {
     st.history.push({ turn: st.turn, kind: 'meet', text: `${opt.name} ${EVENT_LABELS[opt.event]} ${result.player.place}着` });
     this.queueAfterRaceEvent();
     this.save();
-    return { result, changes };
+    return { result, changes, marks };
   }
 
   private queueAfterRaceEvent(): void {
@@ -833,6 +838,7 @@ export class SuccessGame {
         if (st.player.pb[ev] === undefined || row.timeS < st.player.pb[ev]!) {
           st.player.pb = updatePb(st.player.pb, ev, row.timeS);
           marks.push('自己ベスト');
+          this.applyRecords(ev, row.timeS, marks, changes);
         }
         if (row.place === 1) marks.push('個人1位');
         record = { turn: st.turn, raceId: info.choice, name: label, detail: info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m', timeS: row.timeS, rank: row.place, marks };
@@ -852,6 +858,34 @@ export class SuccessGame {
     this.raceInfo = null;
     this.save();
     return { record, changes, teamRank, teamPassed };
+  }
+
+  /** その種目の記録（日本記録・学生記録）。タイムの速い順 */
+  recordsFor(event: EventId): { def: RecordDef; timeS: number; mine: boolean }[] {
+    const st = this.state;
+    return (this.data.records ?? [])
+      .filter((r) => r.event === event)
+      .map((def) => {
+        const mineS = st.recordsSet?.find((x) => x.id === def.id && x.event === event)?.timeS;
+        return mineS !== undefined && mineS < def.timeS ? { def, timeS: mineS, mine: true } : { def, timeS: def.timeS, mine: false };
+      })
+      .sort((a, b) => a.timeS - b.timeS);
+  }
+
+  /** 自己ベストのとき、日本記録・学生記録を破ったかを調べて印・経験点をつける */
+  private applyRecords(event: EventId, timeS: number, marks: string[], changes: Change[]): void {
+    const st = this.state;
+    for (const r of this.recordsFor(event)) {
+      if (timeS >= r.timeS) continue;
+      marks.push(r.def.short);
+      st.recordsSet = [...(st.recordsSet ?? []).filter((x) => !(x.id === r.def.id && x.event === event)), { id: r.def.id, event, timeS, turn: st.turn }];
+      const exp = r.def.id === 'nr' ? S.recordExpNational : S.recordExpStudent;
+      this.addExp('all', exp, changes);
+      st.coachEval = Math.min(100, st.coachEval + S.coachEvalRecord);
+      changes.push({ text: `${EVENT_LABELS[event]}で${r.def.label}を更新！`, good: true });
+      const ach = `${EVENT_LABELS[event]} ${r.def.short}`;
+      if (!st.achievements.includes(ach)) st.achievements.push(ach);
+    }
   }
 
   private rewardRace(rank: number | null, n: number, marks: string[], changes: Change[]): void {
@@ -875,7 +909,8 @@ export class SuccessGame {
   /** 能力を1上げるのに要る経験点 */
   abilityCost(key: keyof Ability): ExpPoints {
     const v = this.state.player.ability[key];
-    const total = S.abilityCostBase * (1 + Math.max(0, v - S.abilityCostFrom) / S.abilityCostSlope);
+    const steep = Math.max(0, v - S.abilityCostSteepFrom) / S.abilityCostSteepWidth;
+    const total = S.abilityCostBase * (1 + Math.max(0, v - S.abilityCostFrom) / S.abilityCostSlope) * (1 + steep * steep);
     const cost = zeroExp();
     const w = S.abilityExp[key];
     for (const k of EXP_KINDS) if (w[k]) cost[k] = Math.ceil(total * w[k]!);

@@ -179,7 +179,7 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
             経歴を引き直す
           </Button>
         </section>
-        <p className="muted">
+        <p className="muted newgame__lead">
           {uni.name}の1年生として入学します。4年間で何を目指すかは、あなた次第です。
         </p>
       </div>

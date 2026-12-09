@@ -39,10 +39,13 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '20-cards', hash: '#/cards?anim=0' },
 ];
 
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { label: 'mobile', width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { label: 'desktop', width: 1280, height: 800, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+  // スマホのブラウザで実際に見える範囲（アドレスバーなどを引いた高さ）。SHOT_PHONE=1 のときだけ撮る
+  { label: 'phone', width: 375, height: 640, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
+const VIEWPORTS = process.env.SHOT_PHONE ? ALL_VIEWPORTS.filter((v) => v.label === 'phone') : ALL_VIEWPORTS.filter((v) => v.label !== 'phone');
 
 async function launch(): Promise<Browser> {
   for (const channel of ['msedge', 'chrome']) {
@@ -77,14 +80,26 @@ async function main() {
       page.on('pageerror', (e) => errors.push(e.message));
       for (const s of SHOTS) {
         if (filter && !s.name.includes(filter)) continue;
-        if (s.mobileOnly && vp.label !== 'mobile') continue;
+        if (s.mobileOnly && vp.label === 'desktop') continue;
         await page.goto(base + s.hash, { waitUntil: 'networkidle', timeout: s.timeoutMs ?? 30_000 });
         // 画面側が準備できたら <html data-ready="1"> を付ける約束（最大20秒待つ）
         await page.waitForSelector('html[data-ready="1"]', { timeout: s.timeoutMs ?? 20_000 }).catch(() => errors.push(`${s.name}: data-ready が付かなかった`));
         await page.waitForTimeout(s.waitMs ?? 300);
         const file = join(outDir, `${s.name}-${vp.label}.png`);
         await page.screenshot({ path: file, fullPage: false });
-        console.log('saved', file);
+        // スクロールが要るか（はみ出した高さ）を調べる
+        const over = await page.evaluate(() => {
+          const out: string[] = [];
+          const doc = document.scrollingElement!;
+          if (doc.scrollHeight > innerHeight + 1) out.push(`page +${doc.scrollHeight - innerHeight}px`);
+          for (const el of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+            const st = getComputedStyle(el);
+            if (!/(auto|scroll)/.test(st.overflowY) || el.scrollHeight <= el.clientHeight + 1 || el.clientHeight === 0) continue;
+            out.push(`${el.className || el.tagName} +${el.scrollHeight - el.clientHeight}px`);
+          }
+          return out;
+        });
+        console.log('saved', file, over.length ? `（はみ出し: ${over.join(', ')}）` : '');
         await page.evaluate(() => document.documentElement.removeAttribute('data-ready'));
       }
       if (errors.length) console.log(`[${vp.label}] エラー:\n  ` + errors.join('\n  '));

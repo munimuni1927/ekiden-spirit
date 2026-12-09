@@ -304,3 +304,63 @@ describe('記録会のチームメイト', () => {
     expect(withMates).toBeGreaterThan(0);
   });
 });
+
+describe('日本記録・学生記録', () => {
+  it('記録のデータがあり、速い順に並ぶ', () => {
+    const g = newGame();
+    const r = g.recordsFor('m5000');
+    expect(r.map((x) => x.def.id)).toEqual(['student', 'nr']);
+    expect(r[0].timeS).toBeLessThan(r[1].timeS);
+    expect(r.every((x) => !x.mine)).toBe(true);
+  });
+
+  it('記録を破ると印・経験点がつき、それが新しい記録になる。ふつうの選手では破れない', () => {
+    let broke = false;
+    for (let i = 0; i < 12 && !broke; i++) {
+      const g = newGame(`rec${i}`);
+      while (g.date.turnInYear < 1) {
+        clearEvents(g);
+        g.train('rest');
+        clearEvents(g);
+        g.advance();
+      }
+      clearEvents(g);
+      Object.assign(g.state.player.ability, { speed: 100, stamina: 100, guts: 100, stability: 100, judgment: 100 });
+      g.state.player.condition = 2;
+      g.state.player.pb = {};
+      const o = g.meetOptions().find((x) => x.event === 'm5000' && x.canEnter);
+      if (!o) continue;
+      const before = { ...g.state.exp };
+      const { result, marks } = g.enterMeet(o.key);
+      if (!marks.includes('日本新')) continue;
+      broke = true;
+      expect(g.state.exp.speed).toBeGreaterThan(before.speed + BALANCE.success.recordExpNational - 1);
+      const nr = g.recordsFor('m5000').find((x) => x.def.id === 'nr')!;
+      expect(nr.mine).toBe(true);
+      expect(nr.timeS).toBe(result.player.timeS);
+      expect(g.state.achievements).toContain('5000m 日本新');
+    }
+    expect(broke).toBe(true);
+
+    // 入学したての選手では破れない
+    const g = newGame('rec-normal');
+    while (g.date.turnInYear < 1) {
+      clearEvents(g);
+      g.train('rest');
+      clearEvents(g);
+      g.advance();
+    }
+    clearEvents(g);
+    const o = g.meetOptions().find((x) => x.canEnter)!;
+    expect(g.enterMeet(o.key).marks.some((m) => m.endsWith('新'))).toBe(false);
+  });
+
+  it('能力は上のほうほど上げにくい（強くなりすぎない）', () => {
+    const g = newGame();
+    const costAt = (v: number) => {
+      g.state.player.ability.speed = v;
+      return g.abilityCost('speed').speed;
+    };
+    expect(costAt(90)).toBeGreaterThan(costAt(70) * 5);
+  });
+});

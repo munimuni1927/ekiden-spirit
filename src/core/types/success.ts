@@ -241,6 +241,8 @@ export interface SuccessState {
   camp: { year: number; campId: string } | null;
   season: SeasonRecord;
   records: RaceRecord[];
+  /** 自分が作った日本記録・学生記録（無ければまだ無い） */
+  recordsSet?: { id: RecordDef['id']; event: RecordDef['event']; timeS: number; turn: number }[];
   achievements: string[];
   history: HistoryEntry[];
   pendingEvents: PendingEvent[];
@@ -270,3 +272,14 @@ export interface TurnDate {
 }
 
 export type { Condition };
+
+/** 日本記録・学生記録など（タイムのみ。保持者の名前は持たない） */
+export interface RecordDef {
+  id: 'nr' | 'student';
+  label: string;
+  /** 結果に付ける短い印（日本新・学生新） */
+  short: string;
+  event: 'm5000' | 'm10000' | 'half';
+  timeS: number;
+  date: string;
+}

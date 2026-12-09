@@ -294,6 +294,12 @@ export const BALANCE = {
     abilityCostBase: 7,
     abilityCostFrom: 45,
     abilityCostSlope: 14,
+    /**
+     * 上のほうはさらに上げにくくする：× (1 + ((今の値 - abilityCostSteepFrom) / abilityCostSteepWidth)^2)
+     * スピード100（5000m 13分08秒＝日本記録くらい）にはなかなか届かないようにする
+     */
+    abilityCostSteepFrom: 70,
+    abilityCostSteepWidth: 7,
     /** 能力ごとに使う経験点（割合） */
     abilityExp: {
       speed: { speed: 1 },
@@ -319,6 +325,11 @@ export const BALANCE = {
     /** 区間賞・区間新・PB 更新でもらえる経験点 */
     sectionAwardExp: 25,
     sectionRecordExp: 40,
+    /** 学生記録・日本記録を破ったときの経験点（全部の種類に） */
+    recordExpStudent: 50,
+    recordExpNational: 80,
+    /** 記録を破ったときの監督の評価 */
+    coachEvalRecord: 8,
     pbExp: 10,
     /** 部内選考の評価：持ちタイムが能力の予想より速いと加点（1% ごと）、監督の評価（0〜100）の重み */
     selectionPbWeight: 0.5,

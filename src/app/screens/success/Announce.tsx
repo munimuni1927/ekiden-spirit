@@ -142,7 +142,7 @@ export function Announce({
         )}
       </header>
 
-      <ol className="board" aria-label="メンバー表">
+      <ol className={`board ${rows.length > 6 ? 'board--many' : ''}`} aria-label="メンバー表">
         {rows.length === 0 && <li className="board__none">出場校の発表待ち…</li>}
         {rows.map((r, i) => {
           const open = i < shown;

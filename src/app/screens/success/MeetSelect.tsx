@@ -36,7 +36,8 @@ function Heat({ level }: { level: number }) {
 
 export function MeetSelect({ game, onBack, afterAction }: { game: SuccessGame; onBack(): void; afterAction(): void }) {
   const commit = useGame((s) => s.commit);
-  const options = useMemo(() => game.meetOptions(), [game]);
+  // 出られるものを先に並べる（スマホでスクロールしなくても選べるように）
+  const options = useMemo(() => [...game.meetOptions()].sort((a, b) => Number(b.canEnter) - Number(a.canEnter)), [game]);
   const [pick, setPick] = useState<MeetOption | null>(null);
   const [res, setRes] = useState<{ result: MeetRunResult; changes: Change[] } | null>(null);
   useReady(true);
@@ -90,7 +91,8 @@ export function MeetSelect({ game, onBack, afterAction }: { game: SuccessGame; o
                   {o.blockedReason && <span className="meetcard__blocked">{o.blockedReason}</span>}
                   {o.mates.length > 0 && (
                     <span className="meetcard__mates">
-                      同じ組：{o.mates.map((m) => `${m.name.split(' ')[0]}（${m.grade}年）`).join('・')}　一緒に走ると記録が出やすい
+                      同じ組：{o.mates.map((m) => `${m.name.split(' ')[0]}（${m.grade}年）`).join('・')}
+                      <small>　一緒に走ると記録が出やすい</small>
                     </span>
                   )}
                   <span className="meetcard__reasons">
@@ -149,12 +151,18 @@ export function MeetSelect({ game, onBack, afterAction }: { game: SuccessGame; o
   );
 }
 
-function MeetResult({ game, res, afterAction }: { game: SuccessGame; res: { result: MeetRunResult; changes: Change[] }; afterAction(): void }) {
+function MeetResult({ game, res, afterAction }: { game: SuccessGame; res: { result: MeetRunResult; changes: Change[]; marks?: string[] }; afterAction(): void }) {
   const commit = useGame((s) => s.commit);
   const { result: r } = res;
   const [extra, setExtra] = useState<Change[]>([]);
   useReady(true);
   const n = r.rows.length;
+  const newRecords = (res.marks ?? []).filter((m) => m.endsWith('新'));
+  // 届いていない記録のうち、いちばん近いもの
+  const nextRecord = game
+    .recordsFor(r.option.event)
+    .filter((x) => x.timeS < r.player.timeS)
+    .sort((a, b) => b.timeS - a.timeS)[0];
   const top = r.rows.slice(0, 5);
   const showRows = top.some((x) => x.runnerId === r.player.runnerId) ? top : [...top, r.player];
   return (
@@ -177,6 +185,17 @@ function MeetResult({ game, res, afterAction }: { game: SuccessGame; res: { resu
           )}
         </div>
       </div>
+      {newRecords.length > 0 ? (
+        <p className="meetres__record is-new" role="status">
+          {newRecords.join('・')}！
+        </p>
+      ) : (
+        nextRecord && (
+          <p className="meetres__record">
+            {nextRecord.def.label}（{formatTime(nextRecord.timeS, true)}）まで あと {(r.player.timeS - nextRecord.timeS).toFixed(1)}秒
+          </p>
+        )
+      )}
       <PopNumbers changes={[...res.changes, ...extra]} className="meetres__pops" />
       <ol className="meetres__rows">
         {showRows.map((x) => (
