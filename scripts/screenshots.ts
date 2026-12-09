@@ -28,6 +28,7 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '11-settings', hash: '#/settings?anim=0' },
   { name: '12-success-main', hash: `#/success?${sx}&turn=3`, timeoutMs: 90_000 },
   { name: '13-success-event', hash: `#/success?${sx}&turn=3&view=event`, timeoutMs: 90_000 },
+  { name: '13b-success-event-night', hash: `#/success?${sx}&turn=8&view=event&ev=camp_night`, timeoutMs: 90_000, mobileOnly: true },
   { name: '14-success-ability', hash: `#/success?${sx}&turn=3&view=ability`, timeoutMs: 90_000 },
   { name: '15-success-meet', hash: `#/success?${sx}&turn=1&view=meet`, timeoutMs: 90_000 },
   { name: '16-success-camp', hash: `#/success?${sx}&turn=8&view=camp`, timeoutMs: 90_000 },

@@ -48,7 +48,7 @@ function bootFromUrl(): { game: SuccessGame; view: View | null } | null {
   const turn = Math.max(0, Number(p.get('turn') ?? 0) || 0);
   const viewRaw = p.get('view') as View | null;
   const view = viewRaw && VIEWS.includes(viewRaw) ? viewRaw : null;
-  const key = `${bootKey(uni, seed, turn)}:${view ?? ''}`;
+  const key = `${bootKey(uni, seed, turn)}:${view ?? ''}:${p.get('ev') ?? ''}`;
   const hit = bootCache.get(key);
   if (hit) return hit;
   let game: SuccessGame | null = null;
@@ -67,17 +67,22 @@ function bootFromUrl(): { game: SuccessGame; view: View | null } | null {
       // 保存できなくても動く
     }
   }
-  prepareForView(game, view);
+  prepareForView(game, view, p.get('ev'));
   const out = { game, view };
   bootCache.set(key, out);
   return out;
 }
 
 /** 指定の画面が見られる状態にする（ゲームのルールは変えず、状態だけ整える） */
-function prepareForView(g: SuccessGame, view: View | null): void {
+function prepareForView(g: SuccessGame, view: View | null, evId?: string | null): void {
   const st = g.state;
   if (view === 'event') {
-    if (!g.nextEvent()) {
+    // ev= で見たいイベントを指定できる（スクショ・確認用）
+    const want = evId ? g.data.events.find((e) => e.id === evId) : undefined;
+    if (want) {
+      st.pendingEvents.length = 0;
+      st.pendingEvents.push({ eventId: want.id });
+    } else if (!g.nextEvent()) {
       const ty = g.date.turnInYear;
       const def =
         g.data.events.find((e) => e.choices && !e.trigger.charId && e.trigger.turnInYear && ty >= e.trigger.turnInYear[0] && ty <= e.trigger.turnInYear[1]) ??

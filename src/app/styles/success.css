@@ -1163,7 +1163,8 @@ html:has(.app[data-screen='cards']) {
   background: var(--scene, var(--c-scene-ground));
   z-index: var(--z-overlay);
 }
-.event--night { color: var(--c-on-ink); }
+/* 夜は上の帯の文字だけ白に。全体に付けると、白い会話枠の文字まで白になって読めなくなる */
+.event--night .event__top { color: var(--c-on-ink); }
 .event__top {
   display: flex;
   align-items: center;
