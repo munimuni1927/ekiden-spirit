@@ -1,0 +1,464 @@
+/**
+ * レース観戦の進行役。ビューア（core）を requestAnimationFrame で進め、順位表・実況・コース図用の状態を作る。
+ * ゲームの計算は core のビューアがやる。ここは「いつ・どれだけ進めるか」と「画面に出す形に直す」だけ。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { describeEvent, isNotable } from '../../../core/commentary/commentary';
+import { Rng } from '../../../core/rng';
+import { QualifierViewer, type LiveStanding, type RaceViewer } from '../../../core/race/viewer';
+import { formatTime } from '../../../core/runner/performance';
+import type { Directive, RaceEvent } from '../../../core/types/race';
+import { COMMENTARY } from '../../../data';
+import type { CanvasLive } from '../../canvas/CourseCanvas';
+import { animOff, cssMs } from '../../lib/motion';
+import { advanceDay, applyTeam, ensureStarted, hasNextDay, runToEnd, type SessionEntry } from '../../lib/sessions';
+import { makeTeamInfo, type TeamInfo } from '../../lib/teams';
+import { navigate } from '../../lib/router';
+import { showToast, useGame } from '../../store/gameStore';
+
+/** 再生速度 1x のとき、1秒間に進めるレースの秒数（箱根の往路が1xで約22分になる） */
+export const SIM_SECONDS_PER_SECOND = 15;
+/** カウントダウン（3・2・1）の1つあたり（ms） */
+const COUNT_STEP_MS = 600;
+/** 実況を残す最大行数 */
+const FEED_MAX = 200;
+/** 順位変動の ▲▼ を出しておく時間（ms） */
+const DELTA_SHOW_MS = 3000;
+/** 画面の更新間隔（ms）。コース図は毎フレーム描くので、ここは表のための間隔 */
+const UI_INTERVAL_MS = 100;
+/** 中継中（襷を渡している最中）の表示時間（レース内の秒） */
+const RELAY_SHOW_S = 3;
+
+export type Speed = 1 | 4 | 16;
+export type FeedKind = 'normal' | 'record' | 'top' | 'brake' | 'my' | 'directive';
+
+export interface FeedItem {
+  id: number;
+  t: number;
+  text: string;
+  kind: FeedKind;
+}
+
+export interface RankChange {
+  /** 正が順位アップ */
+  delta: number;
+  until: number;
+  flashDir: 'up' | 'down' | null;
+  flashUntil: number;
+  flashAt: number;
+}
+
+export interface BoardRow {
+  teamId: string;
+  rank: number;
+  totalS: number | null;
+  /** 前の地点・組からの変動（正が順位アップ）。なければ null */
+  delta: number | null;
+}
+
+export interface SplitBoard {
+  atKm: number;
+  label: string;
+  rows: BoardRow[];
+}
+
+export interface Snap {
+  t: number;
+  done: boolean;
+  dayLabel: string;
+  standings: LiveStanding[];
+  /** 予選会・選考会のチーム順位 */
+  board: { label: string; rows: BoardRow[]; borderRank: number } | null;
+  splits: SplitBoard[];
+  changes: Map<string, RankChange>;
+  /** 襷を渡している最中のチーム → 次の区間 */
+  relays: Map<string, number>;
+  nowMs: number;
+  feed: FeedItem[];
+  srText: string;
+  myRank: number | null;
+  myRow: LiveStanding | null;
+  /** 自チームの区間数ぶんのうち残り何日あるか */
+  hasNext: boolean;
+}
+
+function kindOf(e: RaceEvent, my: string | null): FeedKind {
+  if (e.type === 'sectionRecord') return 'record';
+  if ((e.type === 'relay' && e.rank === 1) || (e.type === 'finish' && e.rank === 1)) return 'top';
+  if (e.type === 'brake') return 'brake';
+  if (e.type === 'directive') return 'directive';
+  if ('teamId' in e && e.teamId === my) return 'my';
+  return 'normal';
+}
+
+export const DIRECTIVE_LABEL: Record<Directive, string> = { push: '行け', hold: '抑えろ', chase: '前を追え' };
+
+interface Internals {
+  inited: boolean;
+  rng: Rng | null;
+  feedId: number;
+  feed: FeedItem[];
+  srText: string;
+  prevRank: Map<string, number>;
+  changes: Map<string, RankChange>;
+  relays: Map<string, { untilT: number; to: number }>;
+  lastUi: number;
+  expireTimer: number;
+  lastDayLabel: string;
+  rankOf: Map<string, number>;
+  splitCount: number;
+  splits: SplitBoard[];
+  boardLabel: string;
+  boardRanks: Map<string, number>;
+  boardPrev: Map<string, number>;
+  snapId: number;
+  timers: number[];
+}
+
+export interface RunnerOptions {
+  startT: number | null;
+  team: string | null;
+}
+
+export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerOptions) {
+  // 自分のチームを URL の指定に合わせる（観戦を始める前だけ。オーダーが初期化されるため）
+  if (ready) applyTeam(entry, opts.team);
+  const session = entry.session;
+  const initialSpeed = useGame((s) => s.save.settings.raceSpeed);
+  const R = useRef<Internals>({
+    inited: false,
+    rng: null,
+    feedId: 0,
+    feed: [],
+    srText: '',
+    prevRank: new Map(),
+    changes: new Map(),
+    relays: new Map(),
+    lastUi: 0,
+    expireTimer: 0,
+    lastDayLabel: '',
+    rankOf: new Map(),
+    splitCount: 0,
+    splits: [],
+    boardLabel: '',
+    boardRanks: new Map(),
+    boardPrev: new Map(),
+    snapId: 0,
+    timers: [],
+  }).current;
+
+  const [viewer, setViewer] = useState<RaceViewer | null>(null);
+  const [started, setStarted] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [speed, setSpeedState] = useState<Speed>(initialSpeed);
+  const [snap, setSnap] = useState<Snap | null>(null);
+  const [flash, setFlash] = useState<Directive | null>(null);
+  /** 初期の早送り（URL の t）が終わり、描画の準備が整った印にする snapId */
+  const [snapId, setSnapId] = useState(0);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const live = useRef<CanvasLive>({ standings: [], snapId: 0, brakes: new Set(), myRank: null });
+  const info = useMemo<(id: string) => TeamInfo>(() => makeTeamInfo(session), [session]);
+  const myTeamId = session.myTeamId;
+
+  const clearTimers = () => {
+    for (const id of R.timers) window.clearTimeout(id);
+    R.timers = [];
+  };
+  useEffect(() => clearTimers, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** 順位表・コース図用の状態を作り直す。UI への反映は UI_INTERVAL_MS ごと（force なら即） */
+  const refresh = useCallback(
+    (v: RaceViewer, force: boolean) => {
+      const now = performance.now();
+      const st = v.standings();
+      // チームの順位（実況の選別用）。個人順位表のときはチームの最上位の個人
+      R.rankOf = new Map();
+      for (const s of st) if (!R.rankOf.has(s.teamId)) R.rankOf.set(s.teamId, s.rank);
+
+      // 順位変動の▲▼とフラッシュ（駅伝のみ）
+      if (v.kind === 'ekiden') {
+        if (R.prevRank.size > 0) {
+          for (const s of st) {
+            const prev = R.prevRank.get(s.teamId);
+            if (prev === undefined || prev === s.rank) continue;
+            const delta = prev - s.rank;
+            const ex = R.changes.get(s.teamId);
+            const active = ex && ex.until > now;
+            const flashOk = speedRef.current !== 16 || !ex || now - ex.flashAt >= 1000;
+            R.changes.set(s.teamId, {
+              delta: (active ? ex.delta : 0) + delta,
+              until: now + DELTA_SHOW_MS,
+              flashDir: flashOk ? (delta > 0 ? 'up' : 'down') : (ex?.flashDir ?? null),
+              flashAt: flashOk ? now : (ex?.flashAt ?? -1e9),
+              flashUntil: flashOk ? now + cssMs('--dur-flash') : (ex?.flashUntil ?? 0),
+            });
+            if (!R.expireTimer) {
+              R.expireTimer = window.setTimeout(() => {
+                R.expireTimer = 0;
+                if (entry.viewer === v) refresh(v, true);
+              }, DELTA_SHOW_MS + 100);
+            }
+          }
+        }
+        R.prevRank = new Map(st.map((s) => [s.teamId, s.rank]));
+      }
+      for (const [k, c] of R.changes) if (c.until <= now) R.changes.delete(k);
+
+      // ブレーキ中のチーム
+      const brakes = new Set<string>();
+      for (const s of st) if (s.braking) brakes.add(s.teamId);
+
+      // 予選会・選考会：チーム順位
+      let board: Snap['board'] = null;
+      if (v.kind !== 'ekiden') {
+        const b = v.board();
+        if (b) {
+          if (R.boardLabel !== b.label) {
+            R.boardPrev = R.boardRanks;
+            R.boardRanks = new Map(b.rows.map((r) => [r.teamId, r.rank ?? 0]));
+            R.boardLabel = b.label;
+          }
+          board = {
+            label: b.label,
+            borderRank: b.borderRank,
+            rows: b.rows.map((r, i) => {
+              const rank = r.rank ?? i + 1;
+              const prev = R.boardPrev.get(r.teamId);
+              return { teamId: r.teamId, rank, totalS: r.totalS, delta: prev ? prev - rank : null };
+            }),
+          };
+        }
+      }
+      // 予選会：通過順位の速報（地点ごと）
+      if (v instanceof QualifierViewer) {
+        const ls = v.sim.liveSplits;
+        if (ls.length !== R.splitCount) {
+          R.splitCount = ls.length;
+          R.splits = ls.map((s, i) => ({
+            atKm: s.atKm,
+            label: `${s.atKm}km`,
+            rows: s.teamIds.map((teamId, n) => {
+              const prev = i > 0 ? ls[i - 1].teamIds.indexOf(teamId) + 1 : 0;
+              return { teamId, rank: n + 1, totalS: s.totals[n] ?? null, delta: prev > 0 ? prev - (n + 1) : null };
+            }),
+          }));
+        }
+      }
+
+      const myRow = myTeamId ? (st.find((s) => s.teamId === myTeamId) ?? null) : null;
+      const myRank = v.kind === 'ekiden' ? (myRow?.rank ?? null) : (board?.rows.find((r) => r.teamId === myTeamId)?.rank ?? null);
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank };
+
+      if (force || now - R.lastUi >= UI_INTERVAL_MS) {
+        R.lastUi = now;
+        const relays = new Map<string, number>();
+        for (const [id, r] of R.relays) {
+          if (r.untilT > v.t) relays.set(id, r.to);
+          else R.relays.delete(id);
+        }
+        setSnap({
+          t: v.t,
+          done: v.done,
+          dayLabel: v.dayLabel,
+          standings: st,
+          board,
+          splits: R.splits,
+          changes: new Map(R.changes),
+          relays,
+          nowMs: now,
+          feed: R.feed,
+          srText: R.srText,
+          myRank,
+          myRow,
+          hasNext: v.done && hasNextDay(entry),
+        });
+      }
+    },
+    [entry, myTeamId, R],
+  );
+
+  /** イベントを実況の行にする */
+  const handleEvents = useCallback(
+    (v: RaceViewer, events: RaceEvent[]) => {
+      if (events.length === 0) return;
+      if (!R.rng) R.rng = Rng.fromSeed(`${session.seed}:commentary`);
+      const ctx = {
+        label: v.dayLabel ? `${v.title} ${v.dayLabel}` : v.title,
+        runnerName: (id: string) => session.runnerName(id),
+        teamName: (id: string) => info(id).name,
+        gapToLeader: (teamId: string) => v.gapOf(teamId),
+        relayPoint: (no: number) => session.relayPoint(no),
+      };
+      const filter = { rankOf: (id: string) => R.rankOf.get(id) ?? null, myTeamId, borderRank: v.borderRank };
+      for (const e of events) {
+        if (e.type === 'relay' && e.nextRunnerId) R.relays.set(e.teamId, { untilT: e.t + RELAY_SHOW_S, to: e.sectionNo + 1 });
+        if (e.type === 'finish' && e.teamId === myTeamId) {
+          showToast(`${info(e.teamId).name}がゴール！ ${e.rank}位（${formatTime(e.totalS)}）`);
+        }
+        if (!isNotable(e, filter)) continue;
+        const text = describeEvent(e, ctx, COMMENTARY, R.rng);
+        if (!text) continue;
+        const kind = kindOf(e, myTeamId);
+        R.feed = [{ id: ++R.feedId, t: e.t, text, kind }, ...R.feed].slice(0, FEED_MAX);
+        if (kind === 'record' || kind === 'top' || kind === 'my') R.srText = text;
+      }
+    },
+    [R, session, info, myTeamId],
+  );
+
+  /** 指定の秒まで一気に進める（スクリーンショット用）。heats は組をまたぐので、1秒ずつ進めて数える */
+  const fastForward = useCallback(
+    (v: RaceViewer, target: number) => {
+      let elapsed = 0;
+      const perCall = v.kind === 'heats';
+      while (!v.done && (perCall ? elapsed < target : v.t < target)) {
+        const n = perCall ? 1 : Math.max(1, Math.min(30, Math.ceil(target - v.t)));
+        handleEvents(v, v.advance(n));
+        elapsed += n;
+        if (elapsed % 30 < n) refresh(v, false);
+      }
+      R.snapId += 1;
+      R.changes.clear();
+      R.prevRank = new Map();
+      refresh(v, true);
+      setSnapId(R.snapId);
+    },
+    [handleEvents, refresh, R],
+  );
+
+  // ---- 準備ができたら観戦を始める（URL の t があれば、その秒まで進めて一時停止）
+  useEffect(() => {
+    if (!ready || R.inited) return;
+    R.inited = true;
+    const v = ensureStarted(entry);
+    setViewer(v);
+    if (opts.startT !== null) {
+      fastForward(v, opts.startT);
+      setStarted(true);
+    } else if (v.t > 0) {
+      // すでに始まっているセッションに戻ってきた
+      R.snapId += 1;
+      refresh(v, true);
+      setSnapId(R.snapId);
+      setStarted(true);
+    } else {
+      handleEvents(v, v.advance(0));
+      R.snapId += 1;
+      refresh(v, true);
+      setSnapId(R.snapId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // ---- 進行ループ
+  useEffect(() => {
+    if (!playing || !viewer) return;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 100);
+      last = now;
+      acc += (dt / 1000) * SIM_SECONDS_PER_SECOND * speedRef.current;
+      const n = Math.floor(acc);
+      acc -= n;
+      if (n > 0 && !viewer.done) {
+        const prevLabel = viewer.dayLabel;
+        const events = viewer.advance(n);
+        refresh(viewer, false);
+        handleEvents(viewer, events);
+        if (viewer.kind === 'heats' && viewer.dayLabel !== prevLabel && !viewer.done) {
+          showToast(`${viewer.dayLabel}がスタート`);
+        }
+      }
+      if (viewer.done) {
+        refresh(viewer, true);
+        setPlaying(false);
+        if (hasNextDay(entry)) showToast(`${viewer.dayLabel || '今日'}が終了しました`);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, viewer, refresh, handleEvents, entry]);
+
+  // ---- 操作
+  const start = useCallback(() => {
+    if (started || !viewer) return;
+    setStarted(true);
+    if (animOff()) {
+      setPlaying(true);
+      return;
+    }
+    setCountdown(3);
+    clearTimers();
+    [2, 1].forEach((n, i) => R.timers.push(window.setTimeout(() => setCountdown(n), COUNT_STEP_MS * (i + 1))));
+    R.timers.push(
+      window.setTimeout(() => {
+        setCountdown(null);
+        setPlaying(true);
+      }, COUNT_STEP_MS * 3),
+    );
+  }, [started, viewer, R]);
+
+  const togglePlay = useCallback(() => {
+    if (!viewer || viewer.done || countdown !== null) return;
+    if (!started) {
+      start();
+      return;
+    }
+    setPlaying((p) => !p);
+  }, [viewer, started, countdown, start]);
+
+  const setSpeed = useCallback((s: Speed) => {
+    setSpeedState(s);
+    speedRef.current = s;
+    void useGame.getState().setRaceSpeed(s);
+  }, []);
+
+  const directive = useCallback(
+    (kind: Directive) => {
+      if (!viewer || !myTeamId) return;
+      if (viewer.directive(myTeamId, kind)) {
+        showToast(`${DIRECTIVE_LABEL[kind]}！を指示しました`);
+        setFlash(kind);
+        R.timers.push(window.setTimeout(() => setFlash(null), 600));
+        refresh(viewer, true);
+      }
+    },
+    [viewer, myTeamId, refresh, R],
+  );
+
+  /** 次の日（箱根の復路）へ */
+  const nextDay = useCallback(() => {
+    const nv = advanceDay(entry);
+    if (!nv) return;
+    R.relays.clear();
+    R.changes.clear();
+    R.prevRank = new Map();
+    R.snapId += 1;
+    setViewer(nv);
+    handleEvents(nv, nv.advance(0));
+    refresh(nv, true);
+    setSnapId(R.snapId);
+    setStarted(false);
+    setPlaying(false);
+  }, [entry, R, handleEvents, refresh]);
+
+  /** 結果までスキップして結果画面へ */
+  const skipToResult = useCallback(
+    (race: string, season: number) => {
+      setPlaying(false);
+      window.setTimeout(() => {
+        runToEnd(entry);
+        navigate('result', { race, season, team: myTeamId });
+      }, 30);
+    },
+    [entry, myTeamId],
+  );
+
+  return { viewer, started, playing, countdown, speed, snap, flash, snapId, live, info, myTeamId, start, togglePlay, setSpeed, directive, nextDay, skipToResult };
+}

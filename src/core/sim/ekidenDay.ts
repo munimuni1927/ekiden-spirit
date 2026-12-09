@@ -65,6 +65,16 @@ export interface LiveTeamStatus {
   /** この日のスタートからの経過（ゴール済みならこの日のタイム） */
   elapsedS: number;
   finished: boolean;
+  /** 今の速度（m/s） */
+  speedMs: number;
+  /** 今走っている区間が繰り上げスタートだった */
+  kuriage: boolean;
+  /** 監督の指示の残り回数 */
+  directivesLeft: number;
+  /** 今効いている監督の指示（なければ null） */
+  activeDirective: Directive | null;
+  /** 今ブレーキ（失速）している */
+  braking: boolean;
 }
 
 export class EkidenDaySim {
@@ -246,6 +256,11 @@ export class EkidenDaySim {
         runnerId: tp.input.runners[pos]?.runnerId ?? null,
         elapsedS: elapsed,
         finished,
+        speedMs: lr && !finished ? lr.v : 0,
+        kuriage: tp.kuriage[pos],
+        directivesLeft: lr && !finished ? lr.directivesLeft : 0,
+        activeDirective: lr && !finished ? (lr.directive?.kind ?? null) : null,
+        braking: !!lr && !finished && lr.braking,
       };
     });
   }

@@ -57,7 +57,7 @@ export function qualifierCourse(data: QualifierData): LegCourse {
 }
 
 /** チームの合計：上位 countedTop 人のタイムの合計 */
-function teamTotals(rows: readonly MassStartRow[], teamIds: readonly string[], countedTop: number): QualifierTeamResult[] {
+export function teamTotals(rows: readonly MassStartRow[], teamIds: readonly string[], countedTop: number): QualifierTeamResult[] {
   const byTeam = new Map<string, MassStartRow[]>();
   for (const id of teamIds) byTeam.set(id, []);
   for (const r of rows) byTeam.get(r.teamId)?.push(r);
@@ -121,6 +121,38 @@ export class HakoneQualifierSim {
     });
   }
 
+  /** 途中で出した通過順位の速報 */
+  readonly liveSplits: { atKm: number; teamIds: string[]; totals: number[]; t: number }[] = [];
+
+  get done(): boolean {
+    return this.sim.done;
+  }
+
+  /** 1秒進める。全員がある地点を通過したら、その地点の速報（split イベント）を返す */
+  step(): RaceEvent[] {
+    this.sim.step();
+    const i = this.liveSplits.length;
+    if (i >= this.splitsKm.length) return [];
+    const all = [...this.sim.engine.active, ...this.sim.engine.finished];
+    if (!all.every((r) => r.checkpointT[i] !== null)) return [];
+    const rows: MassStartRow[] = all.map((r) => ({
+      runnerId: r.p.runnerId,
+      teamId: r.p.teamId,
+      name: r.p.name,
+      timeS: r.checkpointT[i]!,
+      place: 0,
+      splits: [],
+    }));
+    // その地点の通過タイムで、上位の人数の合計を出す
+    const ranked = teamTotals(rows, this.input.teams.map((t) => t.teamId), this.input.data.format.countedTop).filter((x) => x.totalS !== null);
+    const teamIds = ranked.map((x) => x.teamId);
+    const totals = ranked.map((x) => x.totalS!);
+    const ev: RaceEvent = { t: this.sim.engine.t, type: 'split', atKm: this.splitsKm[i], teamIds };
+    this.liveSplits.push({ atKm: this.splitsKm[i], teamIds, totals, t: this.sim.engine.t });
+    this.sim.engine.events.push(ev);
+    return [ev];
+  }
+
   runToEnd(): QualifierResult {
     const { data } = this.input;
     const res = this.sim.runToEnd();
@@ -131,6 +163,8 @@ export class HakoneQualifierSim {
     const splits = this.splitsKm.map((atKm, i) => ({ atKm, teamIds: splitStandings(res.results, teamIds, i, data.format.countedTop) }));
     const events: RaceEvent[] = [...res.events];
     splits.forEach((s, i) => {
+      // step() で途中に出した速報はもう events に入っている
+      if (i < this.liveSplits.length) return;
       // 速報は、その地点を全員が通過した時刻に出す
       const t = Math.max(...res.results.map((r) => r.splits[i]));
       events.push({ t, type: 'split', atKm: s.atKm, teamIds: s.teamIds });
@@ -163,36 +197,95 @@ export interface HeatSelectionInput {
   weather?: Weather;
 }
 
-/** 全日本の関東地区選考会：組ごとに 10000m を走り、全員の合計タイムで競う */
-export function runHeatSelection(input: HeatSelectionInput): QualifierResult {
-  const { data } = input;
-  const heatsDef = data.format.heats;
-  if (!heatsDef) throw new Error(`${data.id} has no heats`);
-  const rng = Rng.fromSeed(`${input.seed}:weather:${data.id}`);
-  const weather = input.weather ?? rollWeather(data.climate, rng);
-  const course = qualifierCourse(data);
-  const heats: { label: string; results: MassStartRow[] }[] = [];
-  const all: MassStartRow[] = [];
-  const events: RaceEvent[] = [];
-  let tOffset = 0;
-  for (let h = 0; h < heatsDef.count; h++) {
-    const participants = input.teams.flatMap((t) => t.heats[h] ?? []);
-    const res = new MassStartSim({
-      seed: `${input.seed}:${data.id}:${input.edition}:heat${h + 1}`,
-      course,
-      weather: { ...weather, tempC: Math.round((weather.tempC - h * 0.5) * 10) / 10 },
-      participants,
-      specials: input.specials,
-    }).runToEnd();
-    heats.push({ label: heatsDef.labels?.[h] ?? `${h + 1}組`, results: res.results });
-    all.push(...res.results);
-    for (const e of res.events) events.push({ ...e, t: e.t + tOffset });
-    tOffset += Math.max(...res.results.map((r) => r.timeS)) + 600;
+/** 全日本の関東地区選考会：組ごとに 10000m を走り、全員の合計タイムで競う（観戦用に1組ずつ進められる） */
+export class HeatSelectionSim {
+  readonly weather: Weather;
+  readonly course: LegCourse;
+  readonly heatLabels: string[];
+  readonly finishedHeats: { label: string; results: MassStartRow[] }[] = [];
+  current: MassStartSim | null = null;
+  heatIndex = 0;
+  private readonly events: RaceEvent[] = [];
+  private tOffset = 0;
+
+  constructor(readonly input: HeatSelectionInput) {
+    const heatsDef = input.data.format.heats;
+    if (!heatsDef) throw new Error(`${input.data.id} has no heats`);
+    this.weather = input.weather ?? rollWeather(input.data.climate, Rng.fromSeed(`${input.seed}:weather:${input.data.id}`));
+    this.course = qualifierCourse(input.data);
+    this.heatLabels = Array.from({ length: heatsDef.count }, (_, h) => heatsDef.labels?.[h] ?? `${h + 1}組`);
+    this.startHeat();
   }
-  const passing = resolveRuleSet(data.ruleSets, input.edition).passingTeams;
-  const teamIds = input.teams.map((t) => t.teamId);
-  const teams = teamTotals(all, teamIds, data.format.countedTop);
-  for (const t of teams) t.passed = t.rank !== null && t.rank <= passing;
-  const ranked = [...all].sort((a, b) => a.timeS - b.timeS).map((r, i) => ({ ...r, place: i + 1 }));
-  return { raceId: data.id, edition: input.edition, passingTeams: passing, individuals: ranked, teams, splits: [], heats, events, weather };
+
+  get done(): boolean {
+    return this.current === null;
+  }
+
+  private startHeat(): void {
+    const h = this.heatIndex;
+    if (h >= this.heatLabels.length) {
+      this.current = null;
+      return;
+    }
+    this.current = new MassStartSim({
+      seed: `${this.input.seed}:${this.input.data.id}:${this.input.edition}:heat${h + 1}`,
+      course: this.course,
+      // 組が進むほど夜が深まり、少し涼しくなる
+      weather: { ...this.weather, tempC: Math.round((this.weather.tempC - h * 0.5) * 10) / 10 },
+      participants: this.input.teams.flatMap((t) => t.heats[h] ?? []),
+      specials: this.input.specials,
+    });
+  }
+
+  /** 1秒進める。組が終わったら次の組に進む */
+  step(): void {
+    const cur = this.current;
+    if (!cur) return;
+    cur.step();
+    if (cur.done) this.finishHeat();
+  }
+
+  /** 今の組を最後まで走らせる */
+  finishHeat(): void {
+    const cur = this.current;
+    if (!cur) return;
+    const res = cur.runToEnd();
+    this.finishedHeats.push({ label: this.heatLabels[this.heatIndex], results: res.results });
+    for (const e of res.events) this.events.push({ ...e, t: e.t + this.tOffset });
+    this.tOffset += Math.max(...res.results.map((r) => r.timeS)) + 600;
+    this.heatIndex++;
+    this.startHeat();
+  }
+
+  /** ここまでに終わった組の合計で並べたチーム順位（途中経過） */
+  standingsSoFar(): QualifierTeamResult[] {
+    const rows = this.finishedHeats.flatMap((h) => h.results);
+    const per = this.input.data.format.heats!.runnersPerTeamPerHeat * this.finishedHeats.length;
+    return teamTotals(rows, this.input.teams.map((t) => t.teamId), Math.max(1, per));
+  }
+
+  result(): QualifierResult {
+    while (!this.done) this.finishHeat();
+    const { data } = this.input;
+    const all = this.finishedHeats.flatMap((h) => h.results);
+    const passing = resolveRuleSet(data.ruleSets, this.input.edition).passingTeams;
+    const teams = teamTotals(all, this.input.teams.map((t) => t.teamId), data.format.countedTop);
+    for (const t of teams) t.passed = t.rank !== null && t.rank <= passing;
+    const ranked = [...all].sort((a, b) => a.timeS - b.timeS).map((r, i) => ({ ...r, place: i + 1 }));
+    return {
+      raceId: data.id,
+      edition: this.input.edition,
+      passingTeams: passing,
+      individuals: ranked,
+      teams,
+      splits: [],
+      heats: this.finishedHeats,
+      events: this.events,
+      weather: this.weather,
+    };
+  }
+}
+
+export function runHeatSelection(input: HeatSelectionInput): QualifierResult {
+  return new HeatSelectionSim(input).result();
 }

@@ -103,3 +103,41 @@ export function describeEvent(e: RaceEvent, ctx: CommentaryContext, tpl: Comment
       return say(tpl.directive[e.kind], { team: ctx.teamName(e.teamId), runner: ctx.runnerName(e.runnerId) });
   }
 }
+
+export interface FeedFilterContext {
+  /** そのチームの今の表示順位 */
+  rankOf(teamId: string): number | null;
+  myTeamId: string | null;
+  /** シード・通過の境目 */
+  borderRank: number | null;
+}
+
+/**
+ * 実況に流すイベントを選ぶ（抜いた・ついて行くなどは数が多いので、
+ * 上位争い・自分のチーム・シード争いに関係するものだけにする）。
+ */
+export function isNotable(e: RaceEvent, ctx: FeedFilterContext): boolean {
+  const mine = (id: string) => id === ctx.myTeamId;
+  const rank = (id: string) => ctx.rankOf(id) ?? 999;
+  const nearBorder = (id: string) => ctx.borderRank !== null && Math.abs(rank(id) - ctx.borderRank) <= 1;
+  switch (e.type) {
+    case 'start':
+    case 'kuriage':
+    case 'sectionRecord':
+    case 'split':
+    case 'brake':
+    case 'directive':
+      return true;
+    case 'relay':
+      return e.rank <= 3 || mine(e.teamId) || nearBorder(e.teamId);
+    case 'finish':
+      return e.rank <= 3 || mine(e.teamId) || nearBorder(e.teamId) || (ctx.borderRank !== null && e.rank === ctx.borderRank + 1);
+    case 'pass':
+      return mine(e.teamId) || mine(e.passedTeamId) || rank(e.teamId) <= 3 || nearBorder(e.teamId);
+    case 'follow':
+    case 'drop':
+      return mine(e.teamId) || rank(e.teamId) <= 2;
+    case 'spurt':
+      return mine(e.teamId) || rank(e.teamId) === 1;
+  }
+}

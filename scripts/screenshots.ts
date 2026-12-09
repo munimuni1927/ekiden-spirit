@@ -1,0 +1,88 @@
+/**
+ * 画面のスクリーンショットを撮る（ビジュアル QA 用）。
+ *   npx vite-node scripts/screenshots.ts [名前の一部で絞り込み]
+ * - dev サーバーを自動で起動し、PC に入っている Microsoft Edge（なければ Chrome）で撮る
+ *   （playwright-core を使うので、ブラウザ本体のダウンロードは不要）
+ * - 画面は URL のハッシュで直接開く（docs/ui-design.md の「スクリーンショット用 URL」）
+ * - 保存先：screenshots/<名前>-<mobile|desktop>.png
+ */
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, type Browser } from 'playwright-core';
+import { createServer } from 'vite';
+
+const q = 'season=2026&seed=demo&anim=0';
+const SHOTS: { name: string; hash: string; waitMs?: number }[] = [
+  { name: '01-title', hash: '#/title?anim=0' },
+  { name: '02-modes', hash: '#/modes?anim=0' },
+  { name: '03-select', hash: `#/select?${q}` },
+  { name: '04-order-hakone', hash: `#/order?race=hakone&${q}` },
+  { name: '05-watch-hakone-5ku', hash: `#/watch?race=hakone&${q}&t=17500` },
+  { name: '06-watch-izumo-start', hash: `#/watch?race=izumo&${q}&t=240` },
+  { name: '07-watch-qualifier', hash: `#/watch?race=hakone-qualifier&${q}&t=2700` },
+  { name: '08-watch-selection', hash: `#/watch?race=zennihon-kanto-selection&${q}&t=900` },
+  { name: '09-result-hakone', hash: `#/result?race=hakone&${q}` },
+  { name: '10-result-qualifier', hash: `#/result?race=hakone-qualifier&${q}` },
+  { name: '11-settings', hash: '#/settings?anim=0' },
+];
+
+const VIEWPORTS = [
+  { label: 'mobile', width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { label: 'desktop', width: 1280, height: 800, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+];
+
+async function launch(): Promise<Browser> {
+  for (const channel of ['msedge', 'chrome']) {
+    try {
+      return await chromium.launch({ channel, headless: true });
+    } catch {
+      // 次のブラウザを試す
+    }
+  }
+  throw new Error('Edge / Chrome が見つかりません');
+}
+
+async function main() {
+  const filter = process.argv[2];
+  const outDir = join(process.cwd(), 'screenshots');
+  mkdirSync(outDir, { recursive: true });
+  const server = await createServer({ server: { port: 5199, strictPort: false }, logLevel: 'error' });
+  await server.listen();
+  const base = server.resolvedUrls?.local[0] ?? 'http://localhost:5199/';
+  const browser = await launch();
+  try {
+    for (const vp of VIEWPORTS) {
+      const ctx = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: vp.deviceScaleFactor,
+        isMobile: vp.isMobile,
+        hasTouch: vp.hasTouch,
+        reducedMotion: 'reduce',
+      });
+      const page = await ctx.newPage();
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      for (const s of SHOTS) {
+        if (filter && !s.name.includes(filter)) continue;
+        await page.goto(base + s.hash, { waitUntil: 'networkidle' });
+        // 画面側が準備できたら <html data-ready="1"> を付ける約束（最大20秒待つ）
+        await page.waitForSelector('html[data-ready="1"]', { timeout: 20_000 }).catch(() => errors.push(`${s.name}: data-ready が付かなかった`));
+        await page.waitForTimeout(s.waitMs ?? 300);
+        const file = join(outDir, `${s.name}-${vp.label}.png`);
+        await page.screenshot({ path: file, fullPage: false });
+        console.log('saved', file);
+        await page.evaluate(() => document.documentElement.removeAttribute('data-ready'));
+      }
+      if (errors.length) console.log(`[${vp.label}] エラー:\n  ` + errors.join('\n  '));
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

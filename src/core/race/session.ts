@@ -1,0 +1,445 @@
+/**
+ * 大会モード（観戦）の1回分の流れ：
+ *   大会と年度を選ぶ → prepare()（出場校とオーダーを決める。前段の予選会などは裏で走らせる）
+ *   → 自分のチームを選ぶ・オーダーを入れ替える → start() で観戦 → （箱根は）nextDay() → 結果
+ */
+import { Rng } from '../rng';
+import { rollCondition, type University } from '../teams/generate';
+import type { EkidenData } from '../types/data';
+import type { EkidenResult, LegCourse, SimParticipant } from '../types/race';
+import type { Condition, Runner } from '../types/runner';
+import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
+import { autoOrder, pickEntry, predictLegTime } from './order';
+import { HakoneQualifierSim, HeatSelectionSim, type QualifierResult } from './qualifier';
+import { buildHakoneField, editionForYear, initialHakoneStandings, resolveRuleSet } from './rules';
+import {
+  buildRosters,
+  dayWeights,
+  runHakoneQualifierFor,
+  runZennihonKantoSelection,
+  SELECT_TEAM_ID,
+  simpleEkidenEntries,
+  hakoneEntries,
+  type Rosters,
+  type WorldData,
+} from './season';
+import { EkidenDayViewer, HeatsViewer, QualifierViewer, type RaceViewer } from './viewer';
+
+export type RaceChoice = 'izumo' | 'zennihon' | 'hakone' | 'hakone-qualifier' | 'zennihon-kanto-selection';
+
+export interface RaceMenuItem {
+  choice: RaceChoice;
+  name: string;
+  short: string;
+  /** 開催月 */
+  month: number;
+  /** 年度の何年に開かれるか（箱根は年度の翌年の1月） */
+  yearOffset: number;
+  /** 「6区間 45.1km」など */
+  summary: string;
+  days: number;
+}
+
+/** 大会の一覧（大会選択画面用。並びはシーズンの順） */
+export function raceMenu(world: WorldData): RaceMenuItem[] {
+  const ek = (choice: RaceChoice, r: EkidenData, yearOffset: number): RaceMenuItem => ({
+    choice,
+    name: r.names.official,
+    short: r.names.short,
+    month: r.dateRule.month,
+    yearOffset,
+    summary: `${r.sections.length}区間 ${Math.round(r.sections.reduce((s, x) => s + x.distanceKm, 0) * 10) / 10}km`,
+    days: r.days.length,
+  });
+  const hq = world.hakoneQualifier;
+  const zs = world.zennihonKantoSelection;
+  return [
+    {
+      choice: 'zennihon-kanto-selection',
+      name: zs.names.official,
+      short: zs.names.short,
+      month: zs.dateRule.month,
+      yearOffset: 0,
+      summary: `10000m ${zs.format.heats?.count ?? 4}組・${zs.format.countedTop}人の合計`,
+      days: 1,
+    },
+    ek('izumo', world.izumo, 0),
+    {
+      choice: 'hakone-qualifier',
+      name: hq.names.official,
+      short: hq.names.short,
+      month: hq.dateRule.month,
+      yearOffset: 0,
+      summary: `ハーフ・上位${hq.format.countedTop}人の合計`,
+      days: 1,
+    },
+    ek('zennihon', world.zennihon, 0),
+    ek('hakone', world.hakone, 1),
+  ];
+}
+
+export interface RaceSessionInput {
+  world: WorldData;
+  choice: RaceChoice;
+  /** 年度（4月始まり）。箱根はこの翌年の1月 */
+  season: number;
+  seed: string;
+}
+
+export class RaceSession {
+  readonly world: WorldData;
+  readonly choice: RaceChoice;
+  readonly season: number;
+  readonly seed: string;
+  readonly year: number;
+  rosters: Rosters = new Map();
+  edition = 0;
+  title = '';
+  prepared = false;
+  myTeamId: string | null = null;
+
+  // 駅伝
+  private ekidenEntries: EkidenTeamEntry[] = [];
+  private race: EkidenRace | null = null;
+  /** 自分のチームのエントリー（補欠を含む）と、区間ごとの走者 ID */
+  private myEntryList: Runner[] = [];
+  private myOrderIds: string[] = [];
+  private conditions = new Map<string, Condition>();
+
+  // 予選会・選考会
+  private hq: HakoneQualifierSim | null = null;
+  private hs: HeatSelectionSim | null = null;
+  private teamList: { teamId: string; ranked: boolean }[] = [];
+  private runnerById = new Map<string, Runner>();
+
+  /** 本戦の前に裏で走らせた予選会・選考会の結果 */
+  preliminary: QualifierResult | null = null;
+
+  constructor(input: RaceSessionInput) {
+    this.world = input.world;
+    this.choice = input.choice;
+    this.season = input.season;
+    this.seed = input.seed;
+    const item = raceMenu(input.world).find((m) => m.choice === input.choice)!;
+    this.year = input.season + item.yearOffset;
+  }
+
+  get ekidenData(): EkidenData | null {
+    if (this.choice === 'hakone') return this.world.hakone;
+    if (this.choice === 'zennihon') return this.world.zennihon;
+    if (this.choice === 'izumo') return this.world.izumo;
+    return null;
+  }
+
+  /** 出場校・エントリーを決める（重い処理なので画面は読み込み中を出す） */
+  prepare(): void {
+    if (this.prepared) return;
+    const w = this.world;
+    this.rosters = buildRosters(w, this.seed);
+    for (const list of this.rosters.values()) for (const r of list) this.runnerById.set(r.id, r);
+    const prev = initialHakoneStandings(w.universities);
+
+    switch (this.choice) {
+      case 'hakone': {
+        this.edition = editionForYear(w.hakone.editionRule, this.year);
+        const rs = resolveRuleSet(w.hakone.ruleSets, this.edition);
+        this.preliminary = runHakoneQualifierFor(w, this.seed, this.edition, prev.slice(0, rs.field.seeds), this.rosters);
+        const field = buildHakoneField(rs, prev, this.preliminary.teams.filter((t) => t.passed).map((t) => t.teamId));
+        this.ekidenEntries = hakoneEntries(w, this.seed, this.edition, field, this.preliminary, this.rosters);
+        this.title = `第${this.edition}回 ${w.hakone.names.short}`;
+        break;
+      }
+      case 'zennihon': {
+        const seeds = prev.slice(0, 8);
+        this.preliminary = runZennihonKantoSelection(w, this.seed, this.year, seeds, this.rosters);
+        const kanto = [...seeds, ...this.preliminary.teams.filter((t) => t.passed).map((t) => t.teamId)];
+        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.zennihon, kantoTeams: kanto, rosters: this.rosters, world: w });
+        this.edition = r.edition;
+        this.ekidenEntries = r.entries;
+        this.title = `第${this.edition}回 ${w.zennihon.names.short}`;
+        break;
+      }
+      case 'izumo': {
+        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.izumo, kantoTeams: prev.slice(0, 10), rosters: this.rosters, world: w });
+        this.edition = r.edition;
+        this.ekidenEntries = r.entries;
+        this.title = `第${this.edition}回 ${w.izumo.names.short}`;
+        break;
+      }
+      case 'hakone-qualifier': {
+        const q = w.hakoneQualifier;
+        this.edition = editionForYear(q.editionRule, this.year);
+        const rs = resolveRuleSet(w.hakone.ruleSets, this.edition);
+        const seeds = prev.slice(0, rs.field.seeds);
+        // 実際に走らせるのは start() のとき。ここでは出場チームだけ決めるために、同じ条件で組み立てる
+        this.hq = this.buildHakoneQualifierSim(seeds);
+        this.teamList = this.hq.input.teams.map((t) => ({ teamId: t.teamId, ranked: true }));
+        this.title = `第${this.edition}回 ${q.names.short}`;
+        break;
+      }
+      case 'zennihon-kanto-selection': {
+        const q = w.zennihonKantoSelection;
+        this.edition = editionForYear(q.editionRule, this.year);
+        this.hs = this.buildHeatSelectionSim(prev.slice(0, 8));
+        this.teamList = this.hs.input.teams.map((t) => ({ teamId: t.teamId, ranked: true }));
+        this.title = `第${this.edition}回 ${q.names.short}`;
+        break;
+      }
+    }
+
+    if (this.ekidenEntries.length > 0) {
+      this.teamList = this.ekidenEntries.map((e) => ({ teamId: e.teamId, ranked: e.ranked }));
+      for (const e of this.ekidenEntries) for (const p of e.runners) this.conditions.set(p.runnerId, p.condition);
+    }
+    this.prepared = true;
+    this.setMyTeam(this.teamList.find((t) => t.teamId !== SELECT_TEAM_ID)?.teamId ?? null);
+  }
+
+  private buildHakoneQualifierSim(seeds: string[]): HakoneQualifierSim {
+    // runHakoneQualifierFor と同じ手順で出場チームを作る（観戦できるようにクラスで持つ）
+    const w = this.world;
+    const q = w.hakoneQualifier;
+    const rs = resolveRuleSet(q.ruleSets, this.edition);
+    const entrants = w.universities.filter((u) => !seeds.includes(u.id) && (rs.eligibleRegion === '全国' || u.region === rs.eligibleRegion));
+    const teams = entrants
+      .map((u) => {
+        const starters = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 21.0975);
+        const rng = Rng.fromSeed(`${this.seed}:hq:${this.edition}:${u.id}`);
+        return {
+          teamId: u.id,
+          runners: starters.map((r) => ({
+            runnerId: r.id,
+            teamId: u.id,
+            name: r.name,
+            ability: r.ability,
+            specials: r.specials,
+            condition: rollCondition(rng, r.ability.stability),
+          })),
+        };
+      })
+      .filter((t) => t.runners.length >= (q.format.minStartersPerTeam ?? q.format.countedTop));
+    return new HakoneQualifierSim({ seed: this.seed, data: q, edition: this.edition, teams, specials: w.specialsMap });
+  }
+
+  private buildHeatSelectionSim(seeds: string[]): HeatSelectionSim {
+    const w = this.world;
+    const q = w.zennihonKantoSelection;
+    const heats = q.format.heats!;
+    const candidates = w.universities
+      .filter((u) => u.region === '関東' && !seeds.includes(u.id))
+      .map((u) => {
+        const eight = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10);
+        return { u, eight, sum: eight.reduce((s, r) => s + (r.pb.m10000 ?? 9999), 0) };
+      })
+      .filter((x) => x.eight.length >= q.format.maxStartersPerTeam)
+      .sort((a, b) => a.sum - b.sum)
+      .slice(0, 20);
+    const teams = candidates.map(({ u, eight }) => {
+      const rng = Rng.fromSeed(`${this.seed}:zks:${this.edition}:${u.id}`);
+      const ps: SimParticipant[] = [...eight].reverse().map((r) => ({
+        runnerId: r.id,
+        teamId: u.id,
+        name: r.name,
+        ability: r.ability,
+        specials: r.specials,
+        condition: rollCondition(rng, r.ability.stability),
+      }));
+      const hs: SimParticipant[][] = [];
+      for (let h = 0; h < heats.count; h++) hs.push(ps.slice(h * heats.runnersPerTeamPerHeat, (h + 1) * heats.runnersPerTeamPerHeat));
+      return { teamId: u.id, heats: hs };
+    });
+    return new HeatSelectionSim({ seed: this.seed, data: q, edition: this.edition, teams, specials: w.specialsMap });
+  }
+
+  /** 出場チーム */
+  teams(): { teamId: string; ranked: boolean }[] {
+    return this.teamList;
+  }
+
+  university(teamId: string): University | undefined {
+    return this.world.universities.find((u) => u.id === teamId);
+  }
+
+  runner(runnerId: string): Runner | undefined {
+    return this.runnerById.get(runnerId);
+  }
+
+  runnerName(runnerId: string): string {
+    return this.runnerById.get(runnerId)?.name ?? runnerId;
+  }
+
+  conditionOf(runnerId: string): Condition {
+    return this.conditions.get(runnerId) ?? 0;
+  }
+
+  /** 自分のチーム（応援する大学）を決める。駅伝ならエントリーとオーダーを読み込む */
+  setMyTeam(teamId: string | null): void {
+    this.myTeamId = teamId;
+    this.myEntryList = [];
+    this.myOrderIds = [];
+    const race = this.ekidenData;
+    if (!race || !teamId || teamId === SELECT_TEAM_ID) return;
+    const entry = this.ekidenEntries.find((e) => e.teamId === teamId);
+    if (!entry) return;
+    const rs = resolveRuleSet(race.ruleSets, this.edition);
+    const all = pickEntry(this.rosters.get(teamId) ?? [], rs.entry.teamEntryMax);
+    this.myOrderIds = entry.runners.map((p) => p.runnerId);
+    this.myEntryList = all;
+    const rng = Rng.fromSeed(`${this.seed}:reserve-cond:${teamId}`);
+    for (const r of all) if (!this.conditions.has(r.id)) this.conditions.set(r.id, rollCondition(rng, r.ability.stability));
+  }
+
+  /** オーダーを編集できるか（駅伝で、自分のチームが選ばれていて、まだ始まっていない） */
+  get canEditOrder(): boolean {
+    return this.myOrderIds.length > 0 && this.race === null;
+  }
+
+  courses(): LegCourse[] {
+    const race = this.ekidenData;
+    return race ? sectionCourses(race) : [];
+  }
+
+  /** 自分のチームのエントリー（補欠を含む） */
+  myEntry(): Runner[] {
+    return this.myEntryList;
+  }
+
+  /** 区間ごとの走者 ID */
+  myOrder(): string[] {
+    return [...this.myOrderIds];
+  }
+
+  /** 補欠（オーダーに入っていない選手） */
+  myReserves(): Runner[] {
+    return this.myEntryList.filter((r) => !this.myOrderIds.includes(r.id));
+  }
+
+  /**
+   * 2人を入れ替える。a・b は区間の位置（0始まり）か、補欠の選手 ID。
+   * 区間どうしなら入れ替え、区間と補欠なら補欠を区間に入れる。
+   */
+  swap(a: number | string, b: number | string): boolean {
+    if (!this.canEditOrder) return false;
+    const toPos = (x: number | string) => (typeof x === 'number' ? x : this.myOrderIds.indexOf(x));
+    const pa = toPos(a);
+    const pb = toPos(b);
+    if (pa >= 0 && pb >= 0) {
+      [this.myOrderIds[pa], this.myOrderIds[pb]] = [this.myOrderIds[pb], this.myOrderIds[pa]];
+      return true;
+    }
+    if (pa >= 0 && typeof b === 'string' && this.myEntryList.some((r) => r.id === b)) {
+      this.myOrderIds[pa] = b;
+      return true;
+    }
+    if (pb >= 0 && typeof a === 'string' && this.myEntryList.some((r) => r.id === a)) {
+      this.myOrderIds[pb] = a;
+      return true;
+    }
+    return false;
+  }
+
+  /** 自分のオーダーの区間ごとの予想タイム（坂を考えたもの） */
+  predictedTimes(): number[] {
+    const courses = this.courses();
+    return this.myOrderIds.map((id, i) => {
+      const r = this.runnerById.get(id);
+      return r && courses[i] ? predictLegTime(r.ability, courses[i]) : 0;
+    });
+  }
+
+  /** CPU と同じ考え方でオーダーを組み直す */
+  autoOrderMine(): void {
+    const race = this.ekidenData;
+    if (!race || !this.canEditOrder) return;
+    this.myOrderIds = autoOrder(this.myEntryList, this.courses(), dayWeights(race));
+  }
+
+  /** 観戦を始める（1日目、または予選会・選考会） */
+  start(): RaceViewer {
+    if (!this.prepared) this.prepare();
+    const race = this.ekidenData;
+    if (race) {
+      const entries = this.ekidenEntries.map((e) => {
+        if (e.teamId !== this.myTeamId || this.myOrderIds.length === 0) return e;
+        const runners = this.myOrderIds.map((id) => {
+          const r = this.runnerById.get(id)!;
+          return { runnerId: r.id, teamId: e.teamId, name: r.name, ability: r.ability, specials: r.specials, condition: this.conditionOf(id) };
+        });
+        return { ...e, runners };
+      });
+      this.race = new EkidenRace({ seed: this.seed, race, edition: this.edition, teams: entries, specials: this.world.specialsMap });
+      return this.dayViewer();
+    }
+    const passing = this.passingTeams();
+    if (this.hq) return new QualifierViewer(this.hq, { title: this.title, clockStart: '08:30', passingTeams: passing });
+    return new HeatsViewer(this.hs!, { title: this.title, clockStart: '18:00', passingTeams: passing });
+  }
+
+  private passingTeams(): number {
+    if (this.hq) return resolveRuleSet(this.world.hakoneQualifier.ruleSets, this.edition).passingTeams;
+    if (this.hs) return resolveRuleSet(this.world.zennihonKantoSelection.ruleSets, this.edition).passingTeams;
+    return 0;
+  }
+
+  private dayViewer(): RaceViewer {
+    const race = this.race!;
+    const data = race.setup.race;
+    const sim = race.startNextDay();
+    const day = data.days[race.dayResults.length];
+    const carried = new Map<string, number>();
+    for (const d of race.dayResults) for (const t of d.teams) carried.set(t.teamId, (carried.get(t.teamId) ?? 0) + t.timeS);
+    return new EkidenDayViewer(sim, {
+      title: this.title,
+      dayLabel: data.days.length > 1 ? day.label : '',
+      clockStart: day.startTime,
+      borderRank: race.ruleSet.nextSeeds > 0 ? race.ruleSet.nextSeeds : null,
+      carried,
+      rankedTeams: new Set(this.teamList.filter((t) => t.ranked).map((t) => t.teamId)),
+      runnerName: (id) => this.runnerName(id),
+    });
+  }
+
+  /** 今の日が終わったら次の日（箱根の復路）へ。もうなければ null */
+  nextDay(): RaceViewer | null {
+    const race = this.race;
+    if (!race) return null;
+    if (race.current) race.finishCurrentDay();
+    if (race.finished) return null;
+    return this.dayViewer();
+  }
+
+  get finished(): boolean {
+    if (this.race) return this.race.finished || (this.race.current?.done === true && this.race.dayResults.length + 1 >= this.race.dayCount);
+    if (this.hq) return this.hq.done;
+    if (this.hs) return this.hs.done;
+    return false;
+  }
+
+  /** 駅伝の結果（全日程が終わってから） */
+  ekidenResult(): EkidenResult | null {
+    const race = this.race;
+    if (!race) return null;
+    if (race.current?.done) race.finishCurrentDay();
+    return race.finished ? race.result() : null;
+  }
+
+  /** 終わった日までの途中結果（箱根の往路のあとなど） */
+  dayResults() {
+    const race = this.race;
+    if (!race) return [];
+    if (race.current?.done) race.finishCurrentDay();
+    return race.dayResults;
+  }
+
+  /** 予選会・選考会の結果 */
+  qualifierResult(): QualifierResult | null {
+    if (this.hq?.done) return this.hq.runToEnd();
+    if (this.hs?.done) return this.hs.result();
+    return null;
+  }
+
+  /** 中継所の名前（実況用） */
+  relayPoint(sectionNo: number): string {
+    return this.ekidenData?.sections.find((s) => s.no === sectionNo)?.endPoint ?? '';
+  }
+}

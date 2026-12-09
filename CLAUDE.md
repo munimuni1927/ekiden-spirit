@@ -16,7 +16,8 @@
 
 ## 進み具合
 - フェーズ1（土台・型・乱数・サービス・大会データ・レースシミュレーション＋テスト）：完了
-- 次はフェーズ2（レース観戦画面と結果画面）
+- フェーズ2（観戦画面・結果画面・UIデザイン）：完了。デザイン仕様は docs/ui-design.md、トークンは src/app/styles/tokens.css
+- 次はフェーズ3
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -27,6 +28,7 @@
   - `course/` 標高→100mごとの勾配テーブル、天気
   - `sim/engine.ts` 1秒刻みのレースエンジン（単位を1秒にした理由は冒頭のコメント）
   - `sim/ekidenDay.ts` 駅伝の1日（中継・繰り上げ・時差スタート）、`sim/massStart.ts` 一斉スタート
+  - `race/viewer.ts` 観戦用ビューア（進める・順位表・差・指示）、`race/session.ts` 大会モード1回分の流れ
   - `race/` 大会運営：`rules.ts`（ルールセット・出場校）、`ekidenRace.ts`（2日制）、`qualifier.ts`（予選会・選考会）、`order.ts`（オーダー）、`season.ts`（予選会→本戦をつなぐ）、`stats.ts`
   - `teams/generate.ts` 架空の大学の選手を自動生成
   - `commentary/` 実況（イベント→テンプレートの文章）
@@ -35,7 +37,7 @@
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
 - `src/app/` React の画面と Zustand ストア
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
-- `scripts/` 確認用（`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
+- `scripts/` 確認用（`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
 
 ## コーディングルール
 - core の関数・クラスは、データ（大学・大会）を引数で受け取る。core から `src/data`・`app`・`platform` を import しない

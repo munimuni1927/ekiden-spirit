@@ -1,0 +1,182 @@
+/*
+ * 駅伝育成ゲーム デザイントークン（docs/ui-design.md と対応）
+ *
+ * テーマ：ライト固定（ダークモードは作らない）
+ *  - 駅伝は「冬の晴れた朝〜昼」の競技。明るい紙色の地が、作品の明るさ・コミカルさに合う
+ *  - 大学カラー（約65校）は紺・えんじ・深緑など濃い色が多い。明るい地なら大半が判別できる
+ *  - テレビ中継の緊張感は、画面全体を暗くするのではなく「中継パネル（--c-bc-*）」という
+ *    暗い帯（上部テロップ・コース図）だけで出す。明るい地＋暗い中継帯の対比がこの作品の顔
+ *  - 屋外・日中のスマホでも読みやすい。将来の広告枠（多くが白地）とも馴染む
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ===== 地と文字（紙＋墨） ===== */
+  --c-paper: #f5f2ea;        /* アプリの地。やや温かい生成り */
+  --c-surface: #ffffff;      /* カード */
+  --c-surface-2: #ede9df;    /* くぼみ・表の見出し・入力欄 */
+  --c-line: #d9d3c5;         /* 区切り線 */
+  --c-ink: #16181d;          /* 本文・太枠・スタンプ影 */
+  --c-ink-2: #555b68;        /* 補足文字（地に対し 6:1 以上） */
+  --c-ink-3: #8a8f9a;        /* 無効・ロック（大きい文字のみ） */
+  --c-on-ink: #ffffff;
+
+  /* ===== 中継パネル（broadcast） テロップ帯・コース図 ===== */
+  --c-bc: #10162a;
+  --c-bc-2: #1c2440;         /* パネル内のカード・行 */
+  --c-bc-line: #2e3a5c;
+  --c-on-bc: #f5f7ff;
+  --c-on-bc-2: #a9b3cf;      /* パネル上の補足文字（8:1） */
+
+  /* ===== ブランド ===== */
+  --c-brand: #ff6b1a;        /* たすきオレンジ：主ボタン・選択中 */
+  --c-brand-press: #e5550a;
+  --c-on-brand: #16181d;     /* オレンジ上は墨文字（6.9:1） */
+  --c-brand-soft: #ffe3d1;
+  --c-myteam: #ffd43b;       /* 自分のチームの印（黄） */
+  --c-myteam-soft: #fff5cc;  /* 自分のチームの行の背景 */
+
+  /* ===== 意味の色 ===== */
+  --c-up: #12805c;           /* 順位アップ ▲ */
+  --c-up-soft: #d6f2e6;
+  --c-down: #d02f2f;         /* 順位ダウン ▼・ブレーキ・削除 */
+  --c-down-soft: #fde0dd;
+  --c-record: #b5179e;       /* 区間新（白文字 5.9:1） */
+  --c-record-soft: #fbe0f5;
+  --c-award: #f4c430;        /* 区間賞・優勝（墨文字） */
+  --c-seed: #0b7a75;         /* シード圏・通過ラインの線 */
+  --c-seed-soft: #d7efed;
+  --c-kuriage: #6b7280;      /* 繰り上げスタート */
+  --c-focus: #2563eb;        /* キーボードフォーカスの輪 */
+
+  /* ===== 特殊能力チップ ===== */
+  --c-sp-gold-bg: #f6c344;
+  --c-sp-gold-fg: #4a3300;
+  --c-sp-gold-bd: #b8860b;
+  --c-sp-blue-bg: #dcebff;
+  --c-sp-blue-fg: #0f4fa8;
+  --c-sp-blue-bd: #5b8fd9;
+  --c-sp-red-bg: #ffe1de;
+  --c-sp-red-fg: #a3221a;
+  --c-sp-red-bd: #e07a70;
+
+  /* ===== 能力ランク（S は黒地に金、A→G は 熱い色→冷たい色） ===== */
+  --c-rank-s-bg: #16181d;  --c-rank-s-fg: #ffd43b;
+  --c-rank-a-bg: #c81e3a;  --c-rank-a-fg: #ffffff;
+  --c-rank-b-bg: #ee6a1f;  --c-rank-b-fg: #16181d;
+  --c-rank-c-bg: #f2b92e;  --c-rank-c-fg: #16181d;
+  --c-rank-d-bg: #6bae3b;  --c-rank-d-fg: #16181d;
+  --c-rank-e-bg: #2e9c94;  --c-rank-e-fg: #16181d;
+  --c-rank-f-bg: #4f6bc6;  --c-rank-f-fg: #ffffff;
+  --c-rank-g-bg: #9aa0ab;  --c-rank-g-fg: #16181d;
+
+  /* ===== 調子（5段階） ===== */
+  --c-cond-p2: #d9480f;    /* 絶好調 ⬆ */
+  --c-cond-p1: #e8890c;    /* 好調 ↗ */
+  --c-cond-0: #6b7280;     /* 普通 → */
+  --c-cond-m1: #3b5bdb;    /* 不調 ↘ */
+  --c-cond-m2: #5f3dc4;    /* 絶不調 ⬇ */
+
+  /* ===== コース図 Canvas（getComputedStyle で読む） ===== */
+  --cv-bg: #10162a;
+  --cv-grid: #222c48;
+  --cv-terrain-fill: #24345c;
+  --cv-terrain-line: #8fb3ff;   /* 平坦 */
+  --cv-uphill: #ff9f6b;         /* 上り（勾配 +2% 以上） */
+  --cv-downhill: #6fd3ff;       /* 下り（勾配 -2% 以下） */
+  --cv-relay: #f5f7ff;          /* 中継所の縦線 */
+  --cv-label: #a9b3cf;
+  --cv-label-strong: #f5f7ff;
+  --cv-section-active: rgb(255 212 59 / 0.10); /* 自チームが走っている区間の帯 */
+  --cv-dot-ring: #ffffff;
+  --cv-myteam: #ffd43b;
+
+  /* ===== 文字 ===== */
+  --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-num: ui-monospace, "SF Mono", "Roboto Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+
+  --fs-display: 2.5rem;  /* 40px タイトル・優勝演出 */
+  --fs-h1: 1.75rem;      /* 28px 画面見出し・大きい時計 */
+  --fs-h2: 1.375rem;     /* 22px */
+  --fs-h3: 1.125rem;     /* 18px カード見出し */
+  --fs-body: 1rem;       /* 16px */
+  --fs-sm: 0.875rem;     /* 14px 順位表の本文 */
+  --fs-xs: 0.75rem;      /* 12px 補足 */
+  --fs-2xs: 0.6875rem;   /* 11px これより小さくしない */
+
+  --lh-tight: 1.15;
+  --lh-body: 1.5;
+
+  --fw-regular: 400;
+  --fw-bold: 700;
+  --fw-black: 900;
+
+  /* ===== 余白（4px 単位） ===== */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* ===== 角丸・襷カット ===== */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --cut: 10px;          /* 襷カット：右上・左下を斜めに落とす量 */
+  --cut-sm: 6px;
+  --skew: -12deg;       /* 斜めの帯・バッジの傾き */
+
+  /* ===== 線・影 ===== */
+  --bw: 2px;                                  /* 押せる物の枠線 */
+  --sh-stamp: 0 3px 0 var(--c-ink);           /* ボタンの「判子」影（ぼかしなし） */
+  --sh-stamp-press: 0 1px 0 var(--c-ink);
+  --sh-card: 0 1px 0 var(--c-line);
+  --sh-pop: 0 10px 28px rgb(16 22 42 / 0.28); /* モーダル・トースト */
+
+  /* ===== 動き ===== */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 400ms;
+  --dur-flash: 900ms;   /* 順位変動の色フラッシュ */
+  --dur-show: 1600ms;   /* 優勝・通過の演出 */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* 少し跳ねる（コミカル用） */
+
+  /* ===== レイアウト ===== */
+  --tap: 44px;
+  --app-max: 480px;     /* スマホ・PC 中央カラム */
+  --app-wide: 1040px;   /* PC 2カラム（レース観戦・結果） */
+  --telop-h: 52px;
+  --ticker-h: 36px;
+  --course-h: 168px;
+  --course-h-wide: 240px;
+  --controls-h: 64px;
+  --row-h: 44px;
+
+  --z-sticky: 10;
+  --z-controls: 20;
+  --z-toast: 40;
+  --z-modal: 50;
+}
+
+/* 動きを減らす設定：移動・拡大の時間をほぼ 0 にする（色の変化は残す。詳細は ui-design.md 7章） */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 1ms;
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+    --dur-show: 1ms;
+    --ease-pop: linear;
+  }
+}

@@ -1,55 +1,75 @@
 /**
  * 画面の状態（Zustand）。ゲームのロジックは core を呼ぶだけで、ここには書かない。
+ * セーブは SaveRepository（StorageService 経由）で扱い、localStorage を直接触らない。
  */
 import { create } from 'zustand';
-import { runHakoneSeason, type HakoneSeasonResult } from '../../core/race/season';
-import { defaultSave, SaveRepository, type SaveData } from '../../core/save/save';
-import { WORLD } from '../../data/world';
+import { defaultSave, SAVE_KEY, SaveRepository, type SaveData } from '../../core/save/save';
 import { createWebServices } from '../../platform/web/services';
 
-const services = createWebServices();
+export const services = createWebServices();
 const saveRepo = new SaveRepository(services.storage);
+/** 最後にセーブした時刻（セーブデータ本体には持たないので、別のキーで保存する） */
+const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';
+
+export interface Toast {
+  id: number;
+  message: string;
+}
 
 interface GameState {
   save: SaveData;
   loaded: boolean;
-  running: boolean;
-  hakone: HakoneSeasonResult | null;
-  seed: string;
+  hasSave: boolean;
+  lastSavedAt: string | null;
+  toast: Toast | null;
   load(): Promise<void>;
-  setSeed(seed: string): void;
-  setStartYear(year: number): Promise<void>;
-  runHakone(): void;
+  setRaceSpeed(speed: 1 | 4 | 16): Promise<void>;
+  saveNow(): Promise<void>;
+  clearData(): Promise<void>;
+  showToast(message: string): void;
 }
+
+let toastSeq = 0;
 
 export const useGame = create<GameState>((set, get) => ({
   save: defaultSave(),
   loaded: false,
-  running: false,
-  hakone: null,
-  seed: 'demo',
+  hasSave: false,
+  lastSavedAt: null,
+  toast: null,
 
   async load() {
-    set({ save: await saveRepo.load(), loaded: true });
+    const save = await saveRepo.load();
+    const hasSave = (await services.storage.get<unknown>(SAVE_KEY)) !== null;
+    const lastSavedAt = await services.storage.get<string>(LAST_SAVED_KEY);
+    set({ save, hasSave, lastSavedAt, loaded: true });
   },
 
-  setSeed(seed) {
-    set({ seed });
-  },
-
-  async setStartYear(year) {
-    const save = { ...get().save, settings: { ...get().save.settings, startYear: year } };
+  async setRaceSpeed(speed) {
+    const save = { ...get().save, settings: { ...get().save.settings, raceSpeed: speed } };
     set({ save });
     await saveRepo.save(save);
+    set({ hasSave: true });
   },
 
-  runHakone() {
-    set({ running: true });
-    // 画面の更新を先に出してから重い計算をする
-    setTimeout(() => {
-      const { seed, save } = get();
-      const hakone = runHakoneSeason(WORLD, { seed, year: save.settings.startYear + 1 });
-      set({ hakone, running: false });
-    }, 30);
+  async saveNow() {
+    const now = new Date().toISOString();
+    await saveRepo.save(get().save);
+    await services.storage.set(LAST_SAVED_KEY, now);
+    set({ hasSave: true, lastSavedAt: now });
+  },
+
+  async clearData() {
+    await saveRepo.clear();
+    await services.storage.remove(LAST_SAVED_KEY);
+    set({ save: defaultSave(), hasSave: false, lastSavedAt: null });
+  },
+
+  showToast(message) {
+    set({ toast: { id: ++toastSeq, message } });
   },
 }));
+
+export function showToast(message: string): void {
+  useGame.getState().showToast(message);
+}
