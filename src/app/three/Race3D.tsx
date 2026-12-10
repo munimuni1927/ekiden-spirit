@@ -23,7 +23,17 @@ export interface Race3DProps {
 }
 
 type Target = 'my' | 'top';
-type CamMode = 'back' | 'side';
+type CamMode = 'auto' | 'back' | 'side';
+/** 実際に撮っているカメラ（gate＝中継所・ゴールの据え置き） */
+type Shot = 'back' | 'side' | 'gate';
+/** 選手の姿勢（走る・ブレーキ・中継所で待つ） */
+type Pose = 'run' | 'brake' | 'wait';
+/** おまかせ：中継所・ゴールの手前・後で据え置きにする距離（m）と、後ろ⇔横を切り替えるまで待つ時間（ms） */
+const GATE_CAM_BEFORE_M = 250;
+const GATE_CAM_AFTER_M = 60;
+const AUTO_HOLD_MS = 2500;
+/** 中継所で次の走者が待ちはじめる距離（走ってくる選手が手前何 m に来たら, m） */
+const WAIT_SHOW_M = 400;
 
 /** 一度に描く選手の最大数 */
 const MAX_RUNNERS = 120;
@@ -61,7 +71,7 @@ export function Race3D(props: Race3DProps) {
   const hlRef = useRef<HTMLDivElement>(null);
   const restRef = useRef<HTMLSpanElement>(null);
   const [target, setTarget] = useState<Target>('my');
-  const [cam, setCam] = useState<CamMode>('back');
+  const [cam, setCam] = useState<CamMode>('auto');
   const [failed, setFailed] = useState(false);
   const opt = useRef({ target, cam });
   opt.current = { target, cam };
@@ -142,6 +152,13 @@ export function Race3D(props: Race3DProps) {
     let lastFocus = '';
     let lastSimT = 0;
     let camY: number | null = null;
+    let autoShot: Shot = 'back';
+    let autoGate = 0;
+    let autoSince = 0;
+    const gatesM = course.segments.map((sg) => (sg.startKm + sg.distanceKm) * 1000);
+    const lastGateM = gatesM[gatesM.length - 1];
+    // 据え置きカメラを置く場所：駅伝は中継所とゴール、予選会・選考会はゴールだけ
+    const camGates = props.sash ? gatesM : [lastGateM];
     const camLook = new THREE.Vector3();
     let sceneryBucket = Number.NaN;
     let raf = 0;
@@ -188,15 +205,46 @@ export function Race3D(props: Race3DProps) {
       const mine = rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
       const lead = [...rows].sort((a, b) => a.rank - b.rank)[0];
       const focus = (want === 'my' ? mine : undefined) ?? lead;
-      const focusKey = focus ? `${keyOf(focus)}:${opt.current.cam}` : '';
       const fs = focus ? smooth.get(keyOf(focus)) : undefined;
       const fm = fs?.m ?? 0;
       const flat = fs?.lat ?? 0;
 
+      // おまかせカメラ：中継所・ゴールの前後は据え置きのカメラ、見どころ（抜いた・抜かれたなど）は横、ふだんは後ろ
+      let shot: Shot = opt.current.cam === 'side' ? 'side' : 'back';
+      let shotGate = 0;
+      if (opt.current.cam === 'auto' && focus) {
+        let want: Shot = L.highlight ? 'side' : 'back';
+        let gate = 0;
+        if (!path.track) {
+          const next = camGates.find((g) => g >= fm);
+          const prev = [...camGates].reverse().find((g) => g < fm && g > 0);
+          if (next !== undefined && next - fm <= GATE_CAM_BEFORE_M) gate = next;
+          else if (prev !== undefined && fm - prev <= GATE_CAM_AFTER_M) gate = prev;
+        }
+        if (gate > 0) want = 'gate';
+        // 据え置きにはすぐ切り替える。ほかは、ころころ変わらないよう少し待つ
+        if (want === 'gate' ? autoShot !== 'gate' || autoGate !== gate : want !== autoShot && now - autoSince > AUTO_HOLD_MS) {
+          autoShot = want;
+          autoGate = gate;
+          autoSince = now;
+        }
+        shot = autoShot;
+        shotGate = autoGate;
+      }
+      // 据え置きのあいだは、タスキを渡しても（追う選手が変わっても）カメラを切らない
+      const focusKey = focus ? (shot === 'gate' ? `gate:${shotGate}` : `${keyOf(focus)}:${shot}`) : '';
+
       // カメラ
       let desired: THREE.Vector3;
       let look: THREE.Vector3;
-      if (opt.current.cam === 'side') {
+      if (shot === 'gate') {
+        // 中継所の少し先の歩道から、走ってくる選手を迎える
+        // 道のはし（観客より内側）の少し高いところに置く
+        const p = pointAt(path, shotGate + 18, -(ROAD_HALF - 0.6));
+        const t = pointAt(path, fm, flat);
+        desired = new THREE.Vector3(p.x, p.y + 3.2, p.z);
+        look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
+      } else if (shot === 'side') {
         // 歩道（観客より道の側）から、少し前で選手を迎えるように撮る
         const p = pointAt(path, fm + 6, -(ROAD_HALF + 0.4));
         const t = pointAt(path, fm + 1, flat);
@@ -234,11 +282,24 @@ export function Race3D(props: Race3DProps) {
         const p = pointAt(path, o.m, o.lat);
         const info = P.teamInfo(s.teamId);
         const moving = !s.finished;
-        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, s.braking);
+        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, s.braking ? 'brake' : 'run');
         if (s.teamId === P.myTeamId && markers < 8) {
           const bob = Math.sin(now / 250) * 0.08;
           mtx.makeTranslation(p.x, p.y + 2.25 + bob, p.z);
           marker.setMatrixAt(markers++, mtx);
+        }
+      }
+      // 中継所で待つ次の走者（駅伝だけ。走ってくる選手が近づいたら、中継所の先で足踏みして待つ）
+      if (P.sash && !path.track) {
+        for (const s of rows) {
+          const o = smooth.get(keyOf(s));
+          if (!o) continue;
+          const next = gatesM.find((g) => g > o.m);
+          if (next === undefined || next === lastGateM || next - o.m > WAIT_SHOW_M) continue;
+          if (next < fm - SHOW_BEHIND_M || next > fm + SHOW_AHEAD_M) continue;
+          const p = pointAt(path, next + 1.5, laneOf(`${s.teamId}:wait`, ROAD_HALF - 1));
+          // 向きは走ってくる方（後ろ）。足踏みで小さく体を動かす
+          runners.put(p.x, p.y, p.z, p.heading + Math.PI, now / 260 + hash01(s.teamId) * 6, P.teamInfo(s.teamId).color, 'wait');
         }
       }
       runners.end();
@@ -389,6 +450,7 @@ export function Race3D(props: Race3DProps) {
         <div className="race3d__seg" role="group" aria-label="カメラの位置">
           {(
             [
+              ['auto', 'おまかせ'],
               ['back', '後ろ'],
               ['side', '横'],
             ] as const
@@ -491,9 +553,13 @@ function buildGates(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
       m.position.set(side * (ROAD_HALF + 0.6), 2.1, 0);
       grp.add(m);
     }
-    const b = banner(g.text, keep, (ROAD_HALF + 0.6) * 2 + 0.3);
-    b.position.set(0, 3.8, 0);
-    grp.add(b);
+    // 看板は表と裏の両方に（据え置きカメラは中継所の先から振り返って撮るので、裏から見ても読めるように）
+    for (const back of [false, true]) {
+      const b = banner(g.text, keep, (ROAD_HALF + 0.6) * 2 + 0.3);
+      b.position.set(0, 3.8, back ? -0.06 : 0.06);
+      if (back) b.rotation.y = Math.PI;
+      grp.add(b);
+    }
     grp.position.set(p.x, p.y, p.z);
     grp.rotation.y = -p.heading;
     scene.add(grp);
@@ -504,7 +570,7 @@ function buildGates(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
 
 interface RunnerMeshes {
   begin(): void;
-  put(x: number, y: number, z: number, heading: number, phase: number, color: string, braking: boolean): void;
+  put(x: number, y: number, z: number, heading: number, phase: number, color: string, pose: Pose): void;
   end(): void;
 }
 
@@ -546,12 +612,15 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
     begin() {
       n = 0;
     },
-    put(x, y, z, heading, phase, c, braking) {
+    put(x, y, z, heading, phase, c, pose) {
+      const braking = pose === 'brake';
+      const wait = pose === 'wait';
       if (n >= MAX_RUNNERS) return;
       base.makeRotationY(-heading).setPosition(x, y, z);
-      const swing = Math.sin(phase) * (braking ? 0.35 : 0.6);
-      const bounce = Math.abs(Math.cos(phase)) * 0.05;
-      const lean = braking ? -0.02 : -0.12;
+      // 待っている人は足踏み（小さく）、ブレーキは小さく、ふつうは大きく振る
+      const swing = Math.sin(phase) * (wait ? 0.15 : braking ? 0.35 : 0.6);
+      const bounce = Math.abs(Math.cos(phase)) * (wait ? 0.02 : 0.05);
+      const lean = wait ? 0 : braking ? -0.02 : -0.12;
       base.multiply(local.makeTranslation(0, bounce, 0));
       // 体は少し前に傾ける（前は −z）
       set(torso, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)));
