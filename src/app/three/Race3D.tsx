@@ -26,14 +26,28 @@ type Target = 'my' | 'top';
 type CamMode = 'auto' | 'back' | 'side';
 /** 実際に撮っているカメラ（gate＝中継所・ゴールの据え置き） */
 type Shot = 'back' | 'side' | 'gate';
-/** 選手の姿勢（走る・ブレーキ・中継所で待つ） */
-type Pose = 'run' | 'brake' | 'wait';
+/**
+ * 選手の姿勢：run 走る／brake ブレーキ／wait 中継所で後ろを向いて待つ／reach 走りだしながら左手を後ろに出す（受け取る）
+ * hand 右手でタスキを前に差し出す（渡す）／walk 渡したあと歩く／bow 渡したあと頭を下げる／stand 立つ
+ */
+type Pose = 'run' | 'brake' | 'wait' | 'reach' | 'hand' | 'walk' | 'bow' | 'stand';
 /** おまかせ：中継所・ゴールの手前・後で据え置きにする距離（m）と、後ろ⇔横を切り替えるまで待つ時間（ms） */
 const GATE_CAM_BEFORE_M = 250;
-const GATE_CAM_AFTER_M = 60;
+const GATE_CAM_AFTER_M = 10;
 const AUTO_HOLD_MS = 2500;
 /** 中継所で次の走者が待ちはじめる距離（走ってくる選手が手前何 m に来たら, m） */
 const WAIT_SHOW_M = 400;
+/** タスキ渡し：差し出しはじめる距離、次の走者が走りだす距離（中継所の手前, m） */
+const HAND_M = 20;
+const TAKEOVER_M = 15;
+/** 渡し終えた選手：止まるまでの減速（m/秒²）、頭を下げる長さ・消えるまで（レース内の秒） */
+const GHOST_DECEL = 1.0;
+const GHOST_BOW_S = 4;
+const GHOST_LIFE_S = 30;
+/** タスキリレーの字幕を出す長さ（ms） */
+const CAPTION_MS = 4500;
+/** ワイプ（小窓）：メインの選手とこれ以上離れているときだけ出す（m） */
+const WIPE_MIN_GAP_M = 80;
 
 /** 一度に描く選手の最大数 */
 const MAX_RUNNERS = 120;
@@ -60,8 +74,29 @@ const SKY: Record<Weather['sky'], number> = {
 interface Smoothed {
   m: number;
   lat: number;
+  /** 走るレーン（タスキを受けた直後は、受け取った位置から少しずつここへ寄る） */
+  latTo: number;
+  /** 今の速さ（m/秒） */
+  speed: number;
   phase: number;
   seen: number;
+}
+
+/** タスキを渡し終えた選手（少し走って止まり、頭を下げる） */
+interface Ghost {
+  teamId: string;
+  m: number;
+  lat: number;
+  v: number;
+  phase: number;
+  t0: number;
+  stopAt: number;
+}
+
+/** 秒を「+1:39」の形に */
+function gapText(s: number): string {
+  const v = Math.max(0, Math.round(s));
+  return `+${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
 }
 
 export function Race3D(props: Race3DProps) {
@@ -70,6 +105,11 @@ export function Race3D(props: Race3DProps) {
   const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hlRef = useRef<HTMLDivElement>(null);
   const restRef = useRef<HTMLSpanElement>(null);
+  const relayRef = useRef<HTMLDivElement>(null);
+  const wipeRef = useRef<HTMLButtonElement>(null);
+  const wipeLabelRef = useRef<HTMLSpanElement>(null);
+  /** ワイプに映っているもの（押したらメインをそちらに） */
+  const wipeKind = useRef<'top' | 'my' | 'second' | null>(null);
   const [target, setTarget] = useState<Target>('my');
   const [cam, setCam] = useState<CamMode>('auto');
   const [failed, setFailed] = useState(false);
@@ -104,6 +144,7 @@ export function Race3D(props: Race3DProps) {
     scene.background = new THREE.Color(skyColor);
     scene.fog = new THREE.Fog(skyColor, 90, weather?.sky === 'rain' ? 420 : 700);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1500);
+    const wipeCam = new THREE.PerspectiveCamera(50, 1.6, 0.3, 1500);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a4a, weather?.sky === 'sunny' ? 1.9 : 1.6));
     const sun = new THREE.DirectionalLight(0xffffff, weather?.sky === 'sunny' ? 1.4 : 0.7);
     sun.position.set(-60, 120, 40);
@@ -125,6 +166,9 @@ export function Race3D(props: Race3DProps) {
     far.rotation.x = -Math.PI / 2;
     far.visible = !path.track;
     scene.add(far);
+    // ワイプのまわりの遠くの地面
+    const far2 = far.clone();
+    scene.add(far2);
     const markerGeo = keep(new THREE.ConeGeometry(0.28, 0.5, 4));
     markerGeo.rotateX(Math.PI);
     const marker = new THREE.InstancedMesh(markerGeo, keep(new THREE.MeshBasicMaterial({ color: 0xffd23f })), 8);
@@ -157,6 +201,14 @@ export function Race3D(props: Race3DProps) {
     let autoSince = 0;
     const gatesM = course.segments.map((sg) => (sg.startKm + sg.distanceKm) * 1000);
     const lastGateM = gatesM[gatesM.length - 1];
+    /** チームごとの今の走者（タスキ渡しを見つけるため） */
+    const teamCur = new Map<string, { key: string; name: string }>();
+    /** 中継所で待つ次の走者の位置（受け取った走者をここから走らせる） */
+    const waitPos = new Map<string, { m: number; lat: number }>();
+    let ghosts: Ghost[] = [];
+    let captionUntil = 0;
+    let captionMine = false;
+    let wipeAspect = 0;
     // 据え置きカメラを置く場所：駅伝は中継所とゴール、予選会・選考会はゴールだけ
     const camGates = props.sash ? gatesM : [lastGateM];
     const camLook = new THREE.Vector3();
@@ -183,15 +235,63 @@ export function Race3D(props: Race3DProps) {
       const dSim = Math.max(0, Math.min(10, simT - lastSimT));
       lastSimT = simT;
       const kCorr = 1 - Math.exp(-dt * 6);
+      if (snap) {
+        teamCur.clear();
+        ghosts = [];
+      }
+      // タスキ渡し：チームの走者が中継所で変わったら、前の走者を「渡し終えた選手」に、次の走者を待っていた位置から走らせる
+      for (const s of rows) {
+        const key = keyOf(s);
+        const cur = teamCur.get(s.teamId);
+        teamCur.set(s.teamId, { key, name: s.runnerName });
+        if (!cur || cur.key === key || !P.sash || path.track) continue;
+        const old = smooth.get(cur.key);
+        const gi = old ? gatesM.findIndex((g) => Math.abs(g - old.m) < 60) : -1;
+        if (!old || gi < 0 || gatesM[gi] === lastGateM) continue;
+        ghosts.push({ teamId: s.teamId, m: old.m, lat: old.lat, v: old.speed || 5, phase: old.phase, t0: simT, stopAt: -1 });
+        smooth.delete(cur.key);
+        const wp = waitPos.get(s.teamId);
+        smooth.set(key, {
+          m: wp?.m ?? gatesM[gi],
+          lat: wp?.lat ?? old.lat,
+          latTo: laneOf(key, LANE_HALF),
+          speed: s.paceSPerKm ? 1000 / s.paceSPerKm : 0,
+          phase: 0,
+          seen: frame,
+        });
+        // 自チーム・先頭は字幕を出す（自チームを優先）
+        const isMine = s.teamId === P.myTeamId;
+        if ((isMine || s.rank === 1) && (isMine || !captionMine || now > captionUntil) && relayRef.current) {
+          const info = P.teamInfo(s.teamId);
+          const el = relayRef.current;
+          const [a, b, c] = Array.from(el.children) as HTMLElement[];
+          a.textContent = `タスキリレー　${course.segments[gi].endPoint}`;
+          b.textContent = `${info.name}　${s.rank}位`;
+          // 名前は名字だけ（字幕が選手にかぶらないよう短く）
+          const family = (x: string) => x.split(/[ 　]/)[0];
+          c.textContent = `${s.sectionNo !== null ? `${s.sectionNo - 1}区 ` : ''}${family(cur.name)} → ${s.sectionNo !== null ? `${s.sectionNo}区 ` : ''}${family(s.runnerName)}`;
+          el.style.setProperty('--team', info.color);
+          el.classList.toggle('is-mine', isMine);
+          el.classList.remove('is-on');
+          void el.offsetWidth;
+          el.classList.add('is-on');
+          captionUntil = now + CAPTION_MS;
+          captionMine = isMine;
+        }
+      }
+      if (relayRef.current && now > captionUntil) relayRef.current.classList.remove('is-on');
       for (const s of rows) {
         const key = keyOf(s);
         const speed = s.paceSPerKm ? 1000 / s.paceSPerKm : 0;
         const target = s.posKm * 1000 + speed * frac;
         const o = smooth.get(key);
         if (!o || snap || Math.abs(o.m - target) > 300) {
-          smooth.set(key, { m: target, lat: laneOf(key, LANE_HALF), phase: hash01(key) * 6.28, seen: frame });
+          const lane = laneOf(key, LANE_HALF);
+          smooth.set(key, { m: target, lat: lane, latTo: lane, speed, phase: hash01(key) * 6.28, seen: frame });
           continue;
         }
+        o.speed = speed;
+        o.lat += (o.latTo - o.lat) * (1 - Math.exp(-dSim * 0.4));
         o.m += speed * dSim;
         o.m += (target - o.m) * kCorr;
         // 止まっている（一時停止中）ときは、足も止める
@@ -199,6 +299,16 @@ export function Race3D(props: Race3DProps) {
         o.seen = frame;
       }
       if (frame % 120 === 0) for (const [key, o] of smooth) if (o.seen < frame - 60) smooth.delete(key);
+      // 渡し終えた選手：速さを落として道のはしへ寄り、止まったら頭を下げる
+      for (const g of ghosts) {
+        if (dSim <= 0) continue;
+        g.m += g.v * dSim;
+        g.v = Math.max(0, g.v - GHOST_DECEL * dSim);
+        g.lat += (ROAD_HALF - 0.8 - g.lat) * (1 - Math.exp(-dSim * 0.5));
+        if (g.v > 0) g.phase += dt * 2 * Math.PI * (g.v > 2.5 ? 1.45 : 0.9);
+        else if (g.stopAt < 0) g.stopAt = simT;
+      }
+      ghosts = ghosts.filter((g) => simT >= g.t0 && simT - g.t0 < GHOST_LIFE_S);
 
       // カメラが追う選手
       const want = opt.current.target;
@@ -240,9 +350,9 @@ export function Race3D(props: Race3DProps) {
       if (shot === 'gate') {
         // 中継所の少し先の歩道から、走ってくる選手を迎える
         // 道のはし（観客より内側）の少し高いところに置く
-        const p = pointAt(path, shotGate + 18, -(ROAD_HALF - 0.6));
+        const p = pointAt(path, shotGate + 11, -(ROAD_HALF - 0.6));
         const t = pointAt(path, fm, flat);
-        desired = new THREE.Vector3(p.x, p.y + 3.2, p.z);
+        desired = new THREE.Vector3(p.x, p.y + 2.6, p.z);
         look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
       } else if (shot === 'side') {
         // 歩道（観客より道の側）から、少し前で選手を迎えるように撮る
@@ -267,13 +377,32 @@ export function Race3D(props: Race3DProps) {
       camLook.copy(look);
       camera.position.copy(camPos);
       camera.lookAt(camLook);
+      // ワイプ：メインが先頭でなければ先頭、メインが先頭なら自チーム（自チームが先頭なら2位）
+      let wsub: LiveStanding | undefined;
+      let wkind: 'top' | 'my' | 'second' | null = null;
+      if (focus && lead && focus !== lead) {
+        wsub = lead;
+        wkind = 'top';
+      } else if (mine && focus !== mine) {
+        wsub = mine;
+        wkind = 'my';
+      } else {
+        wsub = [...rows].sort((a, b) => a.rank - b.rank)[1];
+        wkind = 'second';
+      }
+      const ws = wsub ? smooth.get(keyOf(wsub)) : undefined;
+      const wipeEl = wipeRef.current;
+      const showWipe = !!ws && !path.track && !!wipeEl && Math.abs(ws.m - fm) > WIPE_MIN_GAP_M;
+      const wm = ws?.m ?? 0;
+      wipeKind.current = showWipe ? wkind : null;
+      const inView = (m: number) => path.track || (m >= fm - SHOW_BEHIND_M && m <= fm + SHOW_AHEAD_M) || (showWipe && m >= wm - 40 && m <= wm + 160);
       sun.position.set(camPos.x - 60, camPos.y + 120, camPos.z + 40);
       sun.target.position.set(camPos.x, camPos.y, camPos.z);
 
       // 選手（追う選手の近くだけ）
       const vis = rows
         .map((s) => ({ s, o: smooth.get(keyOf(s))! }))
-        .filter(({ o }) => o && (path.track || (o.m >= fm - SHOW_BEHIND_M && o.m <= fm + SHOW_AHEAD_M)))
+        .filter(({ o }) => o && inView(o.m))
         .sort((a, b) => Math.abs(a.o.m - fm) - Math.abs(b.o.m - fm))
         .slice(0, MAX_RUNNERS);
       let markers = 0;
@@ -282,7 +411,10 @@ export function Race3D(props: Race3DProps) {
         const p = pointAt(path, o.m, o.lat);
         const info = P.teamInfo(s.teamId);
         const moving = !s.finished;
-        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, s.braking ? 'brake' : 'run');
+        // 中継所の手前では、右手でタスキを前に差し出す
+        const ng = P.sash && !path.track ? gatesM.find((g) => g > o.m) : undefined;
+        const handing = ng !== undefined && ng !== lastGateM && ng - o.m < HAND_M;
+        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, handing ? 'hand' : s.braking ? 'brake' : 'run');
         if (s.teamId === P.myTeamId && markers < 8) {
           const bob = Math.sin(now / 250) * 0.08;
           mtx.makeTranslation(p.x, p.y + 2.25 + bob, p.z);
@@ -290,27 +422,51 @@ export function Race3D(props: Race3DProps) {
         }
       }
       // 中継所で待つ次の走者（駅伝だけ。走ってくる選手が近づいたら、中継所の先で足踏みして待つ）
+      // 走ってくる選手と同じレーンで待ち、手前 TAKEOVER_M に来たら前を向いて走りだし、左手を後ろに出して受け取る
+      waitPos.clear();
       if (P.sash && !path.track) {
         for (const s of rows) {
           const o = smooth.get(keyOf(s));
           if (!o) continue;
           const next = gatesM.find((g) => g > o.m);
           if (next === undefined || next === lastGateM || next - o.m > WAIT_SHOW_M) continue;
-          if (next < fm - SHOW_BEHIND_M || next > fm + SHOW_AHEAD_M) continue;
-          const p = pointAt(path, next + 1.5, laneOf(`${s.teamId}:wait`, ROAD_HALF - 1));
-          // 向きは走ってくる方（後ろ）。足踏みで小さく体を動かす
-          runners.put(p.x, p.y, p.z, p.heading + Math.PI, now / 260 + hash01(s.teamId) * 6, P.teamInfo(s.teamId).color, 'wait');
+          const go = Math.max(0, TAKEOVER_M - (next - o.m));
+          const m = next + 1 + go * 0.15;
+          waitPos.set(s.teamId, { m, lat: o.lat });
+          if (!inView(m)) continue;
+          const p = pointAt(path, m, o.lat);
+          const color = P.teamInfo(s.teamId).color;
+          const ph = hash01(s.teamId) * 6;
+          if (go > 0) runners.put(p.x, p.y, p.z, p.heading, now / 190 + ph, color, 'reach', false);
+          else runners.put(p.x, p.y, p.z, p.heading + Math.PI, now / 260 + ph, color, 'wait', false);
+          if (s.teamId === P.myTeamId && markers < 8) {
+            mtx.makeTranslation(p.x, p.y + 2.25 + Math.sin(now / 250) * 0.08, p.z);
+            marker.setMatrixAt(markers++, mtx);
+          }
         }
+      }
+      for (const g of ghosts) {
+        if (!inView(g.m)) continue;
+        const p = pointAt(path, g.m, g.lat);
+        const pose: Pose = g.v > 2.5 ? 'run' : g.v > 0 ? 'walk' : simT - g.stopAt < GHOST_BOW_S ? 'bow' : 'stand';
+        runners.put(p.x, p.y, p.z, p.heading, g.phase, P.teamInfo(g.teamId).color, pose, false);
       }
       runners.end();
       marker.count = markers;
       marker.instanceMatrix.needsUpdate = true;
 
       // 木・観客（カメラの近くだけ。25m 進むごとに置き直す）
-      const bucket = Math.floor(fm / 25);
+      const bucket = Math.floor(fm / 25) * 100000 + (showWipe ? Math.floor(wm / 25) + 1 : 0);
       if (bucket !== sceneryBucket) {
         sceneryBucket = bucket;
-        scenery.place(path, fm, course);
+        scenery.place(path, showWipe ? [fm, wm] : [fm], course);
+        if (showWipe) {
+          const c = pointAt(path, wm);
+          let low = Infinity;
+          for (let m = wm - 400; m <= wm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
+          far2.position.set(c.x, low - 4, c.z);
+        }
+        far2.visible = showWipe;
         if (!path.track) {
           let low = Infinity;
           for (let m = fm - 400; m <= fm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
@@ -320,11 +476,47 @@ export function Race3D(props: Race3DProps) {
       }
       scenery.animate(now);
 
-      renderer.render(scene, camera);
-
-      // 名前の札（追う選手の近い順）
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, w, h);
+      renderer.render(scene, camera);
+      // ワイプ（小窓）：映す選手の少し後ろから
+      let wr: { x: number; y: number; w: number; h: number } | null = null;
+      if (wipeEl) wipeEl.classList.toggle('is-on', showWipe);
+      if (showWipe && ws && wsub && wipeEl) {
+        const b = 2;
+        wr = { x: wipeEl.offsetLeft, y: wipeEl.offsetTop, w: wipeEl.offsetWidth, h: wipeEl.offsetHeight };
+        const vw = wr.w - b * 2;
+        const vh = wr.h - b * 2;
+        if (vw > 10 && vh > 10) {
+          if (Math.abs(wipeAspect - vw / vh) > 0.01) {
+            wipeAspect = vw / vh;
+            wipeCam.aspect = wipeAspect;
+            wipeCam.updateProjectionMatrix();
+          }
+          const a = pointAt(path, wm - 6, ws.lat * 0.6);
+          const t = pointAt(path, wm + 10, ws.lat * 0.3);
+          const f = pointAt(path, wm, ws.lat);
+          wipeCam.position.set(a.x, Math.max(a.y, f.y) + 2.4, a.z);
+          wipeCam.lookAt(t.x, (t.y + f.y) / 2 + 1.0, t.z);
+          const x = wr.x + b;
+          const y = h - (wr.y + b) - vh;
+          renderer.setScissorTest(true);
+          renderer.setScissor(x, y, vw, vh);
+          renderer.setViewport(x, y, vw, vh);
+          renderer.render(scene, wipeCam);
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, w, h);
+        }
+        const info = P.teamInfo(wsub.teamId);
+        const text =
+          wkind === 'top' ? `先頭 ${info.short}` : wkind === 'my' ? `自チーム ${wsub.rank}位` : `2位 ${info.short} ${gapText(wsub.gapS)}`;
+        if (wipeLabelRef.current && wipeLabelRef.current.textContent !== text) wipeLabelRef.current.textContent = text;
+        wipeEl.style.setProperty('--team', info.color);
+      }
+
+      // 名前の札（追う選手の近い順）
       // 自チームを先に。重なる札は出さない
       const order = [...vis].sort((x, y) => Number(y.s.teamId === P.myTeamId) - Number(x.s.teamId === P.myTeamId));
       const placed: { x: number; y: number; w: number }[] = [];
@@ -340,6 +532,8 @@ export function Race3D(props: Race3DProps) {
         const sy = ((1 - v.y) / 2) * h;
         const lw = text.length * 11 + 14;
         if (placed.some((q) => Math.abs(q.x - sx) < (q.w + lw) / 2 && Math.abs(q.y - sy) < 17)) continue;
+        // ワイプに重なる札は出さない
+        if (wr && sx > wr.x - lw / 2 && sx < wr.x + wr.w + lw / 2 && sy > wr.y && sy < wr.y + wr.h + 20) continue;
         placed.push({ x: sx, y: sy, w: lw });
         const el = labelRefs.current[li++];
         if (!el) continue;
@@ -401,6 +595,24 @@ export function Race3D(props: Race3DProps) {
   }
   return (
     <div ref={wrapRef} className="race3d">
+      <div ref={relayRef} className="race3d__relay" aria-live="polite">
+        <b />
+        <span />
+        <span />
+      </div>
+      <button
+        ref={wipeRef}
+        type="button"
+        className="race3d__wipe"
+        aria-label="ワイプ。押すとこの選手をメインで見る"
+        onClick={() => {
+          const k = wipeKind.current;
+          if (k === 'top') setTarget('top');
+          else if (k === 'my') setTarget('my');
+        }}
+      >
+        <span ref={wipeLabelRef} className="race3d__wipelabel" />
+      </button>
       <div ref={hlRef} className="race3d__hl" aria-hidden="true">
         見どころ
       </div>
@@ -570,7 +782,7 @@ function buildGates(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
 
 interface RunnerMeshes {
   begin(): void;
-  put(x: number, y: number, z: number, heading: number, phase: number, color: string, pose: Pose): void;
+  put(x: number, y: number, z: number, heading: number, phase: number, color: string, pose: Pose, sashOn?: boolean): void;
   end(): void;
 }
 
@@ -612,26 +824,29 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
     begin() {
       n = 0;
     },
-    put(x, y, z, heading, phase, c, pose) {
-      const braking = pose === 'brake';
-      const wait = pose === 'wait';
+    put(x, y, z, heading, phase, c, pose, sashOn = true) {
       if (n >= MAX_RUNNERS) return;
       base.makeRotationY(-heading).setPosition(x, y, z);
-      // 待っている人は足踏み（小さく）、ブレーキは小さく、ふつうは大きく振る
-      const swing = Math.sin(phase) * (wait ? 0.15 : braking ? 0.35 : 0.6);
-      const bounce = Math.abs(Math.cos(phase)) * (wait ? 0.02 : 0.05);
-      const lean = wait ? 0 : braking ? -0.02 : -0.12;
+      // 姿勢ごとの 脚の振り・上下・前への傾き（負が前）
+      const [amp, bob, lean] = POSE_SHAPE[pose];
+      const swing = Math.sin(phase) * amp;
+      const bounce = Math.abs(Math.cos(phase)) * bob;
       base.multiply(local.makeTranslation(0, bounce, 0));
-      // 体は少し前に傾ける（前は −z）
+      // 体は少し前に傾ける（前は −z。ぶら下がる腕・脚は回転が正で前へ出る）
       set(torso, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)));
-      set(sash, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)).multiply(rot.makeRotationZ(0.62)));
+      if (!sashOn) set(sash, at(0, -50, 0));
+      else if (pose === 'hand') set(sash, at(0.3, 1.0, -0.62));
+      else set(sash, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)).multiply(rot.makeRotationZ(0.62)));
       set(shorts, at(0, 0.83, 0));
-      set(head, at(0, 1.58, -0.03));
-      set(hair, at(0, 1.6, -0.02));
+      // 頭は体の傾きについていく
+      set(head, at(0, 1.58 + lean * 0.12, -0.03 + lean * 0.45));
+      set(hair, at(0, 1.6 + lean * 0.12, -0.02 + lean * 0.45));
       set(legL, at(-0.1, 0.9, 0).multiply(rot.makeRotationX(swing)));
       set(legR, at(0.1, 0.9, 0).multiply(rot.makeRotationX(-swing)));
-      set(armL, at(-0.28, 1.38, 0).multiply(rot.makeRotationX(-swing * 0.9 - 0.5)));
-      set(armR, at(0.28, 1.38, 0).multiply(rot.makeRotationX(swing * 0.9 - 0.5)));
+      const armL0 = pose === 'reach' ? -1.0 : pose === 'bow' || pose === 'stand' ? 0 : -swing * 0.9 - 0.5;
+      const armR0 = pose === 'hand' ? 1.3 : pose === 'bow' || pose === 'stand' ? 0 : swing * 0.9 - 0.5;
+      set(armL, at(-0.28, 1.38, 0).multiply(rot.makeRotationX(armL0)));
+      set(armR, at(0.28, 1.38, 0).multiply(rot.makeRotationX(armR0)));
       color.set(c);
       torso.setColorAt(n, color);
       armL.setColorAt(n, color);
@@ -648,10 +863,23 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
   };
 }
 
+/** 姿勢ごとの [脚の振りの大きさ, 上下の弾み, 前への傾き（負が前）] */
+const POSE_SHAPE: Record<Pose, [number, number, number]> = {
+  run: [0.6, 0.05, -0.12],
+  hand: [0.6, 0.05, -0.12],
+  brake: [0.35, 0.05, -0.02],
+  reach: [0.35, 0.03, -0.08],
+  wait: [0.15, 0.02, 0],
+  walk: [0.3, 0.02, -0.03],
+  bow: [0, 0, -0.6],
+  stand: [0, 0, 0],
+};
+
 // ------------------------------------------------------------------ 木・観客・家
 
 interface Scenery {
-  place(path: CoursePath, m: number, course: ViewCourse): void;
+  /** 景色を置く。at はカメラの位置（メインとワイプ）。最初のほうを優先して数の上限まで置く */
+  place(path: CoursePath, at: number[], course: ViewCourse): void;
   animate(now: number): void;
 }
 
@@ -684,7 +912,13 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
   const up = new THREE.Vector3(0, 1, 0);
   const fans: { x: number; y: number; z: number; yaw: number; ph: number }[] = [];
 
-  const place = (path: CoursePath, at: number, course: ViewCourse) => {
+  /** 範囲 [from, to] の番号を、いくつかの中心ぶん重ならないように並べる */
+  const ids = (ats: number[], back: number, ahead: number, step: number) => {
+    const out = new Set<number>();
+    for (const a of ats) for (let i = Math.floor((a - back) / step); i <= Math.floor((a + ahead) / step); i++) out.add(i);
+    return out;
+  };
+  const place = (path: CoursePath, at: number[], course: ViewCourse) => {
     if (track) {
       // トラック：スタンドの前に観客を並べる
       fans.length = 0;
@@ -705,9 +939,8 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     const nearGate = (m: number) => gatesM.some((g) => Math.abs(g - m) < 250);
     // 木
     let n = 0;
-    const t0 = Math.floor((at - 120) / 15);
-    const t1 = Math.floor((at + 700) / 15);
-    for (let i = t0; i <= t1 && n < MAX_TREES; i++) {
+    for (const i of ids(at, 120, 700, 15)) {
+      if (n >= MAX_TREES) break;
       for (const side of [-1, 1]) {
         const h = hash01(`t${i}:${side}`);
         if (h > 0.55 || n >= MAX_TREES) continue;
@@ -729,9 +962,8 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
     // 家
     let hn = 0;
-    const h0 = Math.floor((at - 150) / 55);
-    const h1 = Math.floor((at + 700) / 55);
-    for (let i = h0; i <= h1 && hn < MAX_HOUSES; i++) {
+    for (const i of ids(at, 150, 700, 55)) {
+      if (hn >= MAX_HOUSES) break;
       for (const side of [-1, 1]) {
         const h = hash01(`h${i}:${side}`);
         if (h > 0.45 || hn >= MAX_HOUSES) continue;
@@ -755,9 +987,8 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     if (house.instanceColor) house.instanceColor.needsUpdate = true;
     // 沿道の観客（中継所のまわりは多い）
     fans.length = 0;
-    const f0 = Math.floor((at - 60) / 2.5);
-    const f1 = Math.floor((at + 260) / 2.5);
-    for (let i = f0; i <= f1 && fans.length < MAX_FANS; i++) {
+    for (const i of ids(at, 60, 260, 2.5)) {
+      if (fans.length >= MAX_FANS) break;
       for (const side of [-1, 1]) {
         const m = i * 2.5;
         if (m < 0 || m > path.totalM) continue;

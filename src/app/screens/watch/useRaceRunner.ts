@@ -20,13 +20,17 @@ import { showToast, useGame } from '../../store/gameStore';
  * 再生の速さ（1秒間に進めるレースの秒数）。3D で何が起きているか分かる速さにする。
  * - cruise：ふだん。highlight：見どころ（自チームの中継の前後・抜いた抜かれた・スパート・ゴール前）
  * - control：育成モードで自分が走っているとき
+ * - relay：自チーム・先頭のタスキ渡し（中継所の手前 RELAY_SLOW_BEFORE_KM と、渡したあと RELAY_SLOW_AFTER_S）。スロー再生
  * 保存する値（1 / 4 / 16）は前のままで、名前は「じっくり／ふつう／早送り」
  */
-export const SPEED_RATES: Record<Speed, { cruise: number; highlight: number; control: number }> = {
-  1: { cruise: 6, highlight: 6, control: 6 },
-  4: { cruise: 30, highlight: 8, control: 12 },
-  16: { cruise: 120, highlight: 20, control: 40 },
+export const SPEED_RATES: Record<Speed, { cruise: number; highlight: number; control: number; relay: number }> = {
+  1: { cruise: 6, highlight: 6, control: 6, relay: 2 },
+  4: { cruise: 30, highlight: 8, control: 12, relay: 3 },
+  16: { cruise: 120, highlight: 20, control: 40, relay: 4 },
 };
+/** タスキ渡しのスロー：中継所の手前（km）と、渡したあと（レース内の秒） */
+const RELAY_SLOW_BEFORE_KM = 0.06;
+const RELAY_SLOW_AFTER_S = 8;
 export const SPEED_LABEL: Record<Speed, string> = { 1: 'じっくり', 4: 'ふつう', 16: '早送り' };
 /** 自チームの出来事（抜いた・スパートなど）のあと、見どころとしてゆっくりにする長さ（レース内の秒） */
 const HIGHLIGHT_EVENT_S = 45;
@@ -145,6 +149,19 @@ function nearHighlight(v: RaceViewer, myRow: LiveStanding | null, st: LiveStandi
   return false;
 }
 
+/** 自チームか先頭が、中継所（ゴールは除く）のすぐ手前にいる */
+function nearRelay(v: RaceViewer, rows: (LiveStanding | null)[]): boolean {
+  const segs = v.course.segments;
+  for (const row of rows) {
+    if (!row || row.finished) continue;
+    for (let i = 0; i < segs.length - 1; i++) {
+      const before = segs[i].startKm + segs[i].distanceKm - row.posKm;
+      if (before >= 0 && before <= RELAY_SLOW_BEFORE_KM) return true;
+    }
+  }
+  return false;
+}
+
 export const DIRECTIVE_LABEL: Record<Directive, string> = { push: '行け', hold: '抑えろ', chase: '前を追え' };
 export const COMMAND_LABEL: Record<RunnerCommand, string> = {
   paceHold: '抑える',
@@ -179,6 +196,9 @@ interface Internals {
   turnShownFor: string | null;
   /** 見どころ（自チームの出来事）でゆっくりにする終わりの時刻（レース内の秒） */
   hlUntil: number;
+  /** タスキ渡しのスローを続ける時刻（レース内の秒）と、今スローか */
+  relayUntil: number;
+  relaySlow: boolean;
   /** 今、見どころ・自分が走っている */
   highlight: boolean;
   controlling: boolean;
@@ -218,6 +238,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     timers: [],
     turnShownFor: null,
     hlUntil: -1,
+    relayUntil: -1,
+    relaySlow: false,
     highlight: false,
     controlling: false,
   }).current;
@@ -330,7 +352,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const control = controlId ? v.controlState(controlId) : null;
       R.controlling = !!control;
       R.highlight = v.t < R.hlUntil || nearHighlight(v, myRow, st);
-      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight, t: v.t, simT: v.t };
+      R.relaySlow = v.kind === 'ekiden' && (v.t < R.relayUntil || nearRelay(v, [myRow, st.find((s) => !s.finished) ?? null]));
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight || R.relaySlow, relaySlow: R.relaySlow, t: v.t, simT: v.t };
       // 自分の区間が始まったら、いったん止めて知らせる
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
@@ -386,6 +409,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       for (const e of events) {
         if (e.type === 'relay' && e.nextRunnerId) R.relays.set(e.teamId, { untilT: e.t + RELAY_SHOW_S, to: e.sectionNo + 1 });
         if (v.kind === 'ekiden' && isMyHighlight(e, myTeamId, R.rankOf)) R.hlUntil = Math.max(R.hlUntil, e.t + HIGHLIGHT_EVENT_S);
+        // 自チーム・先頭のタスキ渡しは、渡したあともしばらくスロー
+        if (v.kind === 'ekiden' && e.type === 'relay' && (e.teamId === myTeamId || e.rank === 1)) R.relayUntil = Math.max(R.relayUntil, e.t + RELAY_SLOW_AFTER_S);
         if (e.type === 'finish' && e.teamId === myTeamId) {
           showToast(`${info(e.teamId).name}がゴール！ ${e.rank}位（${formatTime(e.totalS)}）`);
         }
@@ -458,7 +483,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const dt = Math.min(now - last, 100);
       last = now;
       const rate = SPEED_RATES[speedRef.current];
-      acc += (dt / 1000) * (R.controlling ? rate.control : R.highlight ? rate.highlight : rate.cruise);
+      acc += (dt / 1000) * (R.relaySlow ? rate.relay : R.controlling ? rate.control : R.highlight ? rate.highlight : rate.cruise);
       const n = Math.floor(acc);
       acc -= n;
       if (n > 0 && !viewer.done) {

@@ -19,6 +19,8 @@ export interface CanvasLive {
   myRank: number | null;
   /** 見どころでゆっくり再生している */
   highlight?: boolean;
+  /** 自チーム・先頭のタスキ渡しのスロー中 */
+  relaySlow?: boolean;
   /** standings の時刻（レース内の秒）と、今この瞬間の時刻（小数。1秒の間をなめらかに動かすため） */
   t?: number;
   simT?: number;

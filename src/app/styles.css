@@ -2620,3 +2620,82 @@ ol {
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
 }
+
+/* タスキリレーの字幕（テレビのテロップ風。自チームは黄色） */
+.race3d__relay {
+  position: absolute;
+  left: var(--sp-2);
+  bottom: calc(var(--sp-2) + 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  /* 右下のワイプにかぶらない幅 */
+  max-width: calc(100% - min(36%, 190px) - 3 * var(--sp-2));
+  padding: 4px 14px 5px;
+  border-left: 6px solid var(--team, #fff);
+  border-radius: 6px;
+  background: rgba(16, 20, 34, 0.85);
+  color: #fff;
+  text-align: left;
+  line-height: 1.3;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+}
+.race3d__relay.is-on {
+  opacity: 1;
+  transform: none;
+}
+.race3d__relay.is-mine {
+  box-shadow: 0 0 0 2px #ffd23f;
+}
+.race3d__relay b {
+  color: #ffd23f;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-black);
+}
+.race3d__relay span {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ワイプ（小窓）。中は 3D の2つ目のカメラを、この枠の位置に描く */
+.race3d__wipe {
+  position: absolute;
+  right: var(--sp-2);
+  bottom: calc(var(--sp-2) + 40px);
+  width: min(36%, 190px);
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  display: none;
+}
+.race3d__wipe.is-on {
+  display: block;
+}
+.race3d__wipelabel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-left: 4px solid var(--team, #fff);
+  border-bottom-right-radius: 4px;
+  background: rgba(16, 20, 34, 0.8);
+  color: #fff;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
