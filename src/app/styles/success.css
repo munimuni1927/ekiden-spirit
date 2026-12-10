@@ -1890,53 +1890,25 @@ div.obcard { cursor: default; }
 }
 .meetcard__mates { display: block; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: #2f6f4f; }
 
-/* ===== フェーズ4-1：縦画面でスクロールしなくても遊べるように =====
- * スマホでは育成メインを画面の高さぴったりにして、舞台（空と選手）だけが縮む。
- * それでも入らないときだけ、画面の中でスクロールする */
-@media (max-width: 1023px) {
-  .sx-home {
-    flex: none;
-    height: 100dvh;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .sx-home > * { flex-shrink: 0; }
-  .sx-home > .stage {
-    flex: 1 1 var(--stage-h);
-    height: auto;
-    min-height: 112px;
-    max-height: var(--stage-h);
-  }
-  .stage__bust {
-    width: auto;
-    height: min(var(--face-xl), calc(100% - 44px));
-    aspect-ratio: 1;
-  }
-}
-/* 背の低い画面（小さいスマホ・アドレスバーが出ているとき）は、ボタンと余白を少し詰める */
-@media (max-width: 1023px) and (max-height: 760px) {
-  .sx-home { --cmd-h: 76px; }
-  .pred { height: 56px; }
-  .cmds { padding: var(--sp-4) var(--sp-3) var(--sp-2); }
-  .status { padding: var(--sp-1) var(--sp-4) var(--sp-2); gap: var(--sp-1); }
-  .cmd__combo { top: 22px; right: 3px; width: 18px; height: 18px; font-size: var(--fs-2xs); border-width: 1.5px; }
-}
+/* ===== フェーズ4-1：スマホの縦画面 =====
+ * 育成メインは見やすさ重視：舞台（空と選手）は元の大きさのまま。入らなければ画面がスクロールする。
+ * （舞台を縮めると、練習のあとに跳ねる数字が隠れてしまうため。2026-12-10 の要望で戻した） */
 
 /* 能力アップ：スマホでは1つの能力を1行にまとめ、9つが1画面に入るようにする */
 @media (max-width: 1023px) {
   .ability { gap: var(--sp-2); }
   .ability__wallet { padding-bottom: 0; }
-  .ability__list { gap: 4px; padding-bottom: var(--sp-2); }
+  .ability__list { gap: var(--sp-2); padding-bottom: var(--sp-3); }
   .ability__list .arow {
     position: relative;
     flex-direction: row;
     align-items: center;
     gap: var(--sp-1);
     min-height: 0;
-    padding: 3px var(--sp-2) 7px;
+    padding: var(--sp-2) var(--sp-3) 10px;
   }
   .ability__list .arow__top { flex: 1; min-width: 0; gap: 4px; }
-  .ability__list .arow__name { width: 4.6em; font-size: var(--fs-xs); }
+  .ability__list .arow__name { width: 5em; font-size: var(--fs-sm); }
   /* 能力のバーは行の下に細く敷く */
   .ability__list .arow__bar {
     position: absolute;
@@ -1953,19 +1925,8 @@ div.obcard { cursor: default; }
   .ability__list .arow__bottom { flex: none; gap: 4px; }
   .ability__list .cost-chips__label { display: none; }
   .ability__list .arow__btns { gap: 4px; }
-  .ability__list .arow__btn { width: 38px; min-height: 38px; }
+  .ability__list .arow__btn { width: var(--tap); min-height: var(--tap); }
 }
-@media (max-width: 1023px) and (max-height: 760px) {
-  /* 背の低い画面では、育成の画面の見出し・下の帯を少し低く */
-  .sx-screen > .screen-header { margin-top: var(--sp-2); margin-bottom: 0; }
-  .sx-screen > .screen-header .screen-header__row { min-height: 44px; }
-  .sx-screen > .bottom-bar { padding-top: var(--sp-2); padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom)); }
-  .ability__list .arow { padding: 2px var(--sp-2) 6px; }
-  .ability__list .arow__btn { width: 36px; min-height: 34px; }
-  .ability > .tabs { height: 38px; }
-  .ability__list { padding-bottom: 0; }
-}
-
 /* 記録会を選ぶ：スマホではカードを詰めて、出られる記録会が1画面に入るように */
 @media (max-width: 1023px) {
   .meetsel__state { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-3); }
@@ -2009,8 +1970,6 @@ div.obcard { cursor: default; }
   .announce__foot { gap: var(--sp-2); }
   .announce .twin { padding-bottom: var(--sp-1); }
   .announce .twin__box { min-height: 88px; }
-  .board--many .board__row { min-height: 38px; }
-  .board--many .board__who .face-frame { width: 26px; height: 26px; }
   /* 監督のひとことと同じ内容なので、背の低い画面では説明を省く */
   .announce__out small { display: none; }
   .announce { padding-top: var(--sp-2); }
@@ -2025,13 +1984,9 @@ div.obcard { cursor: default; }
   .newgame__lead { display: none; }
 }
 
-/* 記録会の結果：スマホでは跳ねる数字を上に重ねて場所を取らないように。背が低ければ上位3人＋自分だけ */
+/* 記録会の結果：スマホでは跳ねる数字を上に重ねて場所を取らないように */
 @media (max-width: 1023px) {
   .meetres { gap: var(--sp-2); }
   .meetres__pops { position: absolute; top: 150px; right: var(--sp-3); }
   .meetres__main { padding: var(--sp-3) var(--sp-4); }
-}
-@media (max-width: 1023px) and (max-height: 760px) {
-  .meetres__rows li:nth-child(n + 4):not(.is-me) { display: none; }
-  .meetres__next { margin-top: var(--sp-2); }
 }
