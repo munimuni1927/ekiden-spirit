@@ -7,8 +7,9 @@ import type { CourseSegment, ViewCourse } from '../../core/race/viewer';
 
 /** 道の点の間隔（m） */
 export const PATH_STEP_M = 10;
-/** 区間が変わるとき、向きを切り替える距離（m） */
+/** 区間が変わるとき、向きを切り替える距離（m）＝ 基本 ＋ 向きの差（ラジアン）× 係数。区間の長さの6割まで */
 const TURN_BLEND_M = 400;
+const TURN_BLEND_PER_RAD_M = 600;
 /** トラック1周（m）と、直線・カーブの大きさ */
 const TRACK_LAP_M = 400;
 const TRACK_STRAIGHT_M = 84.39;
@@ -86,11 +87,16 @@ export function buildPath(course: ViewCourse): CoursePath {
   let prevHeading = 0;
   let segIdx = 0;
   let segStartHeading = 0;
+  let blendM = TURN_BLEND_M;
   for (let i = 0; i <= n; i++) {
     const m = Math.min(totalM, i * PATH_STEP_M);
     while (segIdx < course.segments.length - 1 && m >= (course.segments[segIdx].startKm + course.segments[segIdx].distanceKm) * 1000) {
       segIdx++;
       segStartHeading = prevHeading;
+      const sg = course.segments[segIdx];
+      const b0 = sg.headingDeg !== null ? (sg.headingDeg * Math.PI) / 180 : segStartHeading;
+      const turn = Math.abs(angleDiff(segStartHeading, segHeading(sg, 0, b0)));
+      blendM = Math.min(TURN_BLEND_M + turn * TURN_BLEND_PER_RAD_M, sg.distanceKm * 1000 * 0.6);
     }
     const seg = course.segments[segIdx];
     const localM = m - seg.startKm * 1000;
@@ -98,8 +104,8 @@ export function buildPath(course: ViewCourse): CoursePath {
     let heading = segHeading(seg, localM, base);
     if (i === 0) prevHeading = heading;
     // 区間の始めは、前の区間の向きからなめらかにつなぐ
-    if (segIdx > 0 && localM < TURN_BLEND_M) {
-      const t = localM / TURN_BLEND_M;
+    if (segIdx > 0 && localM < blendM) {
+      const t = localM / blendM;
       const s = t * t * (3 - 2 * t);
       heading = segStartHeading + angleDiff(segStartHeading, heading) * s;
     }

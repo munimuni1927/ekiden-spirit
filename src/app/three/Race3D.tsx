@@ -44,15 +44,11 @@ const SKY: Record<Weather['sky'], number> = {
 };
 
 /**
- * 表示する位置。レースは1秒ずつ進むので、前の位置から今の位置までを、前回の更新の間隔をかけて動かす
- * （遅れは最大でも1回の更新ぶん。速く再生しても置いていかれない）
+ * 表示する位置。レースの時計（小数）が進んだぶんだけ、今のペースで前に進める。
+ * 1秒ごとに届く本当の位置とのずれは、少しずつ吸収する（速く再生しても、なめらかで遅れない）
  */
 interface Smoothed {
   m: number;
-  from: number;
-  to: number;
-  tChange: number;
-  interval: number;
   lat: number;
   phase: number;
   seen: number;
@@ -77,9 +73,10 @@ export function Race3D(props: Race3DProps) {
     if (!wrap) return;
     let renderer: THREE.WebGLRenderer;
     try {
+      // 画面の細かいスマホ（2倍以上）は、ふちのギザギザが目立たないので、軽くするため AA（ふちをなめらかにする処理）を切る
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: 'low-power',
+        antialias: (window.devicePixelRatio || 1) < 2,
+        powerPreference: 'high-performance',
       });
     } catch {
       setFailed(true);
@@ -113,6 +110,11 @@ export function Race3D(props: Race3DProps) {
     buildGates(scene, path, course, keep);
     const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
     const scenery = makeScenery(scene, keep, path.track);
+    // 遠くの地面：道のまわりの草地の外に見える、大きな平らな地面。カメラについて動き、近くの道でいちばん低い高さに置く
+    const far = new THREE.Mesh(keep(new THREE.PlaneGeometry(4000, 4000)), keep(new THREE.MeshLambertMaterial({ color: 0x6f9f55 })));
+    far.rotation.x = -Math.PI / 2;
+    far.visible = !path.track;
+    scene.add(far);
     const markerGeo = keep(new THREE.ConeGeometry(0.28, 0.5, 4));
     markerGeo.rotateX(Math.PI);
     const marker = new THREE.InstancedMesh(markerGeo, keep(new THREE.MeshBasicMaterial({ color: 0xffd23f })), 8);
@@ -138,6 +140,8 @@ export function Race3D(props: Race3DProps) {
     let frame = 0;
     let camPos: THREE.Vector3 | null = null;
     let lastFocus = '';
+    let lastSimT = 0;
+    let camY: number | null = null;
     const camLook = new THREE.Vector3();
     let sceneryBucket = Number.NaN;
     let raf = 0;
@@ -157,24 +161,24 @@ export function Race3D(props: Race3DProps) {
       const keyOf = (s: LiveStanding) => s.runnerId ?? s.teamId;
 
       // 位置（スキップしたとき・大きく飛んだときは置き直す）
+      const simT = L.simT ?? L.t ?? 0;
+      const frac = Math.max(0, Math.min(1, simT - (L.t ?? simT)));
+      const dSim = Math.max(0, Math.min(10, simT - lastSimT));
+      lastSimT = simT;
+      const kCorr = 1 - Math.exp(-dt * 6);
       for (const s of rows) {
         const key = keyOf(s);
-        const m = s.posKm * 1000;
+        const speed = s.paceSPerKm ? 1000 / s.paceSPerKm : 0;
+        const target = s.posKm * 1000 + speed * frac;
         const o = smooth.get(key);
-        if (!o || snap || Math.abs(o.m - m) > 300) {
-          smooth.set(key, { m, from: m, to: m, tChange: now, interval: 100, lat: laneOf(key, LANE_HALF), phase: hash01(key) * 6.28, seen: frame });
+        if (!o || snap || Math.abs(o.m - target) > 300) {
+          smooth.set(key, { m: target, lat: laneOf(key, LANE_HALF), phase: hash01(key) * 6.28, seen: frame });
           continue;
         }
-        if (m !== o.to) {
-          o.from = o.m;
-          o.to = m;
-          o.interval = Math.max(16, Math.min(400, now - o.tChange));
-          o.tChange = now;
-        }
-        const f = Math.min(1, (now - o.tChange) / o.interval);
-        o.m = o.from + (o.to - o.from) * f;
+        o.m += speed * dSim;
+        o.m += (target - o.m) * kCorr;
         // 止まっている（一時停止中）ときは、足も止める
-        if (now - o.tChange < o.interval * 1.5 + 50) o.phase += dt * 2 * Math.PI * 1.45;
+        if (dSim > 0) o.phase += dt * 2 * Math.PI * 1.45;
         o.seen = frame;
       }
       if (frame % 120 === 0) for (const [key, o] of smooth) if (o.seen < frame - 60) smooth.delete(key);
@@ -206,15 +210,13 @@ export function Race3D(props: Race3DProps) {
         look = new THREE.Vector3(t.x, (t.y + f.y) / 2 + 1.0, t.z);
       }
       // 追う選手・カメラを変えたとき、離れすぎたときは、すぐ切り替える（カメラが飛んでいくと分かりにくい）
-      if (!camPos || snap || focusKey !== lastFocus || camPos.distanceTo(desired) > 40) {
-        camPos = desired.clone();
-        camLook.copy(look);
-        lastFocus = focusKey;
-      } else {
-        const kc = 1 - Math.exp(-dt * 10);
-        camPos.lerp(desired, kc);
-        camLook.lerp(look, kc);
-      }
+      // カメラは選手にぴったりつける（追いかけて遅れると、速いときにガタつく）。高さだけ少しなめらかに
+      const cut = !camPos || snap || focusKey !== lastFocus;
+      lastFocus = focusKey;
+      if (cut || camY === null) camY = desired.y;
+      else camY += (desired.y - camY) * (1 - Math.exp(-dt * 6));
+      camPos = desired.setY(camY);
+      camLook.copy(look);
       camera.position.copy(camPos);
       camera.lookAt(camLook);
       sun.position.set(camPos.x - 60, camPos.y + 120, camPos.z + 40);
@@ -248,6 +250,12 @@ export function Race3D(props: Race3DProps) {
       if (bucket !== sceneryBucket) {
         sceneryBucket = bucket;
         scenery.place(path, fm, course);
+        if (!path.track) {
+          let low = Infinity;
+          for (let m = fm - 400; m <= fm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
+          const c = pointAt(path, fm);
+          far.position.set(c.x, low - 4, c.z);
+        }
       }
       scenery.animate(now);
 
@@ -437,7 +445,7 @@ function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { di
     return;
   }
   const end = path.totalM;
-  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 20, -90, 90, -0.06)), lam(0x7db35e)));
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 20, -160, 160, -0.06)), lam(0x7db35e)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF - 1.2, -ROAD_HALF, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF, ROAD_HALF + 1.2, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF, ROAD_HALF, 0)), lam(0x5d6066)));

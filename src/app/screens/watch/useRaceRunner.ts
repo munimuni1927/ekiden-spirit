@@ -330,7 +330,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const control = controlId ? v.controlState(controlId) : null;
       R.controlling = !!control;
       R.highlight = v.t < R.hlUntil || nearHighlight(v, myRow, st);
-      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight };
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight, t: v.t, simT: v.t };
       // 自分の区間が始まったら、いったん止めて知らせる
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
@@ -470,6 +470,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
           showToast(`${viewer.dayLabel}がスタート`);
         }
       }
+      // 1秒の途中も、3D の選手をなめらかに動かす
+      if (!viewer.done) live.current.simT = viewer.t + acc;
       if (viewer.done) {
         refresh(viewer, true);
         setPlaying(false);
