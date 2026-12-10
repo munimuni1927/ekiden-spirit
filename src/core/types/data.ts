@@ -208,7 +208,16 @@ export interface QualifierData {
     /** 合計タイムに数える人数 */
     countedTop: number;
     /** 組分け（全日本の関東地区選考会：4組×各校2人） */
-    heats?: { count: number; runnersPerTeamPerHeat: number; labels?: string[] };
+    heats?: {
+      count: number;
+      runnersPerTeamPerHeat: number;
+      labels?: string[];
+      /**
+       * 組ごとの前半の様子見（ペースを落とす割合。−0.05 = 5%）。実際は下の組ほどチームで固まって走るため遅い。
+       * ない組は一斉スタートの標準（balance の massStartPacingShift）
+       */
+      pacingShift?: number[];
+    };
     scoring: 'sum-time';
   };
   entryStandard?: { event: EventId; maxS: number; note?: string };

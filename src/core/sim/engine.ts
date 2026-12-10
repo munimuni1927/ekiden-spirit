@@ -446,8 +446,11 @@ export class RaceEngine {
       eStar = avail > 0 ? Math.pow(avail / (S.energyBudget * remFrac), 1 / S.effortExponent) : S.effortMin;
     }
     eStar = Math.max(S.effortMin, Math.min(S.effortMax, eStar));
+    // 様子見のあいだは、余った力を前半に使わず終盤の勝負までとっておく
+    const tactical = r.tacticalShift !== 0 && ctx.progress < S.tacticalUntilProgress;
+    if (tactical) eStar = Math.min(eStar, 1);
     let effort = (r.judgmentW * eStar + (1 - r.judgmentW)) * (1 + r.pacingBias * (1 - ctx.progress));
-    if (r.tacticalShift !== 0 && ctx.progress < S.tacticalUntilProgress) effort *= 1 + r.tacticalShift;
+    if (tactical) effort *= 1 + r.tacticalShift;
 
     // 監督の指示
     if (r.directive) {

@@ -63,6 +63,12 @@ const GHOST_DECEL = 1.0;
 const GHOST_BOW_S = 4;
 const GHOST_LIFE_S = 30;
 /** ゴールの先にのばす道の長さ（m） */
+/** トラックの横からのカメラ：選手より前（m）、外側のレーンの外（m） */
+const TRACK_SIDE_AHEAD_M = 11;
+const TRACK_SIDE_OUT_M = 3;
+const TRACK_SIDE_VIEW_M = 7;
+/** カメラは真下の道（地面）からこの高さ（m）より下に行かない */
+const CAM_MIN_ABOVE_M = 1.2;
 const GROUND_PAST_GOAL_M = 150;
 /** ゴールの据え置きカメラを置く、ゴールの先の距離（m） */
 const GOAL_CAM_AHEAD_M = 30;
@@ -671,6 +677,12 @@ export function Race3D(props: Race3DProps) {
         const t = pointAt(path, fm, flat);
         desired = new THREE.Vector3(p.x, p.y + 3.0, p.z);
         look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
+      } else if (shot === 'side' && path.track) {
+        // トラック：外側のレーンの外、少し前から、斜めに走ってくる選手を撮る（テレビの中継のように）
+        const p = pointAt(path, cm + TRACK_SIDE_AHEAD_M, TRACK_IN + TRACK_LANE_W * TRACK_LANES + TRACK_SIDE_OUT_M);
+        const t = pointAt(path, cm + 1, clat);
+        desired = new THREE.Vector3(p.x, p.y + 2.2, p.z);
+        look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
       } else if (shot === 'side') {
         // 歩道（観客より道の側）から、少し前で選手を迎えるように撮る
         const p = pointAt(path, cm + 6, -(ROAD_HALF + 0.4));
@@ -688,9 +700,17 @@ export function Race3D(props: Race3DProps) {
       // カメラは選手にぴったりつける（追いかけて遅れると、速いときにガタつく）。高さだけ少しなめらかに
       const cut = !camPos || snap || focusKey !== lastFocus;
       lastFocus = focusKey;
-      if (cut || camY === null) camY = desired.y;
-      else camY += (desired.y - camY) * (1 - Math.exp(-dt * 6));
-      camPos = desired.setY(camY);
+      // 高さは「追う選手の足もとからの高さ」をなめらかにする（標高そのものをなめらかにすると、
+      // 速く再生したときに上り坂で追いつかず、カメラが地面にめり込む）
+      const footY = shot === 'gate' ? 0 : pointAt(path, fm, flat).y;
+      if (cut || camY === null) camY = desired.y - footY;
+      else camY += (desired.y - footY - camY) * (1 - Math.exp(-dt * 6));
+      camPos = desired.setY(footY + camY);
+      // カメラの真下の地面より、いつも少し上に
+      if (shot !== 'gate') {
+        const under = pointAt(path, shot === 'side' ? cm + 6 : cm - 8).y;
+        if (camPos.y < under + CAM_MIN_ABOVE_M) camPos.y = under + CAM_MIN_ABOVE_M;
+      }
       if (cut || shot !== 'gate') camLook.copy(look);
       else camLook.lerp(look, 1 - Math.exp(-dt * GATE_LOOK_RATE));
       camera.position.copy(camPos);
@@ -698,7 +718,11 @@ export function Race3D(props: Race3DProps) {
       // ゴールの据え置きは望遠（遠くから来る選手も大きく映す）
       // 据え置き（中継所・ゴール）は、テレビのカメラマンのように選手との距離に合わせて寄る（画面の縦に ZOOM_VIEW_M ぶん映す）
       let fov = 50;
-      if (shot === 'gate') {
+      if (shot === 'side' && path.track) {
+        // トラックの横は望遠で（画面の縦に TRACK_SIDE_VIEW_M ぶん）
+        const dist = Math.max(1, camPos.distanceTo(camLook));
+        fov = Math.max(ZOOM_MIN_FOV, Math.min(50, (2 * Math.atan(TRACK_SIDE_VIEW_M / 2 / dist) * 180) / Math.PI));
+      } else if (shot === 'gate') {
         const dist = Math.max(1, camPos.distanceTo(camLook));
         const view = goalHold ? GOAL_HOLD_VIEW_M : ZOOM_VIEW_M;
         fov = Math.max(goalHold ? 8 : ZOOM_MIN_FOV, Math.min(50, (2 * Math.atan(view / 2 / dist) * 180) / Math.PI));

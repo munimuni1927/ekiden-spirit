@@ -235,6 +235,7 @@ export class HeatSelectionSim {
       weather: { ...this.weather, tempC: Math.round((this.weather.tempC - h * 0.5) * 10) / 10 },
       participants: this.input.teams.flatMap((t) => t.heats[h] ?? []),
       specials: this.input.specials,
+      pacingShift: this.input.data.format.heats?.pacingShift?.[h],
     });
   }
 

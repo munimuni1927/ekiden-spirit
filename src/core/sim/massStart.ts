@@ -16,6 +16,8 @@ export interface MassStartInput {
   checkpointsKm?: number[];
   /** 抜いた・抜かれたのイベントを出すか（人数が少ないときだけ） */
   detailedEvents?: boolean;
+  /** 前半の様子見（なければ balance の massStartPacingShift） */
+  pacingShift?: number;
 }
 
 export interface MassStartRow extends IndividualResult {
@@ -47,7 +49,7 @@ export class MassStartSim {
         key: p.runnerId,
         checkpointsM: cps,
         directives: 0,
-        pacingShift: BALANCE.sim.massStartPacingShift,
+        pacingShift: input.pacingShift ?? BALANCE.sim.massStartPacingShift,
         followChance: BALANCE.sim.massStartFollowChance,
       });
     }

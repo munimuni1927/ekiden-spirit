@@ -65,15 +65,15 @@ export const BALANCE = {
     tacticalUntilProgress: 0.85,
     firstLegFollowChance: 0.95,
     /** 一斉スタート（予選会・選考会・記録会）も前半は集団で様子見する */
-    massStartPacingShift: -0.015,
+    massStartPacingShift: -0.008,
     massStartFollowChance: 0.85,
     /** 様子見のあいだ、集団の先頭は後ろの選手よりこの割合だけ速いペースにとどめる（最大で packLeadMaxSlow まで落とす） */
     packLeadWait: 0.003,
-    packLeadMaxSlow: 0.02,
+    packLeadMaxSlow: 0.04,
 
     /** その日の出来（安定感が低いほどばらつく） */
     dayFormSdBase: 0.006,
-    dayFormSdScale: 0.014,
+    dayFormSdScale: 0.010,
     /** 走っている途中の小さな揺らぎ */
     noiseSdBase: 0.002,
     noiseSdScale: 0.006,
@@ -196,6 +196,8 @@ export const BALANCE = {
     abilityBase: 44,
     abilityPerStrength: 0.4,
     abilitySd: 6,
+    /** チームの平均が強さから決まる平均からずれたとき、この割合だけ戻す（たまたま強すぎる大学ができて大差がつかないように） */
+    rosterNormalize: 0.85,
     /** エース（チームに1〜2人）の上乗せ */
     aceBonus: 8,
     rosterSize: 20,

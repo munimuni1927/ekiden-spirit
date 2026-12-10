@@ -115,6 +115,20 @@ export function generateRoster(
       pb: estimatePbs(rng, a),
     });
   }
+  // 大学の強さとのずれをならす：選手ごとの乱数が偏って、ある大学だけ全体に強すぎる・弱すぎることがないように
+  // （チームの平均が「強さから決まる平均」からずれたぶんの rosterNormalize 割を戻す。選手どうしの差はそのまま）
+  let drift = 0;
+  runners.forEach((r, i) => {
+    const expect = mean + T.gradeSpread[r.grade - 1] + (i < aces ? T.aceBonus : 0);
+    drift += (r.ability.speed + r.ability.stamina) / 2 - expect;
+  });
+  const shift = (drift / runners.length) * T.rosterNormalize;
+  if (shift !== 0) {
+    for (const r of runners) {
+      r.ability = { ...r.ability, speed: clampStat(r.ability.speed - shift), stamina: clampStat(r.ability.stamina - shift) };
+      r.pb = estimatePbs(rng, r.ability);
+    }
+  }
   return runners.sort((x, y) => overallOf(y.ability) - overallOf(x.ability));
 }
 
