@@ -353,7 +353,10 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       R.controlling = !!control;
       R.highlight = v.t < R.hlUntil || nearHighlight(v, myRow, st);
       R.relaySlow = v.kind === 'ekiden' && (v.t < R.relayUntil || nearRelay(v, [myRow, st.find((s) => !s.finished) ?? null]));
-      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight || R.relaySlow, relaySlow: R.relaySlow, t: v.t, simT: v.t };
+      // 1秒の途中の時計（simT）は、同じ秒のあいだは残す（順位の表示だけ更新したとき、3D の選手が一瞬止まってから飛ばないように）
+      const prevSimT = live.current.simT;
+      const simT = prevSimT !== undefined && prevSimT >= v.t && prevSimT < v.t + 1 ? prevSimT : v.t;
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight || R.relaySlow, relaySlow: R.relaySlow, t: v.t, simT };
       // 自分の区間が始まったら、いったん止めて知らせる
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {

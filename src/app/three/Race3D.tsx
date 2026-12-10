@@ -55,6 +55,17 @@ const PERF_WINDOW_MS = 2000;
 const PERF_SLOW_FRAME_MS = 26;
 const PERF_MIN_RATIO = 0.75;
 
+/**
+ * 先頭を追うカメラ：先頭が入れ替わっても、新しい先頭がこの距離（m）以上前に出て、それがレースの時間でこの秒数続くまでは前の先頭を追う
+ * （抜きつ抜かれつのたびにカメラが行き来しない）。LEAD_SWITCH_FAR_M 以上離れたらすぐ移る
+ */
+const LEAD_SWITCH_M = 3;
+const LEAD_SWITCH_S = 15;
+const LEAD_SWITCH_FAR_M = 25;
+/** 追う選手が変わっても、近い（この距離 m 以内）ならカメラは切らずに、すべるように移る。移る速さ（1/秒） */
+const GLIDE_MAX_M = 60;
+const GLIDE_RATE = 2.5;
+
 /** 一度に描く選手の最大数 */
 const MAX_RUNNERS = 120;
 /** 選手を描く範囲（カメラが追う選手から後ろ・前, m） */
@@ -203,6 +214,17 @@ export function Race3D(props: Race3DProps) {
     let frame = 0;
     let camPos: THREE.Vector3 | null = null;
     let lastFocus = '';
+    /** 先頭カメラが追っている選手と、新しい先頭が前に出はじめた時刻 */
+    let leadKey = '';
+    let leadChallenger = '';
+    let leadSince = 0;
+    /** すべるように移るときの、カメラの位置のずれ（距離・横） */
+    let glideM = 0;
+    let glideLat = 0;
+    let lastRunnerKey = '';
+    let lastShot: Shot | '' = '';
+    let lastCamM = 0;
+    let lastCamLat = 0;
     let lastSimT = 0;
     let camY: number | null = null;
     let autoShot: Shot = 'back';
@@ -326,7 +348,30 @@ export function Race3D(props: Race3DProps) {
       const want = opt.current.target;
       const mine = rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
       const lead = [...rows].sort((a, b) => a.rank - b.rank)[0];
-      const focus = (want === 'my' ? mine : undefined) ?? lead;
+      // 先頭カメラは、入れ替わりがはっきりするまで前の先頭を追う
+      let camLead = lead;
+      if (lead) {
+        const cur = rows.find((r) => keyOf(r) === leadKey);
+        const lm = smooth.get(keyOf(lead))?.m ?? 0;
+        const cm = cur ? (smooth.get(leadKey)?.m ?? 0) : -Infinity;
+        if (!cur || snap || keyOf(lead) === leadKey) {
+          leadKey = keyOf(lead);
+          leadChallenger = '';
+        } else if (lm - cm >= LEAD_SWITCH_M) {
+          if (leadChallenger !== keyOf(lead)) {
+            leadChallenger = keyOf(lead);
+            leadSince = simT;
+          }
+          if (simT - leadSince >= LEAD_SWITCH_S || lm - cm > LEAD_SWITCH_FAR_M) {
+            leadKey = keyOf(lead);
+            leadChallenger = '';
+          }
+        } else {
+          leadChallenger = '';
+        }
+        camLead = rows.find((r) => keyOf(r) === leadKey) ?? lead;
+      }
+      const focus = (want === 'my' ? mine : undefined) ?? camLead;
       const fs = focus ? smooth.get(keyOf(focus)) : undefined;
       const fm = fs?.m ?? 0;
       const flat = fs?.lat ?? 0;
@@ -354,7 +399,28 @@ export function Race3D(props: Race3DProps) {
         shotGate = autoGate;
       }
       // 据え置きのあいだは、タスキを渡しても（追う選手が変わっても）カメラを切らない
-      const focusKey = focus ? (shot === 'gate' ? `gate:${shotGate}` : `${keyOf(focus)}:${shot}`) : '';
+      let focusKey = focus ? (shot === 'gate' ? `gate:${shotGate}` : `${keyOf(focus)}:${shot}`) : '';
+      const runnerKey = focus ? keyOf(focus) : '';
+      if (focus && shot !== 'gate' && camPos && !snap && shot === lastShot && runnerKey !== lastRunnerKey && Math.abs(lastCamM - fm) <= GLIDE_MAX_M) {
+        // 近くの選手へ移るときは切らずに、今のカメラの位置からすべらせる
+        glideM = lastCamM - fm;
+        glideLat = lastCamLat - flat;
+        lastFocus = focusKey;
+      } else if (focusKey !== lastFocus) {
+        glideM = 0;
+        glideLat = 0;
+      }
+      const kGlide = Math.exp(-dt * GLIDE_RATE);
+      glideM *= kGlide;
+      glideLat *= kGlide;
+      if (Math.abs(glideM) < 0.01) glideM = 0;
+      lastRunnerKey = runnerKey;
+      lastShot = shot;
+      // カメラが撮る場所（すべらせている間は少しずれる）
+      const cm = fm + glideM;
+      const clat = flat + glideLat;
+      lastCamM = cm;
+      lastCamLat = clat;
 
       // カメラ
       let desired: THREE.Vector3;
@@ -368,14 +434,14 @@ export function Race3D(props: Race3DProps) {
         look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
       } else if (shot === 'side') {
         // 歩道（観客より道の側）から、少し前で選手を迎えるように撮る
-        const p = pointAt(path, fm + 6, -(ROAD_HALF + 0.4));
-        const t = pointAt(path, fm + 1, flat);
+        const p = pointAt(path, cm + 6, -(ROAD_HALF + 0.4));
+        const t = pointAt(path, cm + 1, clat);
         desired = new THREE.Vector3(p.x, p.y + 1.7, p.z);
         look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
       } else {
-        const p = pointAt(path, fm - 8, flat * 0.6);
-        const t = pointAt(path, fm + 14, flat * 0.3);
-        const f = pointAt(path, fm, flat);
+        const p = pointAt(path, cm - 8, clat * 0.6);
+        const t = pointAt(path, cm + 14, clat * 0.3);
+        const f = pointAt(path, cm, clat);
         desired = new THREE.Vector3(p.x, Math.max(p.y, f.y) + 3.0, p.z);
         look = new THREE.Vector3(t.x, (t.y + f.y) / 2 + 1.0, t.z);
       }
@@ -392,8 +458,8 @@ export function Race3D(props: Race3DProps) {
       // ワイプ：メインが先頭でなければ先頭、メインが先頭なら自チーム（自チームが先頭なら2位）
       let wsub: LiveStanding | undefined;
       let wkind: 'top' | 'my' | 'second' | null = null;
-      if (focus && lead && focus !== lead) {
-        wsub = lead;
+      if (focus && camLead && focus !== camLead) {
+        wsub = camLead;
         wkind = 'top';
       } else if (mine && focus !== mine) {
         wsub = mine;
