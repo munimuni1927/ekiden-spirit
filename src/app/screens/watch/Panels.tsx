@@ -191,10 +191,18 @@ export function PlayerControlPanel({
     <section className="directive pctl" aria-label="自分の走りを操作">
       <div className="directive__head">
         {face}
-        <UniPill team={team} my />
+        <span className="pctl__pill">
+          <UniPill team={team} my />
+        </span>
         <span className="directive__who">{row?.sectionNo ? `${row.sectionNo}区 ` : ''}あなた</span>
         {rank !== null && <span className="directive__rank">{rank}位</span>}
-        <span className="pctl__rest">のこり {(st.remainingM / 1000).toFixed(1)}km</span>
+        <span className="pctl__rest">
+          残り {(st.remainingM / 1000).toFixed(1)}km
+          <small className="pctl__gaps">
+            前 {gap(st.aheadM)}
+            <span className="pctl__behind"> 後 {gap(st.behindM)}</span>
+          </small>
+        </span>
         {st.bondBoost > 0 && <span className="pctl__bond">絆リレー</span>}
       </div>
       <div className="pctl__gauges">
@@ -211,9 +219,6 @@ export function PlayerControlPanel({
             <i style={{ width: `${spirit}%` }} />
           </span>
           <b>{spirit}</b>
-        </div>
-        <div className="pctl__gaps">
-          <small>前</small> {gap(st.aheadM)} <small>後</small> {gap(st.behindM)}
         </div>
       </div>
       <div className="pctl__pace" role="group" aria-label="ペース">
@@ -321,8 +326,8 @@ export function Controls({
           {hasNext ? '復路へ' : '結果へ'}
         </Button>
       ) : (
-        <Button variant="ghost" className="controls__skip" onClick={onSkip}>
-          結果へ <IconSkip size={18} />
+        <Button variant="ghost" className="controls__skip" onClick={onSkip} aria-label="結果へ">
+          <span className="controls__skiplabel">結果へ</span> <IconSkip size={18} />
         </Button>
       )}
     </div>

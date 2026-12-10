@@ -479,8 +479,6 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     (kind: RunnerCommand) => {
       if (!viewer || !controlId) return;
       if (viewer.command(controlId, kind)) {
-        const label = COMMAND_LABEL[kind];
-        if (kind === 'attack' || kind === 'follow' || kind === 'spurt') showToast(`${label}！`);
         refresh(viewer, true);
       }
     },

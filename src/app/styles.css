@@ -1568,6 +1568,7 @@ ol {
   width: auto;
 }
 .controls__skip {
+  white-space: nowrap;
   padding: 0 var(--sp-2);
   font-size: var(--fs-sm);
 }
@@ -2343,7 +2344,7 @@ ol {
 }
 .pctl__gauges {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: var(--sp-2);
 }
@@ -2383,13 +2384,31 @@ ol {
 .pctl__gauge--spirit .pctl__bar i {
   background: #f08a24;
 }
-.pctl__gaps {
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
+.pctl__rest {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.pctl__gaps small {
-  color: var(--c-ink-2);
+.pctl__gaps {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+}
+/* 狭いスマホでは、大学名と後ろとの差を省いて1行に収める */
+@media (max-width: 419px) {
+  .pctl__pill {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .pctl__behind,
+  .controls__skiplabel {
+    display: none;
+  }
+}
+/* 効果中のボタンは押せないが、薄くしない */
+.directive__btn.is-active:disabled {
+  opacity: 1;
+  color: var(--c-ink);
 }
 .pctl__pace {
   display: grid;
