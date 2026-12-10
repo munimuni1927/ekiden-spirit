@@ -164,6 +164,9 @@ export function pointAt(path: CoursePath, m: number, lateral = 0): PathPoint {
       z: a.z + (b.z - a.z) * t,
       heading: a.heading + angleDiff(a.heading, b.heading) * t,
     };
+    // ゴールの先・スタートの手前は、端の向きのまままっすぐのばす（ゴールの先のカメラ・止まる選手のため）
+    const over = m > path.totalM ? m - path.totalM : m < 0 ? m : 0;
+    if (over !== 0) p = { ...p, x: p.x + Math.sin(p.heading) * over, z: p.z - Math.cos(p.heading) * over };
   }
   if (lateral === 0) return p;
   // 右方向 = 向きを90度右に回したもの

@@ -149,12 +149,14 @@ function nearHighlight(v: RaceViewer, myRow: LiveStanding | null, st: LiveStandi
   return false;
 }
 
-/** 自チームか先頭が、中継所（ゴールは除く）のすぐ手前にいる */
+/** 自チームか先頭が、中継所かゴールのすぐ手前にいる（rows の最初は自チーム） */
 function nearRelay(v: RaceViewer, rows: (LiveStanding | null)[]): boolean {
   const segs = v.course.segments;
   for (const row of rows) {
     if (!row || row.finished) continue;
-    for (let i = 0; i < segs.length - 1; i++) {
+    for (let i = 0; i < segs.length; i++) {
+      // ゴールは、本当の先頭（1位）か自チームだけ（2位以下が次々ゴールするたびに遅くならないよう）
+      if (i === segs.length - 1 && row.rank !== 1 && row !== rows[0]) continue;
       const before = segs[i].startKm + segs[i].distanceKm - row.posKm;
       if (before >= 0 && before <= RELAY_SLOW_BEFORE_KM) return true;
     }
@@ -198,6 +200,8 @@ interface Internals {
   hlUntil: number;
   /** タスキ渡しのスローを続ける時刻（レース内の秒）と、今スローか */
   relayUntil: number;
+  /** ゴールしたチームの総合タイム（秒） */
+  finishS: Map<string, number>;
   relaySlow: boolean;
   /** 今、見どころ・自分が走っている */
   highlight: boolean;
@@ -239,6 +243,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     turnShownFor: null,
     hlUntil: -1,
     relayUntil: -1,
+    finishS: new Map(),
     relaySlow: false,
     highlight: false,
     controlling: false,
@@ -356,7 +361,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       // 1秒の途中の時計（simT）は、同じ秒のあいだは残す（順位の表示だけ更新したとき、3D の選手が一瞬止まってから飛ばないように）
       const prevSimT = live.current.simT;
       const simT = prevSimT !== undefined && prevSimT >= v.t && prevSimT < v.t + 1 ? prevSimT : v.t;
-      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight || R.relaySlow, relaySlow: R.relaySlow, t: v.t, simT };
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight || R.relaySlow, relaySlow: R.relaySlow, t: v.t, simT, finishS: R.finishS };
       // 自分の区間が始まったら、いったん止めて知らせる
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
@@ -414,6 +419,9 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
         if (v.kind === 'ekiden' && isMyHighlight(e, myTeamId, R.rankOf)) R.hlUntil = Math.max(R.hlUntil, e.t + HIGHLIGHT_EVENT_S);
         // 自チーム・先頭のタスキ渡しは、渡したあともしばらくスロー
         if (v.kind === 'ekiden' && e.type === 'relay' && (e.teamId === myTeamId || e.rank === 1)) R.relayUntil = Math.max(R.relayUntil, e.t + RELAY_SLOW_AFTER_S);
+        // ゴールも、自チーム・先頭はゴールしたあともしばらくスロー
+        if (e.type === 'finish') R.finishS.set(e.teamId, e.totalS);
+        if (v.kind === 'ekiden' && e.type === 'finish' && (e.teamId === myTeamId || e.rank === 1)) R.relayUntil = Math.max(R.relayUntil, e.t + RELAY_SLOW_AFTER_S);
         if (e.type === 'finish' && e.teamId === myTeamId) {
           showToast(`${info(e.teamId).name}がゴール！ ${e.rank}位（${formatTime(e.totalS)}）`);
         }

@@ -24,6 +24,8 @@ export interface CanvasLive {
   /** standings の時刻（レース内の秒）と、今この瞬間の時刻（小数。1秒の間をなめらかに動かすため） */
   t?: number;
   simT?: number;
+  /** ゴールしたチームの総合タイム（秒。駅伝だけ） */
+  finishS?: Map<string, number>;
 }
 
 export interface CourseCanvasProps {

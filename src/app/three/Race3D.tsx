@@ -9,6 +9,7 @@ import type { LiveStanding, ViewCourse } from '../../core/race/viewer';
 import type { Weather } from '../../core/types/race';
 import type { CanvasLive } from '../canvas/CourseCanvas';
 import type { TeamInfo } from '../lib/teams';
+import { formatTime } from '../../core/runner/performance';
 import { buildPath, hash01, laneOf, pointAt, type CoursePath } from './path';
 
 export interface Race3DProps {
@@ -44,6 +45,18 @@ const TAKEOVER_M = 15;
 const GHOST_DECEL = 1.0;
 const GHOST_BOW_S = 4;
 const GHOST_LIFE_S = 30;
+/** ゴールの先にのばす道の長さ（m） */
+const GROUND_PAST_GOAL_M = 150;
+/** ゴールの据え置きカメラを置く、ゴールの先の距離（m） */
+const GOAL_CAM_AHEAD_M = 30;
+/** ゴールした直後は、カメラを左へ回して選手を画面の右寄りに映す（ラジアン。左下の字幕にかからない） */
+const GOAL_HOLD_YAW = 0.14;
+/** ゴールの据え置きカメラの画角（度。ふだんは 50） */
+const GOAL_CAM_FOV = 30;
+/** 自チーム・先頭がゴールしたあと、ゴールを映し続ける長さ（ms） */
+const GOAL_HOLD_MS = 5000;
+/** 渡し終えた選手・ゴールした選手を一度に出す数の上限 */
+const MAX_GHOSTS = 40;
 /** タスキリレーの字幕を出す長さ（ms） */
 const CAPTION_MS = 4500;
 /** ワイプ（小窓）：メインの選手とこれ以上離れているときだけ出す（m） */
@@ -108,6 +121,13 @@ interface Ghost {
   phase: number;
   t0: number;
   stopAt: number;
+  /** タスキをかけたまま（ゴールしたアンカー） */
+  sash: boolean;
+}
+
+/** 名字だけ（字幕が選手にかぶらないよう短く） */
+function familyName(x: string): string {
+  return x.split(/[ 　]/)[0];
 }
 
 /** 秒を「+1:39」の形に */
@@ -178,6 +198,7 @@ export function Race3D(props: Race3DProps) {
 
     buildGround(scene, path, keep);
     buildGates(scene, path, course, keep);
+    const tape = path.track ? null : buildGoalTape(scene, path, course, keep);
     const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
     const scenery = makeScenery(scene, keep, path.track);
     const backdrop = makeBackdrop(scene, keep, weather?.sky ?? 'sunny', skyColor);
@@ -232,15 +253,16 @@ export function Race3D(props: Race3DProps) {
     let autoSince = 0;
     const gatesM = course.segments.map((sg) => (sg.startKm + sg.distanceKm) * 1000);
     const lastGateM = gatesM[gatesM.length - 1];
-    /** 中継所（ゴールをのぞく） */
-    const relayGatesM = gatesM.slice(0, -1);
     /** チームごとの今の走者（タスキ渡しを見つけるため） */
-    const teamCur = new Map<string, { key: string; name: string }>();
+    const teamCur = new Map<string, { key: string; name: string; sectionNo: number | null }>();
     /** 中継所で待つ次の走者の位置（受け取った走者をここから走らせる） */
     const waitPos = new Map<string, { m: number; lat: number }>();
     let ghosts: Ghost[] = [];
     let captionUntil = 0;
     let captionMine = false;
+    /** 自チーム・先頭がゴールしたあと、おまかせカメラでゴールを映し続ける（ms と、映すゴールした選手） */
+    let goalHoldUntil = 0;
+    let goalGhost: Ghost | null = null;
     let wipeAspect = 0;
     // 据え置きカメラを置く場所：駅伝は中継所とゴール、予選会・選考会はゴールだけ
     const camGates = props.sash ? gatesM : [lastGateM];
@@ -251,6 +273,27 @@ export function Race3D(props: Race3DProps) {
     let perfFrom = performance.now() + PERF_WARMUP_MS;
     let perfFrames = 0;
     const v = new THREE.Vector3();
+
+    let finished = new Set<string>();
+    /** ゴールの字幕を出したチーム */
+    let finishedTeams = new Set<string>();
+    /** 字幕（タスキリレー・ゴール）。自チームの字幕は、出ているあいだ先頭の字幕で上書きしない */
+    const showCaption = (title: string, line1: string, line2: string, teamId: string, isMine: boolean) => {
+      const el = relayRef.current;
+      const now = performance.now();
+      if (!el || (!isMine && captionMine && now <= captionUntil)) return;
+      const [a, b, c] = Array.from(el.children) as HTMLElement[];
+      a.textContent = title;
+      b.textContent = line1;
+      c.textContent = line2;
+      el.style.setProperty('--team', propsRef.current.teamInfo(teamId).color);
+      el.classList.toggle('is-mine', isMine);
+      el.classList.remove('is-on');
+      void el.offsetWidth;
+      el.classList.add('is-on');
+      captionUntil = now + CAPTION_MS;
+      captionMine = isMine;
+    };
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -274,17 +317,49 @@ export function Race3D(props: Race3DProps) {
       if (snap) {
         teamCur.clear();
         ghosts = [];
+        finished = new Set(L.standings.filter((s) => s.finished).map(keyOf));
+        finishedTeams = new Set(L.standings.filter((s) => s.finished).map((s) => s.teamId));
+      }
+      // ゴール：先頭がゴールしたらテープを切る。ゴールした選手は少し走って止まり、頭を下げる
+      if (tape) tape.set(L.standings.some((s) => s.finished));
+      for (const s of L.standings) {
+        if (!s.finished || finished.has(keyOf(s))) continue;
+        finished.add(keyOf(s));
+        // ゴールしたチームは走者が空になるので、最後に走っていた選手を探す
+        const tc = teamCur.get(s.teamId);
+        const last = s.runnerId ? { key: s.runnerId, name: s.runnerName, sectionNo: s.sectionNo ?? tc?.sectionNo ?? null } : tc;
+        const key = last?.key ?? s.teamId;
+        const o = smooth.get(key);
+        if (!o || path.track || Math.abs(o.m - lastGateM) > 150) continue;
+        smooth.delete(key);
+        ghosts.push({ teamId: s.teamId, m: Math.min(o.m, lastGateM), lat: o.lat, v: o.speed || 5, phase: o.phase, t0: simT, stopAt: -1, sash: P.sash });
+        if (ghosts.length > MAX_GHOSTS) ghosts.shift();
+        const isMine = s.teamId === P.myTeamId;
+        // 字幕は1チーム1回（予選会は1チームに何人もゴールするので、最初の1人だけ）
+        if ((isMine || s.rank === 1) && !finishedTeams.has(s.teamId)) {
+          goalHoldUntil = now + GOAL_HOLD_MS;
+          goalGhost = ghosts[ghosts.length - 1];
+          finishedTeams.add(s.teamId);
+          const tS = L.finishS?.get(s.teamId);
+          showCaption(
+            P.sash ? `ゴール　${course.segments[course.segments.length - 1]?.endPoint ?? ''}` : 'ゴール',
+            `${P.teamInfo(s.teamId).name}　${s.rank}位`,
+            `${last?.sectionNo != null ? `${last.sectionNo}区 ` : ''}${familyName(last?.name ?? '')}${tS !== undefined ? `　${formatTime(tS)}` : ''}`,
+            s.teamId,
+            isMine,
+          );
+        }
       }
       // タスキ渡し：チームの走者が中継所で変わったら、前の走者を「渡し終えた選手」に、次の走者を待っていた位置から走らせる
       for (const s of rows) {
         const key = keyOf(s);
         const cur = teamCur.get(s.teamId);
-        teamCur.set(s.teamId, { key, name: s.runnerName });
+        teamCur.set(s.teamId, { key, name: s.runnerName, sectionNo: s.sectionNo });
         if (!cur || cur.key === key || !P.sash || path.track) continue;
         const old = smooth.get(cur.key);
         const gi = old ? gatesM.findIndex((g) => Math.abs(g - old.m) < 60) : -1;
         if (!old || gi < 0 || gatesM[gi] === lastGateM) continue;
-        ghosts.push({ teamId: s.teamId, m: old.m, lat: old.lat, v: old.speed || 5, phase: old.phase, t0: simT, stopAt: -1 });
+        ghosts.push({ teamId: s.teamId, m: old.m, lat: old.lat, v: old.speed || 5, phase: old.phase, t0: simT, stopAt: -1, sash: false });
         smooth.delete(cur.key);
         const wp = waitPos.get(s.teamId);
         smooth.set(key, {
@@ -297,22 +372,14 @@ export function Race3D(props: Race3DProps) {
         });
         // 自チーム・先頭は字幕を出す（自チームを優先）
         const isMine = s.teamId === P.myTeamId;
-        if ((isMine || s.rank === 1) && (isMine || !captionMine || now > captionUntil) && relayRef.current) {
-          const info = P.teamInfo(s.teamId);
-          const el = relayRef.current;
-          const [a, b, c] = Array.from(el.children) as HTMLElement[];
-          a.textContent = `タスキリレー　${course.segments[gi].endPoint}`;
-          b.textContent = `${info.name}　${s.rank}位`;
-          // 名前は名字だけ（字幕が選手にかぶらないよう短く）
-          const family = (x: string) => x.split(/[ 　]/)[0];
-          c.textContent = `${s.sectionNo !== null ? `${s.sectionNo - 1}区 ` : ''}${family(cur.name)} → ${s.sectionNo !== null ? `${s.sectionNo}区 ` : ''}${family(s.runnerName)}`;
-          el.style.setProperty('--team', info.color);
-          el.classList.toggle('is-mine', isMine);
-          el.classList.remove('is-on');
-          void el.offsetWidth;
-          el.classList.add('is-on');
-          captionUntil = now + CAPTION_MS;
-          captionMine = isMine;
+        if (isMine || s.rank === 1) {
+          showCaption(
+            `タスキリレー　${course.segments[gi].endPoint}`,
+            `${P.teamInfo(s.teamId).name}　${s.rank}位`,
+            `${s.sectionNo !== null ? `${s.sectionNo - 1}区 ` : ''}${familyName(cur.name)} → ${s.sectionNo !== null ? `${s.sectionNo}区 ` : ''}${familyName(s.runnerName)}`,
+            s.teamId,
+            isMine,
+          );
         }
       }
       if (relayRef.current && now > captionUntil) relayRef.current.classList.remove('is-on');
@@ -374,16 +441,16 @@ export function Race3D(props: Race3DProps) {
         camLead = rows.find((r) => keyOf(r) === leadKey) ?? lead;
       }
       const baseFocus = (want === 'my' ? mine : undefined) ?? camLead;
-      // タスキリレーの中継：おまかせカメラでは、自チームか先頭が中継所に近づいたら、メインをその中継所にする
+      // タスキリレー・ゴールの中継：おまかせカメラでは、自チームか先頭が中継所・ゴールに近づいたら、メインをそこにする
       // （両方なら先に中継所に着くほう）。ふだん追っている選手は、ワイプで走りを映す
       let relaySubject: LiveStanding | undefined;
-      if (opt.current.cam === 'auto' && P.sash && !path.track) {
+      if (opt.current.cam === 'auto' && !path.track) {
         let best = Infinity;
         for (const c of [mine, camLead]) {
           if (!c) continue;
           const m = smooth.get(keyOf(c))?.m;
           if (m === undefined) continue;
-          for (const g of relayGatesM) {
+          for (const g of camGates) {
             const left = g - m;
             if (left <= GATE_CAM_BEFORE_M && left >= -GATE_CAM_AFTER_M && left < best) {
               best = left;
@@ -394,8 +461,10 @@ export function Race3D(props: Race3DProps) {
       }
       const focus = relaySubject ?? baseFocus;
       const fs = focus ? smooth.get(keyOf(focus)) : undefined;
-      const fm = fs?.m ?? 0;
-      const flat = fs?.lat ?? 0;
+      // ゴールした直後は、ゴールの据え置きのまま、止まって頭を下げる選手を映す（ワイプはふだん追う選手）
+      const goalHold = opt.current.cam === 'auto' && !!goalGhost && now < goalHoldUntil && ghosts.includes(goalGhost);
+      const fm = goalHold && goalGhost ? goalGhost.m : (fs?.m ?? 0);
+      const flat = goalHold && goalGhost ? goalGhost.lat : (fs?.lat ?? 0);
 
       // おまかせカメラ：中継所・ゴールの前後は据え置きのカメラ、見どころ（抜いた・抜かれたなど）は横、ふだんは後ろ
       let shot: Shot = opt.current.cam === 'side' ? 'side' : 'back';
@@ -420,6 +489,12 @@ export function Race3D(props: Race3DProps) {
         shotGate = autoGate;
       }
       // 据え置きのあいだは、タスキを渡しても（追う選手が変わっても）カメラを切らない
+      if (goalHold) {
+        shot = 'gate';
+        shotGate = lastGateM;
+        autoShot = 'gate';
+        autoGate = lastGateM;
+      }
       let focusKey = focus ? (shot === 'gate' ? `gate:${shotGate}` : `${keyOf(focus)}:${shot}`) : '';
       const runnerKey = focus ? keyOf(focus) : '';
       if (focus && shot !== 'gate' && camPos && !snap && shot === lastShot && runnerKey !== lastRunnerKey && Math.abs(lastCamM - fm) <= GLIDE_MAX_M) {
@@ -449,7 +524,8 @@ export function Race3D(props: Race3DProps) {
       if (shot === 'gate') {
         // 中継所の少し先の歩道から、走ってくる選手を迎える
         // 道のはし（観客より内側）の少し高いところに置く
-        const p = pointAt(path, shotGate + 11, -(ROAD_HALF - 0.6));
+        // ゴールは、テープを切って止まるまでが入るように、もっと先から撮る
+        const p = pointAt(path, shotGate + (shotGate === lastGateM ? GOAL_CAM_AHEAD_M : 11), -(ROAD_HALF - 0.6));
         const t = pointAt(path, fm, flat);
         desired = new THREE.Vector3(p.x, p.y + 2.6, p.z);
         look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
@@ -476,10 +552,17 @@ export function Race3D(props: Race3DProps) {
       camLook.copy(look);
       camera.position.copy(camPos);
       camera.lookAt(camLook);
+      // ゴールの据え置きは望遠（遠くから来る選手も大きく映す）
+      const fov = shot === 'gate' && shotGate === lastGateM ? GOAL_CAM_FOV : 50;
+      if (camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      if (goalHold) camera.rotateY(GOAL_HOLD_YAW);
       // ワイプ：中継所を映しているときは、ふだん追っている選手。ほかは、メインが先頭でなければ先頭、メインが先頭なら自チーム（自チームが先頭なら2位）
       let wsub: LiveStanding | undefined;
       let wkind: 'top' | 'my' | 'second' | null = null;
-      if (baseFocus && focus !== baseFocus) {
+      if (baseFocus && (focus !== baseFocus || goalHold)) {
         // 中継所を映しているあいだは、ふだん追っている選手の走り
         wsub = baseFocus;
         wkind = baseFocus === mine ? 'my' : 'top';
@@ -495,7 +578,7 @@ export function Race3D(props: Race3DProps) {
       }
       const ws = wsub ? smooth.get(keyOf(wsub)) : undefined;
       const wipeEl = wipeRef.current;
-      const showWipe = !!ws && !path.track && !!wipeEl && Math.abs(ws.m - fm) > WIPE_MIN_GAP_M;
+      const showWipe = !goalHold && !!ws && !path.track && !!wipeEl && Math.abs(ws.m - fm) > WIPE_MIN_GAP_M;
       const wm = ws?.m ?? 0;
       wipeKind.current = showWipe ? wkind : null;
       const inView = (m: number) => path.track || (m >= fm - SHOW_BEHIND_M && m <= fm + SHOW_AHEAD_M) || (showWipe && m >= wm - 40 && m <= wm + 160);
@@ -552,7 +635,7 @@ export function Race3D(props: Race3DProps) {
         if (!inView(g.m)) continue;
         const p = pointAt(path, g.m, g.lat);
         const pose: Pose = g.v > 2.5 ? 'run' : g.v > 0 ? 'walk' : simT - g.stopAt < GHOST_BOW_S ? 'bow' : 'stand';
-        runners.put(p.x, p.y, p.z, p.heading, g.phase, P.teamInfo(g.teamId).color, pose, false);
+        runners.put(p.x, p.y, p.z, p.heading, g.phase, P.teamInfo(g.teamId).color, pose, g.sash);
       }
       runners.end();
       marker.count = markers;
@@ -632,7 +715,7 @@ export function Race3D(props: Race3DProps) {
         }
         const info = P.teamInfo(wsub.teamId);
         const text =
-          wkind === 'top' ? `先頭 ${info.short}` : wkind === 'my' ? `自チーム ${wsub.rank}位` : `2位 ${info.short} ${gapText(wsub.gapS)}`;
+          wkind === 'top' ? (wsub.rank === 1 ? `先頭 ${info.short}` : `${wsub.rank}位 ${info.short} ${gapText(wsub.gapS)}`) : wkind === 'my' ? `自チーム ${wsub.rank}位` : `2位 ${info.short} ${gapText(wsub.gapS)}`;
         if (wipeLabelRef.current && wipeLabelRef.current.textContent !== text) wipeLabelRef.current.textContent = text;
         wipeEl.style.setProperty('--team', info.color);
       }
@@ -839,7 +922,8 @@ function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { di
     scene.add(stand);
     return;
   }
-  const end = path.totalM;
+  // ゴールの先も少し道をのばす
+  const end = path.totalM + GROUND_PAST_GOAL_M;
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 20, -160, 160, -0.06)), lam(0x7db35e)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF - 1.2, -ROAD_HALF, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF, ROAD_HALF + 1.2, -0.02)), lam(0xc9c3b4)));
@@ -863,6 +947,37 @@ function banner(text: string, keep: <T extends { dispose(): void }>(x: T) => T, 
   const tex = keep(new THREE.CanvasTexture(cv));
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+}
+
+/** ゴールテープ。先頭がゴールしたら、切れて両はしから垂れ下がる */
+function buildGoalTape(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): { set(cut: boolean): void } {
+  const p = pointAt(path, course.totalKm * 1000);
+  const mat = keep(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+  const span = (ROAD_HALF + 0.6) * 2;
+  const grp = new THREE.Group();
+  const whole = new THREE.Mesh(keep(new THREE.BoxGeometry(span, 0.13, 0.02)), mat);
+  whole.position.set(0, 1.15, 0);
+  grp.add(whole);
+  const half = keep(new THREE.BoxGeometry(1.6, 0.13, 0.02).translate(0.8, 0, 0));
+  const pieces: THREE.Mesh[] = [];
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(half, mat);
+    m.position.set(side * (span / 2), 1.15, 0);
+    // 柱から道の内側へ、下向きに垂れる
+    m.rotation.set(0, side > 0 ? Math.PI : 0, -1.2);
+    m.visible = false;
+    grp.add(m);
+    pieces.push(m);
+  }
+  grp.position.set(p.x, p.y, p.z);
+  grp.rotation.y = -p.heading;
+  scene.add(grp);
+  return {
+    set(cut) {
+      whole.visible = !cut;
+      for (const m of pieces) m.visible = cut;
+    },
+  };
 }
 
 /** スタート・中継所・ゴールのゲート */
