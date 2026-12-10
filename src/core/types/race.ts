@@ -1,6 +1,6 @@
 /** レース（シミュレーション）まわりの型 */
 import type { Ability, Condition } from './runner';
-import type { SceneryZone } from './data';
+import type { SceneryZone } from '../types/data';
 
 export interface Weather {
   tempC: number;
