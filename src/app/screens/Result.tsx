@@ -131,6 +131,18 @@ export function ResultScreen() {
     navigate('success', { view: 'raceresult' });
   };
 
+  // 監督モードから来たとき：結果を監督モードに反映してから監督室へ
+  const managerLink = useGame((st) => st.managerRace);
+  const managerGame = useGame((st) => st.manager);
+  const fromManager = !!managerLink && managerLink.key === entry.key && !!managerGame;
+  const goBackToManager = () => {
+    if (!managerLink || !managerGame) return;
+    const result = managerGame.raceDone ? managerGame.state.results[managerGame.state.results.length - 1] : managerGame.finishRace();
+    useGame.getState().commitManager();
+    useGame.getState().setManagerRace({ ...managerLink, result });
+    navigate('manager', { view: 'raceresult' });
+  };
+
   if (!finished || !info) {
     return (
       <div className="result">
@@ -261,6 +273,10 @@ export function ResultScreen() {
         {fromSuccess ? (
           <Button variant="primary" onClick={goBackToSuccess}>
             つづける
+          </Button>
+        ) : fromManager ? (
+          <Button variant="primary" onClick={goBackToManager}>
+            監督室にもどる
           </Button>
         ) : (
           <>

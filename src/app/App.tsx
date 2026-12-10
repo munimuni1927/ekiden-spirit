@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { ToastHost } from './components/Toast';
 import { isAnimOffByUrl, useRoute } from './lib/router';
 import { CardsScreen } from './screens/Cards';
+import { ManagerScreen } from './screens/Manager';
+import { ManagerNewScreen } from './screens/ManagerNew';
 import { ModesScreen } from './screens/Modes';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
@@ -56,6 +58,12 @@ export function App() {
       break;
     case 'cards':
       screen = <CardsScreen />;
+      break;
+    case 'manager':
+      screen = <ManagerScreen />;
+      break;
+    case 'manager-new':
+      screen = <ManagerNewScreen />;
       break;
     default:
       screen = <TitleScreen />;

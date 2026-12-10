@@ -9,6 +9,9 @@ import type { RaceChoice } from '../../core/race/session';
 import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type SaveData } from '../../core/save/save';
 import type { AdPlacement } from '../../core/services/ad';
 import { SuccessGame, type RaceOutcome } from '../../core/success/game';
+import { ManagerGame } from '../../core/manager/game';
+import type { ManagerRaceResult } from '../../core/types/manager';
+import { MANAGER_DATA } from '../../data/manager';
 import type { SuccessState } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
 import { createWebServices } from '../../platform/web/services';
@@ -49,6 +52,16 @@ export interface SuccessRaceLink {
   outcome?: RaceOutcome;
 }
 
+/** 監督モードの大会を観戦・結果画面で開いているときの目印 */
+export interface ManagerRaceLink {
+  choice: RaceChoice;
+  season: number;
+  seed: string;
+  key: string;
+  /** 結果画面で finishRace を呼んだあとの結果 */
+  result?: ManagerRaceResult;
+}
+
 interface GameState {
   save: SaveData;
   loaded: boolean;
@@ -62,6 +75,9 @@ interface GameState {
   game: SuccessGame | null;
   rev: number;
   successRace: SuccessRaceLink | null;
+  /** 監督モードのゲーム本体 */
+  manager: ManagerGame | null;
+  managerRace: ManagerRaceLink | null;
   load(): Promise<void>;
   setRaceSpeed(speed: 1 | 4 | 16): Promise<void>;
   saveNow(): Promise<void>;
@@ -80,6 +96,15 @@ interface GameState {
   finishGame(): ObCard | null;
   deleteCard(id: string): Promise<void>;
   setSuccessRace(link: SuccessRaceLink | null): void;
+  /** 監督モードを新しく始める */
+  newManager(opts: { universityId: string; seed: string; years: number | null }): ManagerGame;
+  /** 保存してある監督モードを続ける。なければ false */
+  resumeManager(): boolean;
+  /** 監督モードを再描画して自動セーブ */
+  commitManager(): void;
+  /** 監督モードのデータを消す */
+  clearManager(): void;
+  setManagerRace(link: ManagerRaceLink | null): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
 }
@@ -103,6 +128,8 @@ export const useGame = create<GameState>((set, get) => ({
   game: null,
   rev: 0,
   successRace: null,
+  manager: null,
+  managerRace: null,
 
   async load() {
     const save = await saveRepo.load();
@@ -203,6 +230,40 @@ export const useGame = create<GameState>((set, get) => ({
 
   setSuccessRace(link) {
     set({ successRace: link });
+  },
+
+  newManager(opts) {
+    const manager = ManagerGame.create(MANAGER_DATA, { ...opts, startYear: get().save.settings.startYear });
+    set({ manager });
+    get().commitManager();
+    return manager;
+  },
+
+  resumeManager() {
+    const st = get().save.manager;
+    if (!st) return false;
+    if (get().manager) return true;
+    set({ manager: ManagerGame.load(MANAGER_DATA, st) });
+    return true;
+  },
+
+  commitManager() {
+    const g = get().manager;
+    if (!g) return;
+    const save: SaveData = { ...get().save, manager: g.state };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  clearManager() {
+    const save: SaveData = { ...get().save };
+    delete save.manager;
+    set({ save, manager: null, managerRace: null, rev: get().rev + 1 });
+    void saveRepo.save(save);
+  },
+
+  setManagerRace(link) {
+    set({ managerRace: link });
   },
 
   adRemaining(placement) {

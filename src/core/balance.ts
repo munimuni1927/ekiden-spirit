@@ -227,6 +227,32 @@ export const BALANCE = {
   },
 
   // ---------------------------------------------------------------- 育成モード（サクセス）
+  /** 監督モード（docs/spec.md 6-3） */
+  manager: {
+    /** はじめの部員の数（学年ごとに同じ数）と、毎年入る新入生の数 */
+    rosterSize: 24,
+    freshmenPerYear: 6,
+    /** グループ分けの目安：強い順に A（主力）が何人、B（中堅）が何人。残りは C（育成） */
+    groupA: 8,
+    groupB: 8,
+    /** 練習の経験点（育成モードの trainings.exp）を能力の伸びに直す割合。1年でふつうに練習して、主な能力が +2.5〜4 くらい（AI の大学の学年ごとの差と同じくらい） */
+    expToAbility: 0.045,
+    /** 高い能力ほど伸びにくい：伸び ÷ (1 + max(0, 値 - hardFrom) / hardWidth) × (1 + max(0, 値 - topFrom) / topWidth)^2 */
+    hardFrom: 60,
+    hardWidth: 20,
+    topFrom: 85,
+    topWidth: 5,
+    /** 伸びのばらつき（0.3 = ±30%） */
+    gainSpread: 0.3,
+    /** 体力がこれより低いと、伸びが半分 */
+    tiredLine: 30,
+    /** 練習しないで休むターン（怪我など）に戻る体力 */
+    restRecover: 10,
+    /** 記録会：タイムのばらつき（割合の標準偏差）、調子1段階で速くなる割合、使う体力 */
+    meetSd: 0.012,
+    meetCondition: 0.004,
+    meetStamina: 15,
+  },
   success: {
     /** 1年のターン数（1ターン＝半月。4月前半が 0） */
     turnsPerYear: 24,

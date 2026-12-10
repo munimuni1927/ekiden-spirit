@@ -5,6 +5,7 @@ import type { AdRewardLedger } from '../ads/ledger';
 import type { StorageService } from '../services/storage';
 import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
+import type { ManagerState } from '../types/manager';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'ekiden-game/save';
@@ -33,6 +34,8 @@ export interface SaveData {
   adLedger?: AdRewardLedger;
   /** 育成モードの途中データ */
   success?: SuccessState;
+  /** 監督モードの途中データ */
+  manager?: ManagerState;
 }
 
 export function defaultSave(): SaveData {

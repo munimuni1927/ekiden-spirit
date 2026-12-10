@@ -31,6 +31,8 @@ export function ModesScreen() {
   const resumeText = st ? `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}` : ending ? 'つづきから 4年間の終わり' : '選手を育てて、三大駅伝を走ろう';
 
   const start = () => navigate(st || ending ? 'success' : 'success-new');
+  const mg = save.manager;
+  const mgText = mg ? (mg.finished ? 'つづきから まとめ' : `つづきから ${turnDate(mg.turn, mg.startYear).year}年目`) : 'チームを率いて三大駅伝へ';
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
@@ -48,6 +50,14 @@ export function ModesScreen() {
             最初からはじめる
           </button>
         )}
+        <button type="button" className="mode-main mode-main--manager" onClick={() => navigate(mg ? 'manager' : 'manager-new')}>
+          <span className="mode-main__stripe" aria-hidden="true" />
+          <span className="mode-main__text">
+            <span className="mode-main__name">監督モード</span>
+            <span className="mode-main__sub">{mgText}</span>
+          </span>
+          <IconChevron size={28} />
+        </button>
         <div className="mode-grid">
           <button type="button" className="mode-card" onClick={() => navigate('select')}>
             <i className="mode-card__stripe" aria-hidden="true" />

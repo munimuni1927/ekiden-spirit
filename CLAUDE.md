@@ -21,7 +21,8 @@
 - フェーズ4-1（バランス調整・日本記録と学生記録・スマホでスクロールなしの画面）：完了。記録は src/data/records.json
 - フェーズ4-2（大会で自分の選手を操作・絆リレー）：完了。仕様は docs/spec.md の 6-2、数値は balance.ts の control
 - フェーズ4-3（3D観戦）：完了。デザインは docs/ui-design.md 5-12、描画は src/app/three/
-- 次は 4-4（監督モード）。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-4a（監督モードの土台：部員・グループ練習・記録会・大会）：完了。仕様は docs/spec.md の 6-3、本体は src/core/manager/、画面は src/app/screens/Manager*.tsx
+- 次は 4-4b（スカウト・評判・予算・年ごとの目標・年度のふり返り）。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
