@@ -321,7 +321,7 @@ export class RaceEngine {
         arr[i].packSize = hi - lo + 1;
       }
       for (let i = 0; i < arr.length; i++) {
-        newV.set(arr[i], this.computeSpeed(arr[i], i > 0 ? arr[i - 1] : null));
+        newV.set(arr[i], this.computeSpeed(arr[i], i > 0 ? arr[i - 1] : null, i + 1 < arr.length ? arr[i + 1] : null));
       }
     }
 
@@ -431,7 +431,7 @@ export class RaceEngine {
     return { factor: gf * (1 - heatPenalty) * (1 - coldPenalty) * (1 - windPenalty) * (1 - rain), heatPenalty };
   }
 
-  private computeSpeed(r: LegRunner, ahead: LegRunner | null): number {
+  private computeSpeed(r: LegRunner, ahead: LegRunner | null, behind: LegRunner | null): number {
     const { ctx, gapAhead } = this.envContext(r, ahead);
     const drafting = gapAhead >= S.draftMinM && gapAhead <= S.draftMaxM;
     const env = this.environmentFactor(r, ctx.grade, drafting);
@@ -494,7 +494,7 @@ export class RaceEngine {
     // 前の選手について行くか（根性で判定）
     if (r.forceFollowUntilM !== null && r.dist >= r.forceFollowUntilM) r.forceFollowUntilM = null;
     const forced = r.forceFollowUntilM !== null;
-    if (ahead && gapAhead > 0 && gapAhead <= (forced ? Math.max(S.followRangeM, C.followRangeM) : S.followRangeM) && (ahead.v > v || forced)) {
+    if (ahead && gapAhead > 0 && gapAhead <= (forced ? Math.max(S.followRangeM, C.followRangeM) : S.followRangeM) && (ahead.v > v || forced || r.followKey === ahead.key)) {
       if (r.followKey !== ahead.key && (forced || !r.refused.includes(ahead.key))) {
         if (forced || this.rng.chance(r.followChance)) {
           r.followKey = ahead.key;
@@ -515,7 +515,10 @@ export class RaceEngine {
       }
       if (r.followKey === ahead.key) {
         const tol = r.followTol + (r.directive?.kind === 'chase' ? 0.02 : 0) + (forced ? C.followTolAdd : 0);
-        if (ahead.v <= v * (1 + tol) && r.energy > S.followEnergyFloor) {
+        // 様子見（前半の集団走）のあいだは、落としたペースではなく自分の本来のペースと比べる
+        // （集団のペースが自分の力で走れる範囲なら、弱い選手もついていける。そのぶん余力は減る）
+        const vCap = r.tacticalShift < 0 && ctx.progress < S.tacticalUntilProgress ? v / (1 + r.tacticalShift) : v;
+        if (ahead.v <= vCap * (1 + tol) && r.energy > S.followEnergyFloor) {
           // ついていく命令中で離されているときは、追いつくまで少し速く
           v = forced && gapAhead > S.draftMaxM ? Math.min(ahead.v * 1.02, v * (1 + tol)) : ahead.v;
         } else {
@@ -534,6 +537,11 @@ export class RaceEngine {
           }
         }
       }
+    }
+
+    // 様子見（前半の集団走）のあいだ、集団の先頭は後ろを待って飛び出さない（勝負は後半）
+    if (r.tacticalShift < 0 && ctx.progress < S.tacticalUntilProgress && behind && r.dist - behind.dist <= S.packRangeM && gapAhead > S.followRangeM) {
+      v = Math.min(v, Math.max(behind.v * (1 + S.packLeadWait), v * (1 - S.packLeadMaxSlow)));
     }
 
     // 余力の計算に使う値を保存

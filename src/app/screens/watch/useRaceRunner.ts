@@ -28,6 +28,19 @@ export const SPEED_RATES: Record<Speed, { cruise: number; highlight: number; con
   4: { cruise: 30, highlight: 8, control: 12, relay: 3 },
   16: { cruise: 120, highlight: 20, control: 40, relay: 4 },
 };
+/**
+ * 駅伝は区間が長いほど速く進める：1区間を「ふつう」のふだんの速さでおよそ SECTION_CRUISE_S 秒で見られるように
+ * （見どころ・タスキ渡しのスローを入れて1分くらい）。箱根（約21km）で約2.9倍、出雲・全日本はほぼそのまま。
+ * じっくり・育成で自分が走っているときは変えない
+ */
+const SECTION_CRUISE_S = 45;
+/** 区間の時間の見積もりに使うペース（秒/km） */
+const PACE_GUESS_S_PER_KM = 180;
+export function rateScale(v: RaceViewer, speed: Speed): number {
+  if (v.kind !== 'ekiden' || speed === 1 || v.course.segments.length === 0) return 1;
+  const km = v.course.totalKm / v.course.segments.length;
+  return Math.max(1, (km * PACE_GUESS_S_PER_KM) / (SPEED_RATES[4].cruise * SECTION_CRUISE_S));
+}
 /** タスキ渡しのスロー：中継所の手前（km）と、渡したあと（レース内の秒） */
 const RELAY_SLOW_BEFORE_KM = 0.06;
 const RELAY_SLOW_AFTER_S = 8;
@@ -494,7 +507,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const dt = Math.min(now - last, 100);
       last = now;
       const rate = SPEED_RATES[speedRef.current];
-      acc += (dt / 1000) * (R.relaySlow ? rate.relay : R.controlling ? rate.control : R.highlight ? rate.highlight : rate.cruise);
+      const k = rateScale(viewer, speedRef.current);
+      acc += (dt / 1000) * (R.relaySlow ? rate.relay : R.controlling ? rate.control : R.highlight ? rate.highlight * k : rate.cruise * k);
       const n = Math.floor(acc);
       acc -= n;
       if (n > 0 && !viewer.done) {

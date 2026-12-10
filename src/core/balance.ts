@@ -60,10 +60,16 @@ export const BALANCE = {
     pacingBiasSdBase: 0.004,
     pacingBiasSdScale: 0.03,
     /** 駅伝の1区は様子見の集団走になりやすい（前半のペースを落とす） */
-    firstLegPacingShift: -0.025,
+    firstLegPacingShift: -0.035,
     /** 様子見はレースのこの進み具合まで（そのあとは勝負） */
     tacticalUntilProgress: 0.85,
     firstLegFollowChance: 0.95,
+    /** 一斉スタート（予選会・選考会・記録会）も前半は集団で様子見する */
+    massStartPacingShift: -0.015,
+    massStartFollowChance: 0.85,
+    /** 様子見のあいだ、集団の先頭は後ろの選手よりこの割合だけ速いペースにとどめる（最大で packLeadMaxSlow まで落とす） */
+    packLeadWait: 0.003,
+    packLeadMaxSlow: 0.02,
 
     /** その日の出来（安定感が低いほどばらつく） */
     dayFormSdBase: 0.006,

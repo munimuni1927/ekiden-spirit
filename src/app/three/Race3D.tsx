@@ -123,6 +123,34 @@ const LABELS = 8;
 const DOTS = 30;
 const ROAD_HALF = 4;
 const LANE_HALF = 2.6;
+/**
+ * 集団の並び：前の選手から順に、横の場所（列）を選ぶ。その列で前の選手と PACK_GAP_M より近いなら、少し後ろに下げて見せる
+ * （エンジンでは集団の全員がほぼ同じ位置にいるため。表示だけで、順位・タイムは変えない）。
+ * 列は道なら真ん中の数列、トラックは内側から。外に出るほど LAT_COST（横1m あたり、後ろに何 m 下がるのと同じか）がかかる
+ */
+const PACK_GAP_M = 1.3;
+const PACK_MAX_BACK_M = 30;
+const ROAD_SLOTS = [0, -0.8, 0.8, -1.6, 1.6, -2.4, 2.4];
+const LAT_COST_ROAD = 1.0;
+const LAT_COST_TRACK = 1.8;
+const ROAD_PREF_HALF = 0.7;
+/** トラック：レーンの幅（m）と数。0 = レーンの真ん中の線。内側（左）が1レーン */
+const TRACK_LANE_W = 1.22;
+const TRACK_LANES = 8;
+const TRACK_IN = -(TRACK_LANE_W * TRACK_LANES) / 2;
+/** 1レーンで選手が走る位置（内側の線から 0.4m）と、外へ出るときの間隔 */
+const TRACK_LINE_LAT = TRACK_IN + 0.4;
+const TRACK_SLOTS = [0, 0.8, 1.6, 2.4].map((d) => TRACK_LINE_LAT + d);
+/** スタート：横いっぱい（トラックは8レーン）に並び、この距離（m）までに集団の並びに移る */
+const START_SLOTS_TRACK = Array.from({ length: TRACK_LANES }, (_, i) => TRACK_IN + TRACK_LANE_W * (i + 0.5));
+const START_SLOTS_ROAD = [-2.6, -1.75, -0.9, 0, 0.9, 1.75, 2.6];
+const START_SPREAD_M = 120;
+/** スタートの線の曲がり（トラックのウォーターフォールスタート）：いちばん外が内より前に出る長さ（m） */
+const WATERFALL_M = 3;
+function waterfallAt(lat: number): number {
+  const u = (lat - TRACK_IN) / (TRACK_LANE_W * TRACK_LANES);
+  return WATERFALL_M * u * u;
+}
 const SKY: Record<Weather['sky'], number> = {
   sunny: 0x9fd8ff,
   cloudy: 0xc3ccd6,
@@ -143,6 +171,10 @@ interface Smoothed {
   speed: number;
   phase: number;
   seen: number;
+  /** エンジンの位置（m）。表示の m は、集団の並びで後ろに下げたぶん（back）だけ小さい */
+  eng: number;
+  back: number;
+  backTo: number;
 }
 
 /** タスキを渡し終えた選手（少し走って止まり、頭を下げる） */
@@ -427,10 +459,13 @@ export function Race3D(props: Race3DProps) {
         smooth.set(key, {
           m: wp?.m ?? gatesM[gi],
           lat: wp?.lat ?? old.lat,
-          latTo: laneOf(key, LANE_HALF),
+          latTo: laneOf(key, ROAD_PREF_HALF),
           speed: s.paceSPerKm ? 1000 / s.paceSPerKm : 0,
           phase: 0,
           seen: frame,
+          eng: gatesM[gi],
+          back: 0,
+          backTo: 0,
         });
         // 自チーム・先頭は字幕を出す（自チームを優先）
         const isMine = s.teamId === P.myTeamId;
@@ -454,15 +489,20 @@ export function Race3D(props: Race3DProps) {
       for (const s of rows) {
         const key = keyOf(s);
         const speed = s.paceSPerKm ? 1000 / s.paceSPerKm : 0;
-        const target = s.posKm * 1000 + speed * frac;
+        const posM = s.posKm * 1000 + speed * frac;
         const o = smooth.get(key);
+        // 集団の並びで後ろに下げるぶん。トラックのスタート直後は曲がったスタートの線に合わせて外ほど前
+        const startAdj = path.track && posM < START_SPREAD_M ? waterfallAt(o?.lat ?? 0) * (1 - posM / START_SPREAD_M) : 0;
+        const target = posM - (o?.back ?? 0) + startAdj;
         if (!o || snap || Math.abs(o.m - target) > 300) {
-          const lane = laneOf(key, LANE_HALF);
-          smooth.set(key, { m: target, lat: lane, latTo: lane, speed, phase: hash01(key) * 6.28, seen: frame });
+          const lane = path.track ? TRACK_LINE_LAT : laneOf(key, ROAD_PREF_HALF);
+          smooth.set(key, { m: target, lat: lane, latTo: lane, speed, phase: hash01(key) * 6.28, seen: frame, eng: posM, back: 0, backTo: 0 });
           continue;
         }
         o.speed = speed;
-        o.lat += (o.latTo - o.lat) * (1 - Math.exp(-dSim * 0.4));
+        o.eng = posM;
+        o.back += (o.backTo - o.back) * (1 - Math.exp(-dSim * 0.8));
+        o.lat += (o.latTo - o.lat) * (1 - Math.exp(-dSim * 0.8));
         o.m += speed * dSim;
         o.m += (target - o.m) * kCorr;
         // 止まっている（一時停止中）ときは、足も止める
@@ -470,6 +510,38 @@ export function Race3D(props: Race3DProps) {
         o.seen = frame;
       }
       if (frame % 120 === 0) for (const [key, o] of smooth) if (o.seen < frame - 60) smooth.delete(key);
+      // 集団の並び：エンジンの位置の前から順に、列を選ぶ（前が詰まっていれば、少し後ろに下がるか外の列へ）
+      {
+        const order = rows
+          .map((s) => ({ key: keyOf(s), o: smooth.get(keyOf(s)) }))
+          .filter((x): x is { key: string; o: Smoothed } => !!x.o)
+          .sort((a, b) => b.o.eng - a.o.eng);
+        // 列ごとの、いちばん後ろの選手の表示の位置
+        const lastIn = new Map<number, number>();
+        for (const { key, o } of order) {
+          const start = o.eng < START_SPREAD_M && (path.track || o.eng < course.segments[0].distanceKm * 1000);
+          const slots = start && o.eng < 30 ? (path.track ? START_SLOTS_TRACK : START_SLOTS_ROAD) : path.track ? TRACK_SLOTS : ROAD_SLOTS;
+          const pref = path.track ? TRACK_LINE_LAT : laneOf(key, ROAD_PREF_HALF);
+          const latCost = start ? 0.15 : path.track ? LAT_COST_TRACK : LAT_COST_ROAD;
+          let bestLat = pref;
+          let bestM = o.eng;
+          let bestScore = -Infinity;
+          for (const lat of slots) {
+            const id = Math.round(lat * 10);
+            const last = lastIn.get(id);
+            const m = last === undefined ? o.eng : Math.min(o.eng, last - PACK_GAP_M);
+            const score = m - latCost * Math.abs(lat - pref) - 0.3 * Math.abs(lat - o.latTo);
+            if (score > bestScore) {
+              bestScore = score;
+              bestLat = lat;
+              bestM = m;
+            }
+          }
+          lastIn.set(Math.round(bestLat * 10), bestM);
+          o.latTo = bestLat;
+          o.backTo = Math.min(PACK_MAX_BACK_M, o.eng - bestM);
+        }
+      }
       // 渡し終えた選手：速さを落として道のはしへ寄り、止まったら頭を下げる
       for (const g of ghosts) {
         if (dSim <= 0) continue;
@@ -1031,6 +1103,29 @@ export function Race3D(props: Race3DProps) {
 
 // ------------------------------------------------------------------ 地面・道
 
+/** トラックを横切る線（m の位置から、横の位置ごとに forward(lat) だけ前にずらす） */
+function acrossLine(path: CoursePath, m: number, forward: (lat: number) => number, width: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const n = 24;
+  const w = TRACK_LANE_W * TRACK_LANES;
+  for (let k = 0; k <= n; k++) {
+    const lat = TRACK_IN + (w * k) / n;
+    const a = pointAt(path, m + forward(lat), lat);
+    const b = pointAt(path, m + forward(lat) + width, lat);
+    pos.push(a.x, a.y + 0.07, a.z, b.x, b.y + 0.07, b.z);
+    if (k > 0) {
+      const i = k * 2;
+      idx.push(i - 2, i, i - 1, i - 1, i, i + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 const mtx = new THREE.Matrix4();
 
 function ribbon(path: CoursePath, from: number, to: number, stepM: number, left: number, right: number, dy: number): THREE.BufferGeometry {
@@ -1059,10 +1154,22 @@ function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { di
   if (path.track) {
     const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(1600, 1600)), lam(0x6fae5a));
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.05;
+    ground.position.y = -0.3;
     scene.add(ground);
-    scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, -5, 5, 0)), lam(0xc0573c)));
-    for (const off of [-5, -2.5, 0, 2.5, 5]) scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, off - 0.05, off + 0.05, 0.01)), lam(0xffffff)));
+    // 8レーン（1.22m）の全天候トラック。遠くでちらつかないよう、地面との高さの差をとる
+    const out = TRACK_IN + TRACK_LANE_W * TRACK_LANES;
+    scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, TRACK_IN - 0.3, out + 0.5, 0.03)), lam(0xc0573c)));
+    const white = lam(0xffffff);
+    for (let k = 0; k <= TRACK_LANES; k++) {
+      const off = TRACK_IN + k * TRACK_LANE_W;
+      scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, off - 0.025, off + 0.025, 0.06)), white));
+    }
+    // 内側の縁石
+    scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, TRACK_IN - 0.45, TRACK_IN - 0.3, 0.08)), white));
+    // フィニッシュの線（ホームストレートの終わり）と、スタートの曲がった線
+    const finishM = path.totalM;
+    scene.add(new THREE.Mesh(keep(acrossLine(path, finishM, () => 0, 0.3)), white));
+    scene.add(new THREE.Mesh(keep(acrossLine(path, 0, waterfallAt, 0.1)), white));
     // スタンド
     const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(110, 8, 14)), lam(0x8a93a0));
     // ホームストレートの外側（スタンドは観客の後ろ）
@@ -1072,7 +1179,10 @@ function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { di
   }
   // ゴールの先も少し道をのばす
   const end = path.totalM + GROUND_PAST_GOAL_M;
-  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 20, -160, 160, -0.06)), lam(0x7db35e)));
+  // 草地は道の左右に分けて作る（1枚で道の下を通すと、坂やカーブで三角形の高さが道とずれて、道の上に草が出る）
+  const grass = lam(0x7db35e);
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -160, -ROAD_HALF - 1, -0.06)), grass));
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF + 1, 160, -0.06)), grass));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF - 1.2, -ROAD_HALF, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF, ROAD_HALF + 1.2, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF, ROAD_HALF, 0)), lam(0x5d6066)));

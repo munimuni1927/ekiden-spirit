@@ -3,6 +3,7 @@
  */
 import type { IndividualResult, LegCourse, RaceEvent, SimParticipant, Weather } from '../types/race';
 import type { SpecialAbilityDef } from '../types/runner';
+import { BALANCE } from '../balance';
 import { RaceEngine } from './engine';
 
 export interface MassStartInput {
@@ -41,7 +42,14 @@ export class MassStartSim {
     });
     const cps = (input.checkpointsKm ?? []).map((km) => km * 1000);
     for (const p of input.participants) {
-      this.engine.startLeg(p, 0, input.course, input.weather, 0, { key: p.runnerId, checkpointsM: cps, directives: 0 });
+      // 一斉スタートは前半を集団で様子見し、後半に勝負する（実際のレースの流れ）
+      this.engine.startLeg(p, 0, input.course, input.weather, 0, {
+        key: p.runnerId,
+        checkpointsM: cps,
+        directives: 0,
+        pacingShift: BALANCE.sim.massStartPacingShift,
+        followChance: BALANCE.sim.massStartFollowChance,
+      });
     }
     this.engine.events.push({ t: 0, type: 'start', legIndex: 0 });
   }

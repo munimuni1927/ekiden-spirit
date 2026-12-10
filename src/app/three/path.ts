@@ -14,6 +14,12 @@ const TURN_BLEND_PER_RAD_M = 600;
 const TRACK_LAP_M = 400;
 const TRACK_STRAIGHT_M = 84.39;
 const TRACK_RADIUS_M = (TRACK_LAP_M - 2 * TRACK_STRAIGHT_M) / (2 * Math.PI);
+/**
+ * 標高：区間の境目の段差（標高データの読み取りの差。戸塚中継所で約6m など）は、前後 ALT_JOIN_M に分けてならす。
+ * 1kmごとの点を直線でつなぐと折れ目でカメラ・道が急に傾くので、前後 ALT_SMOOTH_M の平均を2回とってなめらかにする
+ */
+const ALT_JOIN_M = 400;
+const ALT_SMOOTH_M = 120;
 
 export interface PathPoint {
   x: number;
@@ -29,6 +35,12 @@ export interface CoursePath {
   points: PathPoint[];
   /** トラックを周回する大会（道ではなく楕円を回る） */
   track: boolean;
+  /**
+   * トラック：スタート地点の、1周の中での位置（m。0 = ホームストレートの入り口）。
+   * フィニッシュはホームストレートの終わり（スタンドの前）で、そこから距離をさかのぼった所がスタート
+   * （10000m はフィニッシュと同じ所、5000m は反対側の直線の終わり＝200mスタートの位置）
+   */
+  lapStart: number;
 }
 
 /** 文字列から 0〜1 の数（同じ文字なら同じ数） */
@@ -79,8 +91,9 @@ export function buildPath(course: ViewCourse): CoursePath {
   const n = Math.max(1, Math.ceil(totalM / PATH_STEP_M));
   const points: PathPoint[] = [];
   if (track) {
-    for (let i = 0; i <= n; i++) points.push(trackPoint(Math.min(totalM, i * PATH_STEP_M)));
-    return { totalM, points, track };
+    const lapStart = trackLapStart(totalM);
+    for (let i = 0; i <= n; i++) points.push(trackPoint(lapStart + Math.min(totalM, i * PATH_STEP_M)));
+    return { totalM, points, track, lapStart };
   }
   let x = 0;
   let z = 0;
@@ -117,11 +130,55 @@ export function buildPath(course: ViewCourse): CoursePath {
     prevHeading = heading;
     points.push({ x, y: altitudeAt(seg, localM / 1000), z, heading });
   }
-  return { totalM, points, track };
+  smoothAltitude(course, points);
+  return { totalM, points, track, lapStart: 0 };
 }
 
-/** トラック（400m の楕円）の上の位置。スタートはホームストレートの手前 */
-function trackPoint(m: number): PathPoint {
+/** 区間の境目の段差をならし、折れ目をなめらかにする（points の y を書きかえる） */
+function smoothAltitude(course: ViewCourse, points: PathPoint[]): void {
+  const segs = course.segments;
+  for (let j = 1; j < segs.length; j++) {
+    const a = segs[j - 1];
+    const b = segs[j];
+    const d = altitudeAt(b, 0) - altitudeAt(a, a.distanceKm);
+    if (d === 0) continue;
+    const at = b.startKm * 1000;
+    const before = Math.min(ALT_JOIN_M, a.distanceKm * 250);
+    const after = Math.min(ALT_JOIN_M, b.distanceKm * 250);
+    points.forEach((p, i) => {
+      const m = i * PATH_STEP_M;
+      // 境目の手前は d/2 まで上げ、境目から先は −d/2 から 0 に戻す（なめらかに）
+      if (m >= at - before && m < at) {
+        const t = (m - (at - before)) / before;
+        p.y += (d / 2) * t * t * (3 - 2 * t);
+      } else if (m >= at && m < at + after) {
+        const t = (m - at) / after;
+        p.y -= (d / 2) * (1 - t * t * (3 - 2 * t));
+      }
+    });
+  }
+  const w = Math.round(ALT_SMOOTH_M / PATH_STEP_M);
+  for (let pass = 0; pass < 2; pass++) {
+    const ys = points.map((p) => p.y);
+    const pre = [0];
+    for (const y of ys) pre.push(pre[pre.length - 1] + y);
+    points.forEach((p, i) => {
+      const lo = Math.max(0, i - w);
+      const hi = Math.min(ys.length - 1, i + w);
+      p.y = (pre[hi + 1] - pre[lo]) / (hi - lo + 1);
+    });
+  }
+}
+
+/** トラックのフィニッシュ（1周の中での位置）：ホームストレートの終わり */
+export const TRACK_FINISH_LAP_M = TRACK_STRAIGHT_M;
+
+function trackLapStart(totalM: number): number {
+  return (((TRACK_FINISH_LAP_M - totalM) % TRACK_LAP_M) + TRACK_LAP_M) % TRACK_LAP_M;
+}
+
+/** トラック（400m の楕円）の上の位置（1周の中での位置 m。0 = ホームストレートの入り口）。左回り（内側は左） */
+export function trackPoint(m: number): PathPoint {
   const d = ((m % TRACK_LAP_M) + TRACK_LAP_M) % TRACK_LAP_M;
   const s = TRACK_STRAIGHT_M;
   const r = TRACK_RADIUS_M;
@@ -151,7 +208,7 @@ export function pointAt(path: CoursePath, m: number, lateral = 0): PathPoint {
   const mm = Math.max(0, Math.min(path.totalM, m));
   let p: PathPoint;
   if (path.track) {
-    p = trackPoint(mm);
+    p = trackPoint(path.lapStart + m);
   } else {
     const f = mm / PATH_STEP_M;
     const i = Math.min(path.points.length - 2, Math.floor(f));
