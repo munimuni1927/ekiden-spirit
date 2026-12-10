@@ -25,6 +25,7 @@
         { "km": 6, "altitude": 5 }, { "km": 7, "altitude": 5 }, { "km": 8, "altitude": 5 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 1.5, "kind": "field"}, {"fromKm": 6, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 19.5, "sd": 2.5 },
         "humidity": { "mean": 76, "sd": 10 },
@@ -57,6 +58,7 @@
         { "km": 5.8, "altitude": 4 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 1.5, "kind": "field"}, {"fromKm": 4.5, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 20.0, "sd": 2.5 },
         "humidity": { "mean": 74, "sd": 10 },
@@ -90,6 +92,7 @@
         { "km": 8.5, "altitude": 3 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 1, "kind": "field"}, {"fromKm": 7, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 20.5, "sd": 2.5 },
         "humidity": { "mean": 72, "sd": 10 },
@@ -122,6 +125,7 @@
         { "km": 6, "altitude": 11 }, { "km": 6.2, "altitude": 10 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 1.5, "kind": "field"}],
       "climate": {
         "tempC": { "mean": 21.0, "sd": 2.5 },
         "humidity": { "mean": 70, "sd": 10 },
@@ -154,6 +158,7 @@
         { "km": 6, "altitude": 8 }, { "km": 6.4, "altitude": 8 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "field"}],
       "climate": {
         "tempC": { "mean": 21.5, "sd": 2.5 },
         "humidity": { "mean": 68, "sd": 10 },
@@ -187,6 +192,7 @@
         { "km": 9, "altitude": 9 }, { "km": 10, "altitude": 10 }, { "km": 10.2, "altitude": 10 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 1, "kind": "field"}, {"fromKm": 7, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 22.0, "sd": 2.5 },
         "humidity": { "mean": 65, "sd": 10 },
@@ -268,6 +274,7 @@
     { "url": "https://www.city.izumo.shimane.jp/www/contents/1729557475743/simple/siryou05.pdf", "checkedAt": "2026-12-09", "note": "第36回結果（優勝2:09:24、区間賞タイム。4区は資料上『17分42分』の誤記で17分42秒と判断）" }
   ],
   "estimated": [
+    "sections[].scenery: 出雲平野の田園と、出雲大社・市役所・斐川・平田・出雲ドーム付近の市街という一般的な地理の知識からの推定。境目のkmは地図で確かめていない",
     "sections[*].elevation: 公式の高低図が見つからないため、地形（出雲大社前の下り、斐伊川の橋、北山山麓の起伏、出雲平野の平地）から推定",
     "sections[*].headingDeg: スタート・中継地点・フィニッシュの位置関係（地図上の直線方向）から推定",
     "sections[*].climate: 9:10スタートは第38回の1回だけのため、その実測（21〜24.5℃、湿度64〜78%、弱風）と10月中旬の出雲の平年的な朝〜昼前の気温から推定。sd は目安",

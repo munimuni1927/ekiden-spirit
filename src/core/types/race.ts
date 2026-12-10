@@ -1,5 +1,6 @@
 /** レース（シミュレーション）まわりの型 */
 import type { Ability, Condition } from './runner';
+import type { SceneryZone } from './data';
 
 export interface Weather {
   tempC: number;
@@ -24,6 +25,8 @@ export interface LegCourse {
   endPoint: string;
   /** 表示用の標高 */
   elevation: { km: number; altitude: number }[];
+  /** 沿道の様子（3D観戦の景色） */
+  scenery?: readonly SceneryZone[];
 }
 
 /** シミュレーションに参加する選手（その日の状態込み） */

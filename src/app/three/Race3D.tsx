@@ -10,6 +10,7 @@ import type { Weather } from '../../core/types/race';
 import type { CanvasLive } from '../canvas/CourseCanvas';
 import type { TeamInfo } from '../lib/teams';
 import { formatTime } from '../../core/runner/performance';
+import type { SceneryKind } from '../../core/types/data';
 import { buildPath, hash01, laneOf, pointAt, type CoursePath, type PathPoint } from './path';
 
 export interface Race3DProps {
@@ -234,6 +235,7 @@ export function Race3D(props: Race3DProps) {
     buildGround(scene, path, keep);
     buildGates(scene, path, course, keep);
     const tape = path.track ? null : buildGoalTape(scene, path, course, keep);
+    const water = path.track ? null : buildWater(scene, path, course, keep);
     const confetti = makeConfetti(scene, keep);
     const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
     const scenery = makeScenery(scene, keep, path.track);
@@ -797,6 +799,7 @@ export function Race3D(props: Race3DProps) {
           for (let m = fm - 400; m <= fm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
           const c = pointAt(path, fm);
           far.position.set(c.x, low - 4, c.z);
+          water?.follow(fm);
         }
       }
       scenery.animate(now);
@@ -1153,6 +1156,55 @@ function makeConfetti(scene: THREE.Scene, keep: <T extends { dispose(): void }>(
   };
 }
 
+/**
+ * 海・湖。道の横 SHORE_M から WATER_NEAR_M までは道に沿った水面（海は手前に砂浜）を最初に作る。
+ * その外は、カメラの近くの水の側に大きな水面の板を置く（道に沿った帯を広げすぎると、カーブで折れ重なるため）
+ */
+function buildWater(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): { follow(m: number): void } {
+  const ranges: { from: number; to: number; side: -1 | 1; lake: boolean }[] = [];
+  for (const seg of course.segments) {
+    const zs = seg.scenery ?? [];
+    zs.forEach((z, i) => {
+      if ((z.kind !== 'coast' && z.kind !== 'lake') || !z.waterSide) return;
+      const from = (seg.startKm + z.fromKm) * 1000;
+      const to = (seg.startKm + (zs[i + 1]?.fromKm ?? seg.distanceKm)) * 1000;
+      ranges.push({ from, to, side: z.waterSide === 'left' ? -1 : 1, lake: z.kind === 'lake' });
+    });
+  }
+  const mat = (color: number) => keep(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  const sea = mat(SEA_COLOR);
+  const lake = mat(LAKE_COLOR);
+  const sand = mat(SAND_COLOR);
+  for (const r of ranges) {
+    // 境目は少し重ねる。ゴールの先も道をのばしたぶん続ける
+    const from = Math.max(0, r.from - 20);
+    const to = r.to >= path.totalM - 1 ? path.totalM + GROUND_PAST_GOAL_M : r.to + 20;
+    const a = r.side * (ROAD_HALF + SHORE_M);
+    const b = r.side * WATER_NEAR_M;
+    scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 20, Math.min(a, b), Math.max(a, b), -0.04)), r.lake ? lake : sea));
+    if (!r.lake) {
+      const c0 = r.side * (ROAD_HALF + 1.2);
+      scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 10, Math.min(a, c0), Math.max(a, c0), -0.03)), sand));
+    }
+  }
+  const big = new THREE.Mesh(keep(new THREE.PlaneGeometry(3000, 3000)), sea);
+  big.rotation.x = -Math.PI / 2;
+  big.visible = false;
+  scene.add(big);
+  return {
+    follow(m) {
+      const r = ranges.find((x) => m >= x.from - 600 && m <= x.to + 600);
+      big.visible = !!r;
+      if (!r) return;
+      big.material = r.lake ? lake : sea;
+      // 道に沿う水面の外側（WATER_NEAR_M）から外へ広がるように。道より少し低く（道に重なっても道が上に見える）
+      const p = pointAt(path, m, r.side * (WATER_NEAR_M - 20 + 1500));
+      big.position.set(p.x, pointAt(path, m).y - 0.3, p.z);
+      big.rotation.set(-Math.PI / 2, 0, -p.heading);
+    },
+  };
+}
+
 /** ゴールテープ。先頭がゴールしたら、切れて両はしから垂れ下がる */
 function buildGoalTape(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): { set(cut: boolean): void } {
   const p = pointAt(path, course.totalKm * 1000);
@@ -1343,14 +1395,38 @@ const FLAG_RATE = 0.6;
 const MOUNTAIN_ALT_M = 180;
 const ZONE_BLOCK_M = 700;
 
-type Zone = 'town' | 'field' | 'mountain';
-
-/** その場所の土地の様子（標高と、中継所に近いか、場所ごとの決まった乱数で決める） */
-function zoneAt(path: CoursePath, m: number, gatesM: number[]): Zone {
-  if (pointAt(path, m).y > MOUNTAIN_ALT_M) return 'mountain';
-  if (gatesM.some((g) => Math.abs(g - m) < 900)) return 'town';
-  return hash01('z' + Math.floor(m / ZONE_BLOCK_M)) < 0.55 ? 'town' : 'field';
+/** その場所の土地の様子と、海・湖の側（左 −1／右 1／なし 0） */
+interface Zone {
+  kind: SceneryKind;
+  water: -1 | 0 | 1;
 }
+
+/**
+ * その場所の土地の様子。大会データに沿道の様子（scenery）があればそれを使い、
+ * なければ標高と、中継所に近いか、場所ごとの決まった乱数で決める
+ */
+function zoneAt(path: CoursePath, course: ViewCourse, m: number, gatesM: number[]): Zone {
+  const seg = course.segments.find((sg) => m < (sg.startKm + sg.distanceKm) * 1000) ?? course.segments[course.segments.length - 1];
+  if (seg?.scenery && seg.scenery.length > 0) {
+    const km = m / 1000 - seg.startKm;
+    let z = seg.scenery[0];
+    for (const c of seg.scenery) if (c.fromKm <= km) z = c;
+    return { kind: z.kind, water: z.waterSide === 'left' ? -1 : z.waterSide === 'right' ? 1 : 0 };
+  }
+  if (pointAt(path, m).y > MOUNTAIN_ALT_M) return { kind: 'mountain', water: 0 };
+  if (gatesM.some((g) => Math.abs(g - m) < 900)) return { kind: 'town', water: 0 };
+  return { kind: hash01('z' + Math.floor(m / ZONE_BLOCK_M)) < 0.55 ? 'town' : 'field', water: 0 };
+}
+
+/** 土地の様子ごとの数：木が生える割合、観客の割合 */
+const TREE_RATE: Record<SceneryKind, number> = { city: 0, town: 0.06, field: 0.3, mountain: 0.85, coast: 0.45, lake: 0.8, airfield: 0, park: 0.55 };
+const FAN_RATE: Record<SceneryKind, number> = { city: 0.55, town: 0.4, field: 0.22, mountain: 0.1, coast: 0.3, lake: 0.2, airfield: 0.06, park: 0.3 };
+/** 海・湖：道のはしから水ぎわまで（m）、道に沿う水面の幅（m）。その外は大きな水面の板 */
+const SHORE_M = 16;
+const WATER_NEAR_M = 300;
+const SEA_COLOR = 0x3f7fb0;
+const LAKE_COLOR = 0x4f8aa8;
+const SAND_COLOR = 0xe3d3a5;
 
 function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T, track: boolean): Scenery {
   const mk = (geo: THREE.BufferGeometry, color: number, cap: number, side: THREE.Side = THREE.FrontSide) => {
@@ -1415,7 +1491,7 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
       const k = Math.floor(m / 50);
       let z = zoneCache.get(k);
       if (!z) {
-        z = zoneAt(path, k * 50, gatesM);
+        z = zoneAt(path, course, k * 50, gatesM);
         zoneCache.set(k, z);
       }
       return z;
@@ -1429,17 +1505,21 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
         const m = i * 8 + h * 6;
         if (m < 0 || m > path.totalM || nearGate(m) || n >= MAX_TREES) continue;
         const z = zone(m);
-        const rate = z === 'mountain' ? 0.85 : z === 'field' ? 0.3 : 0.06;
-        if (h > rate) continue;
-        const mountain = z === 'mountain';
-        const d = mountain ? 3.2 + hash01(`td${i}:${side}`) * 30 : 4 + h * 40 / rate;
+        const rate = TREE_RATE[z.kind];
+        // 海・湖の側には生えない
+        if (h > rate || z.water === side) continue;
+        // 山・湖は杉（細く高い）、海沿いは松（低く横に広い）、公園は広葉樹（明るく丸い）
+        const cedar = z.kind === 'mountain' || z.kind === 'lake';
+        const d = cedar ? 3.2 + hash01(`td${i}:${side}`) * 30 : 4 + (h * 40) / rate;
         const p = pointAt(path, m, side * (ROAD_HALF + d));
-        const s = mountain ? 0.9 + hash01(`ts${i}:${side}`) * 0.9 : 0.7 + hash01(`ts${i}:${side}`) * 0.8;
-        // 山の杉は細く高い
-        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, h * 6), sc.set(mountain ? s * 0.7 : s, mountain ? s * 1.5 : s, mountain ? s * 0.7 : s));
+        const s = cedar ? 0.9 + hash01(`ts${i}:${side}`) * 0.9 : 0.7 + hash01(`ts${i}:${side}`) * 0.8;
+        const [sx, sy] = cedar ? [0.7, 1.5] : z.kind === 'coast' ? [1.2, 0.75] : z.kind === 'park' ? [1.35, 0.7] : [1, 1];
+        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, h * 6), sc.set(s * sx, s * sy, s * sx));
         trunk.setMatrixAt(n, m4);
         leaves.setMatrixAt(n, m4);
-        if (mountain) leaves.setColorAt(n, c.setHSL(0.33 + h * 0.05, 0.4, 0.2 + h * 0.08));
+        if (cedar) leaves.setColorAt(n, c.setHSL(0.33 + h * 0.05, 0.4, 0.2 + h * 0.08));
+        else if (z.kind === 'coast') leaves.setColorAt(n, c.setHSL(0.36, 0.35, 0.2 + h * 0.06));
+        else if (z.kind === 'park') leaves.setColorAt(n, c.setHSL(0.25 + h * 0.06, 0.5, 0.36 + h * 0.1));
         else leaves.setColorAt(n, c.setHSL(0.27 + h * 0.08, 0.45, 0.28 + h * 0.15));
         n++;
       }
@@ -1459,17 +1539,19 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
         if (m < 0 || m > path.totalM) continue;
         const h = hash01(`h${i}:${side}`);
         const z = zone(m);
-        if (z === 'town') {
-          if (h > 0.8 || bn >= MAX_BUILDINGS) continue;
-          // 町：歩道のすぐ外に、高さのちがう建物が並ぶ
-          const p = pointAt(path, m, side * (ROAD_HALF + 9 + h * 4));
+        if (z.water === side) continue;
+        if (z.kind === 'city' || z.kind === 'town') {
+          if (h > (z.kind === 'city' ? 0.92 : 0.75) || bn >= MAX_BUILDINGS) continue;
+          // 都心：歩道のすぐ外に高いビル。町：低めの家や店
+          const city = z.kind === 'city';
+          const p = pointAt(path, m, side * (ROAD_HALF + (city ? 7 : 8) + h * 4));
           const w = 9 + h * 8;
-          const ht = 6 + hash01(`bh${i}:${side}`) * 22;
+          const ht = city ? 18 + hash01(`bh${i}:${side}`) * 40 : 5 + hash01(`bh${i}:${side}`) * 9;
           m4.compose(ps.set(p.x, p.y - 0.5, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, ht, 12));
           building.setMatrixAt(bn, m4);
           building.setColorAt(bn, c.setHex(BUILDING_COLORS[Math.floor(h * 1000) % BUILDING_COLORS.length]));
           bn++;
-        } else if (z === 'field') {
+        } else if (z.kind === 'field' || z.kind === 'coast') {
           if (h > 0.18 || hn >= MAX_HOUSES) continue;
           const p = pointAt(path, m, side * (ROAD_HALF + 14 + h * 120));
           const w = 6 + h * 25;
@@ -1496,8 +1578,11 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     for (const i of ids(at, 80, 500, 35)) {
       if (pn >= MAX_POLES) break;
       const m = i * 35;
-      if (m < 0 || m > path.totalM || zone(m) === 'mountain' || nearGate(m)) continue;
-      const side = hash01('ps' + Math.floor(m / 2000)) < 0.5 ? -1 : 1;
+      if (m < 0 || m > path.totalM || nearGate(m)) continue;
+      const z = zone(m);
+      if (z.kind !== 'town' && z.kind !== 'field' && z.kind !== 'coast') continue;
+      // 海・湖の側には立てない
+      const side = z.water !== 0 ? -z.water : hash01('ps' + Math.floor(m / 2000)) < 0.5 ? -1 : 1;
       const p = pointAt(path, m, side * (ROAD_HALF + 1.9));
       m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, -p.heading + Math.PI / 2), one);
       pole.setMatrixAt(pn, m4);
@@ -1516,8 +1601,7 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
         const m = i * 2.5;
         if (m < 0 || m > path.totalM) continue;
         const h = hash01(`f${i}:${side}`);
-        const z = zone(m);
-        const rate = nearGate(m) ? 0.95 : z === 'town' ? 0.45 : z === 'field' ? 0.22 : 0.1;
+        const rate = nearGate(m) ? 0.95 : FAN_RATE[zone(m).kind];
         if (h > rate) continue;
         const p = pointAt(path, m, side * (ROAD_HALF + 1.6 + (h / rate) * 1.4));
         fans.push({

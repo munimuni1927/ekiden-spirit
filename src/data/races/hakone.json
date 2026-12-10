@@ -144,6 +144,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "city"}, {"fromKm": 9, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 4.5,
@@ -295,6 +296,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 5, "kind": "city"}, {"fromKm": 10, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 6.6,
@@ -438,6 +440,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 11, "kind": "coast", "waterSide": "left"}],
       "climate": {
         "tempC": {
           "mean": 8.5,
@@ -577,6 +580,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "coast", "waterSide": "left"}, {"fromKm": 2, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 9.6,
@@ -716,6 +720,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 5, "kind": "mountain"}, {"fromKm": 7, "kind": "town"}, {"fromKm": 8.5, "kind": "mountain"}, {"fromKm": 19, "kind": "lake", "waterSide": "right"}],
       "climate": {
         "tempC": {
           "mean": 5.5,
@@ -855,6 +860,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "lake", "waterSide": "left"}, {"fromKm": 1.8, "kind": "mountain"}, {"fromKm": 12.3, "kind": "town"}, {"fromKm": 13.8, "kind": "mountain"}, {"fromKm": 15.8, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 2,
@@ -998,6 +1004,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 19.3, "kind": "coast", "waterSide": "right"}],
       "climate": {
         "tempC": {
           "mean": 5.5,
@@ -1141,6 +1148,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "coast", "waterSide": "right"}, {"fromKm": 10.4, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 7.2,
@@ -1292,6 +1300,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 13.1, "kind": "city"}, {"fromKm": 18.1, "kind": "town"}],
       "climate": {
         "tempC": {
           "mean": 8.3,
@@ -1439,6 +1448,7 @@
         }
       ],
       "elevationEstimated": false,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 14, "kind": "city"}],
       "climate": {
         "tempC": {
           "mean": 8.9,
@@ -2048,6 +2058,7 @@
     ]
   },
   "sources": [
+    {"url": "https://www.hakone-ekiden.jp/course/", "checkedAt": "2026-12-10", "note": "沿道の様子（scenery）に使用：3区は11km過ぎに国道134号へ出て左側に相模湾、5区は16.2kmの国道1号最高点を過ぎ19km過ぎの箱根神社大鳥居まで下る、1区は17km過ぎに六郷橋、10区は中央通り・日本橋を通る"},
     {
       "url": "https://www.hakone-ekiden.jp/_assets/2026/103hakone_yoko1109.pdf",
       "checkedAt": "2026-12-09",
@@ -2120,6 +2131,7 @@
     }
   ],
   "estimated": [
+    "sections[].scenery: 公式コース紹介に書かれているのは3区（11km過ぎから国道134号・左に相模湾）と5区（19km過ぎに箱根神社大鳥居）の位置だけ。ほかの区の町・都心・山・湖の境目のkm、復路（6〜10区）の海・湖の位置（往路の逆として左右を入れ替え）、4・7区の海沿い（平塚中継所付近の国道134号）、5・6区の芦ノ湖（元箱根〜箱根町で右側）は一般的な地理の知識からの推定で、地図で確かめていない",
     "sections[*].headingDeg: 中継所間の直線方位から計算したおおよその値",
     "sections[*].elevation: 公式の高低差図（画像）を画素から読み取った値。1kmごとの代表点のため細かな起伏は省略。5区最高地点は読み取り値871m（公式表記 約874m）",
     "sections[*].climate: 気象庁の近隣観測点（東京・横浜・海老名・小田原）の1月2日・3日（2018〜2026年）時別値からの推定。区間の時間帯は往路・復路とも8時スタート、1区間約1時間として割り当て",

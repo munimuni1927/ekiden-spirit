@@ -26,6 +26,7 @@
         { "km": 9, "altitude": 2 }, { "km": 9.5, "altitude": 1 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "city"}, {"fromKm": 4, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 14.7, "sd": 2.8 },
         "humidity": { "mean": 77, "sd": 10 },
@@ -61,6 +62,7 @@
         { "km": 11.1, "altitude": 2 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 2, "kind": "field"}],
       "climate": {
         "tempC": { "mean": 15.2, "sd": 2.8 },
         "humidity": { "mean": 76, "sd": 12 },
@@ -96,6 +98,7 @@
         { "km": 11.9, "altitude": 4 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "field"}, {"fromKm": 5, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 16.4, "sd": 2.6 },
         "humidity": { "mean": 69, "sd": 13 },
@@ -131,6 +134,7 @@
         { "km": 11.8, "altitude": 8 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 2, "kind": "city"}, {"fromKm": 6, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 17.7, "sd": 2.5 },
         "humidity": { "mean": 61, "sd": 14 },
@@ -166,6 +170,7 @@
         { "km": 12, "altitude": 5 }, { "km": 12.4, "altitude": 5 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 4, "kind": "field"}, {"fromKm": 9, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 18.4, "sd": 2.3 },
         "humidity": { "mean": 58, "sd": 10 },
@@ -201,6 +206,7 @@
         { "km": 12, "altitude": 4 }, { "km": 12.8, "altitude": 4 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 5, "kind": "city"}, {"fromKm": 9, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 19.0, "sd": 2.2 },
         "humidity": { "mean": 55, "sd": 8 },
@@ -238,6 +244,7 @@
         { "km": 17.6, "altitude": 6 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 3, "kind": "field"}, {"fromKm": 13, "kind": "town"}],
       "climate": {
         "tempC": { "mean": 20.0, "sd": 2.0 },
         "humidity": { "mean": 52, "sd": 7 },
@@ -275,6 +282,7 @@
         { "km": 18, "altitude": 12 }, { "km": 19, "altitude": 14 }, { "km": 19.7, "altitude": 15 }
       ],
       "elevationEstimated": true,
+      "scenery": [{"fromKm": 0, "kind": "town"}, {"fromKm": 3, "kind": "field"}, {"fromKm": 14, "kind": "town"}, {"fromKm": 18.5, "kind": "mountain"}],
       "climate": {
         "tempC": { "mean": 20.3, "sd": 2.0 },
         "humidity": { "mean": 48, "sd": 6 },
@@ -436,6 +444,7 @@
     { "url": "https://www.iuau.jp/ev2026/58meki/59meki_syutsujowaku.pdf", "checkedAt": "2026-12-09", "note": "第59回の各地区学連出場枠と配分方法（シード枠・基本枠・成績枠）" }
   ],
   "estimated": [
+    "sections[].scenery: 名古屋・四日市・津の市街、木曽三川と長島・鈴鹿・松阪の郊外の田畑、伊勢神宮内宮のまわりの森という一般的な地理の知識からの推定。境目のkmは地図で確かめていない",
     "sections[*].elevation: 公式の高低図が見つからないため、海沿いの国道を走るほぼ平坦なコースとして地形と橋（庄内川・木曽川・揖斐長良・雲出川・宮川など）の位置から推定",
     "sections[*].headingDeg: スタート・中継所・ゴールの位置関係（地図上の直線方向）から推定",
     "sections[*].climate: 第56〜58回成績表の時刻ごとの気象（8〜13時、名古屋〜伊勢）を各区間の先頭通過時間帯に当てはめた3年平均。sd は3年のばらつきから目安で設定",

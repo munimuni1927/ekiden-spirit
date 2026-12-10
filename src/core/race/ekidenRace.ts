@@ -40,6 +40,7 @@ export function sectionCourses(race: EkidenData): LegCourse[] {
       headingDeg: s.headingDeg,
       startPoint: s.startPoint,
       endPoint: s.endPoint,
+      scenery: s.scenery,
     }),
   );
 }

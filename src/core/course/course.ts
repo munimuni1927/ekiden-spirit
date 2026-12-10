@@ -1,5 +1,5 @@
 import { BALANCE } from '../balance';
-import type { ElevationPoint } from '../types/data';
+import type { ElevationPoint, SceneryZone } from '../types/data';
 import type { LegCourse } from '../types/race';
 
 /** 標高データを距離 km で線形補間 */
@@ -26,6 +26,7 @@ export interface LegCourseInput {
   headingDeg: number | null;
   startPoint?: string;
   endPoint?: string;
+  scenery?: readonly SceneryZone[];
 }
 
 /** 100m ごとの勾配テーブルを前計算する（毎秒の計算で標高を補間しなくて済むように） */
@@ -50,6 +51,7 @@ export function buildLegCourse(input: LegCourseInput): LegCourse {
     startPoint: input.startPoint ?? '',
     endPoint: input.endPoint ?? '',
     elevation: input.elevation.map((e) => ({ km: e.km, altitude: e.altitude })),
+    ...(input.scenery ? { scenery: input.scenery } : {}),
   };
 }
 

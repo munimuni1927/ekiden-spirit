@@ -67,6 +67,20 @@ export interface SectionReference {
   medianNote?: string;
 }
 
+/**
+ * 沿道の様子（3D観戦の景色に使う）。city 都心のビル街／town 住宅・商店／field 畑・田んぼ／mountain 山道・林
+ * coast 海沿い／lake 湖のほとり／airfield 飛行場の滑走路（開けた平地）／park 公園（芝生と木）
+ */
+export type SceneryKind = 'city' | 'town' | 'field' | 'mountain' | 'coast' | 'lake' | 'airfield' | 'park';
+
+export interface SceneryZone {
+  /** この区間（コース）の何 km から。次の zone の fromKm まで続く */
+  fromKm: number;
+  kind: SceneryKind;
+  /** 海・湖が、走る向きに対して左右どちらにあるか（coast・lake のとき） */
+  waterSide?: 'left' | 'right';
+}
+
 export interface SectionData {
   no: number;
   distanceKm: number;
@@ -82,6 +96,8 @@ export interface SectionData {
   elevationEstimated: boolean;
   climate: ClimateNormal;
   reference: SectionReference;
+  /** 沿道の様子（なければ標高などから自動で決める） */
+  scenery?: SceneryZone[];
 }
 
 export interface RaceDayData {
@@ -170,6 +186,8 @@ export interface CourseData {
   elevationEstimated: boolean;
   description: string;
   headingDeg?: number;
+  /** 沿道の様子（なければ標高などから自動で決める） */
+  scenery?: SceneryZone[];
 }
 
 export interface QualifierData {

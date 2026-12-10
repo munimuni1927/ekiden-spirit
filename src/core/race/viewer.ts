@@ -7,6 +7,7 @@
 import { BALANCE } from '../balance';
 import type { EkidenDaySim } from '../sim/ekidenDay';
 import type { LegRunner } from '../sim/engine';
+import type { SceneryZone } from '../types/data';
 import type { ControlState, Directive, LegCourse, RaceEvent, RunnerCommand, Weather } from '../types/race';
 import type { HakoneQualifierSim, HeatSelectionSim, QualifierTeamResult } from './qualifier';
 
@@ -22,6 +23,8 @@ export interface CourseSegment {
   /** 進む向き（北=0）。分からない・トラックは null（3D観戦で道の形を作るのに使う） */
   headingDeg: number | null;
   surface: 'road' | 'track';
+  /** 沿道の様子（3D観戦の景色）。区間の始点を 0km とする */
+  scenery?: readonly SceneryZone[];
 }
 
 export interface ViewCourse {
@@ -111,6 +114,7 @@ function buildViewCourse(courses: readonly LegCourse[], sectionNos: (number | nu
       elevation: c.elevation,
       headingDeg: c.headingDeg,
       surface: c.surface,
+      ...(c.scenery ? { scenery: c.scenery } : {}),
     };
     for (const e of c.elevation) {
       minAlt = Math.min(minAlt, e.altitude);

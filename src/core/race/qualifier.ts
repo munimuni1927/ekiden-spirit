@@ -53,6 +53,7 @@ export function qualifierCourse(data: QualifierData): LegCourse {
     headingDeg: c?.headingDeg ?? 0,
     startPoint: data.venue.name,
     endPoint: data.venue.name,
+    scenery: c?.scenery,
   });
 }
 
