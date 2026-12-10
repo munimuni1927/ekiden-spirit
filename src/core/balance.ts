@@ -377,6 +377,13 @@ export const BALANCE = {
     /** 部内選考の評価：持ちタイムが能力の予想より速いと加点（1% ごと）、監督の評価（0〜100）の重み */
     selectionPbWeight: 0.5,
     selectionCoachWeight: 0.02,
+    /** 選考レース：予想タイムのばらつき（割合の標準偏差）と、調子1段階で速くなる割合。下剋上が起きるくらいに */
+    selectionTrialSd: 0.008,
+    selectionTrialCondition: 0.004,
+    /** 大抜擢：起きる確率、候補は定員のすぐ外の何人まで、自分が候補のとき監督の評価（50より上）1点で足す確率 */
+    selectionBakutekiChance: 0.3,
+    selectionBakutekiRange: 4,
+    selectionBakutekiCoach: 0.01,
     /** 監督の評価の上がり方 */
     coachEvalRaceTop: 6,
     coachEvalPb: 3,

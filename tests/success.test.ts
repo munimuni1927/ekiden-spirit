@@ -8,6 +8,7 @@ import { formatTurnDate, TOTAL_TURNS, turnDate } from '../src/core/success/calen
 import { abilityForTime, heatForPb } from '../src/core/success/meet';
 import { rollProfile, SuccessGame } from '../src/core/success/game';
 import { runSelection } from '../src/core/success/selection';
+import { Rng } from '../src/core/rng';
 import type { SuccessState } from '../src/core/types/success';
 import { SUCCESS_DATA } from '../src/data/success';
 import { autoPlay } from './helpers/autoplay';
@@ -179,6 +180,26 @@ describe('部内選考', () => {
     expect(rows.filter((r) => r.selected)).toHaveLength(10);
     expect(rows.find((r) => r.runnerId === members[1].id)!.selected).toBe(false);
     for (let i = 1; i < rows.length; i++) if (!rows[i].injured && !rows[i - 1].injured) expect(rows[i].scoreS).toBeGreaterThanOrEqual(rows[i - 1].scoreS);
+  });
+});
+
+describe('選考レース・大抜擢', () => {
+  it('定員どおり選ばれ、同じシードで同じ結果。下剋上・大抜擢がときどき起きる', () => {
+    const members = newGame().members();
+    let upsets = 0;
+    for (let i = 0; i < 40; i++) {
+      const a = runSelection(members, 21, 10, 50, Rng.fromSeed('sel' + i));
+      const b = runSelection(members, 21, 10, 50, Rng.fromSeed('sel' + i));
+      expect(a).toEqual(b);
+      expect(a.filter((r) => r.selected)).toHaveLength(10);
+      for (const r of a) {
+        if (r.tag === 'gekokujo' || r.tag === 'bakuteki') expect(r.selected).toBe(true);
+        if (r.tag === 'out') expect(r.selected).toBe(false);
+      }
+      if (a.some((r) => r.tag === 'gekokujo' || r.tag === 'bakuteki')) upsets++;
+    }
+    expect(upsets).toBeGreaterThan(10);
+    expect(upsets).toBeLessThan(40);
   });
 });
 

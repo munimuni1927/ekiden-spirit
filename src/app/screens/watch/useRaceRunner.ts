@@ -211,6 +211,8 @@ interface Internals {
   turnShownFor: string | null;
   /** 見どころ（自チームの出来事）でゆっくりにする終わりの時刻（レース内の秒） */
   hlUntil: number;
+  /** スタート前に出た出来事（号砲の実況など）。スタートを押してから出す */
+  pending: RaceEvent[];
   /** タスキ渡しのスローを続ける時刻（レース内の秒）と、今スローか */
   relayUntil: number;
   /** ゴールしたチームの総合タイム（秒） */
@@ -255,6 +257,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     timers: [],
     turnShownFor: null,
     hlUntil: -1,
+    pending: [],
     relayUntil: -1,
     finishS: new Map(),
     relaySlow: false,
@@ -489,7 +492,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       setSnapId(R.snapId);
       setStarted(true);
     } else {
-      handleEvents(v, v.advance(0));
+      // 号砲の実況などは、スタートを押すまで出さない（押していないのに始まったように見えるため）
+      R.pending = v.advance(0);
       R.snapId += 1;
       refresh(v, true);
       setSnapId(R.snapId);
@@ -538,8 +542,13 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
   const start = useCallback(() => {
     if (started || !viewer) return;
     setStarted(true);
-    if (animOff()) {
+    const go = () => {
+      handleEvents(viewer, R.pending);
+      R.pending = [];
       setPlaying(true);
+    };
+    if (animOff()) {
+      go();
       return;
     }
     setCountdown(3);
@@ -548,10 +557,10 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     R.timers.push(
       window.setTimeout(() => {
         setCountdown(null);
-        setPlaying(true);
+        go();
       }, COUNT_STEP_MS * 3),
     );
-  }, [started, viewer, R]);
+  }, [started, viewer, R, handleEvents]);
 
   const togglePlay = useCallback(() => {
     if (!viewer || viewer.done || countdown !== null) return;
@@ -611,7 +620,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     R.finishS = new Map();
     R.snapId += 1;
     setViewer(nv);
-    handleEvents(nv, nv.advance(0));
+    R.pending = nv.advance(0);
     refresh(nv, true);
     setSnapId(R.snapId);
     setStarted(false);

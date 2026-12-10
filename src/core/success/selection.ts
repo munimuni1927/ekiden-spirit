@@ -1,10 +1,13 @@
 /**
  * 部内選考：大会ごとに、部員を「その距離の予想タイム」で並べ、持ちタイムと監督の評価で少し補正する。
  * 上位から定員までがメンバー入り。
+ * 乱数を渡すと、選考レース（調子で上下する）の結果も入れる。順位が入れかわって定員に入った選手は「下剋上」。
+ * さらに、監督がときどき定員のすぐ外の下級生（または評価の高い自分）を「大抜擢」する。
  */
 import { BALANCE } from '../balance';
 import { isAvailable } from '../race/order';
 import { flatTime } from '../runner/performance';
+import type { Rng } from '../rng';
 import type { EventId } from '../types/data';
 import type { Runner } from '../types/runner';
 
@@ -21,6 +24,10 @@ export interface SelectionRow {
   rank: number;
   selected: boolean;
   injured: boolean;
+  /** 選考レースの前（予想タイムだけ）の順位 */
+  baseRank: number;
+  /** gekokujo = 選考レースで定員に入った / bakuteki = 監督の大抜擢 / out = 入るはずが外れた */
+  tag?: 'gekokujo' | 'bakuteki' | 'out';
 }
 
 /** その距離に近い種目の持ちタイム */
@@ -46,13 +53,44 @@ export function selectionScore(r: Runner, km: number, coachEval: number | null):
   return base * (1 - adj);
 }
 
-export function runSelection(members: readonly Runner[], km: number, slots: number, coachEval: number): SelectionRow[] {
+export function runSelection(members: readonly Runner[], km: number, slots: number, coachEval: number, rng?: Rng): SelectionRow[] {
   const rows = members.map((r) => ({
     r,
     injured: !isAvailable(r),
-    scoreS: selectionScore(r, km, r.isPlayer ? coachEval : null),
+    base: selectionScore(r, km, r.isPlayer ? coachEval : null),
+    scoreS: 0,
+    baseRank: 0,
+    selected: false,
+    tag: undefined as SelectionRow['tag'],
   }));
-  rows.sort((a, b) => Number(a.injured) - Number(b.injured) || a.scoreS - b.scoreS);
+  type Row = (typeof rows)[number];
+  const byInjury = (a: Row, b: Row) => Number(a.injured) - Number(b.injured);
+  [...rows].sort((a, b) => byInjury(a, b) || a.base - b.base).forEach((x, i) => (x.baseRank = i + 1));
+  for (const x of rows) {
+    // 選考レース：調子が良いほど速い。ばらつきもある
+    x.scoreS = rng ? x.base * (1 + rng.normal(0, S.selectionTrialSd) - x.r.condition * S.selectionTrialCondition) : x.base;
+  }
+  rows.sort((a, b) => byInjury(a, b) || a.scoreS - b.scoreS);
+  rows.forEach((x, i) => (x.selected = !x.injured && i < slots));
+  if (rng) {
+    for (const x of rows) {
+      if (x.selected && x.baseRank > slots) x.tag = 'gekokujo';
+      else if (!x.selected && !x.injured && x.baseRank <= slots) x.tag = 'out';
+    }
+    // 大抜擢：定員のすぐ外の 1〜2年生（自分は監督の評価が高いほど選ばれやすい）
+    const cands = rows.filter((x, i) => !x.injured && i >= slots && i < slots + S.selectionBakutekiRange && (x.r.grade <= 2 || x.r.isPlayer));
+    const me = cands.find((x) => x.r.isPlayer);
+    const meChance = me ? S.selectionBakutekiChance + Math.max(0, coachEval - 50) * S.selectionBakutekiCoach : 0;
+    const pick = me && rng.chance(meChance) ? me : cands.length > 0 && rng.chance(S.selectionBakutekiChance) ? cands[rng.int(0, cands.length - 1)] : null;
+    // 外れるのは、定員の中でいちばん下の（下剋上でない）選手
+    const drop = [...rows].reverse().find((x) => x.selected && x.tag !== 'gekokujo' && !x.r.isPlayer);
+    if (pick && drop) {
+      pick.selected = true;
+      pick.tag = 'bakuteki';
+      drop.selected = false;
+      drop.tag = 'out';
+    }
+  }
   return rows.map((x, i) => ({
     runnerId: x.r.id,
     name: x.r.name,
@@ -60,7 +98,9 @@ export function runSelection(members: readonly Runner[], km: number, slots: numb
     isPlayer: !!x.r.isPlayer,
     scoreS: Math.round(x.scoreS),
     rank: i + 1,
-    selected: !x.injured && i < slots,
+    selected: x.selected,
     injured: x.injured,
+    baseRank: x.baseRank,
+    tag: x.tag,
   }));
 }

@@ -20,7 +20,11 @@ interface Row {
   name: string;
   grade: number | null;
   isPlayer: boolean;
+  /** 下剋上・大抜擢 */
+  tag?: 'gekokujo' | 'bakuteki';
 }
+
+const TAG_LABEL = { gekokujo: '下剋上', bakuteki: '大抜擢' } as const;
 
 /** 発表ボードの行を作る：駅伝は区間ごと、予選会は 1 人ずつ、選考会は組ごと */
 function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo): { rows: Row[]; reserves: string[] } {
@@ -28,7 +32,12 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
   const me = game.state.player.id;
   const gradeOf = (id: string) => sel.find((r) => r.runnerId === id)?.grade ?? session.runner(id)?.grade ?? null;
   const nameOf = (id: string) => sel.find((r) => r.runnerId === id)?.name ?? session.runnerName(id);
-  if (session.ekidenData && info.participation === 'team') {
+  const tagOf = (id: string | null) => {
+    const t = sel.find((r) => r.runnerId === id)?.tag;
+    return t === 'gekokujo' || t === 'bakuteki' ? t : undefined;
+  };
+  if (info.notEntered && info.participation === 'none') return { rows: [], reserves: [] };
+  if (session.ekidenData && (info.participation === 'team' || info.participation === 'select')) {
     const courses = session.courses();
     const order = session.myOrder();
     const rows: Row[] = order.map((id, i) => ({
@@ -38,15 +47,16 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
       name: nameOf(id),
       grade: gradeOf(id),
       isPlayer: id === me,
+      tag: tagOf(id),
     }));
     return { rows, reserves: session.myReserves().map((r) => r.name) };
   }
   const chosen = sel.filter((r) => r.selected);
   if (info.choice === 'zennihon-kanto-selection') {
-    const rows = chosen.map((r, i) => ({ label: `${Math.floor(i / 2) + 1}組`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer }));
+    const rows = chosen.map((r, i) => ({ label: `${Math.floor(i / 2) + 1}組`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer, tag: tagOf(r.runnerId) }));
     return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name) };
   }
-  const rows = chosen.map((r, i) => ({ label: `${i + 1}`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer }));
+  const rows = chosen.map((r, i) => ({ label: `${i + 1}`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer, tag: tagOf(r.runnerId) }));
   return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name) };
 }
 
@@ -70,7 +80,8 @@ export function Announce({
   const reduced = useReducedMotion();
   const fastFx = useGame((s) => s.ui.fastFx);
   const instant = animOff() || reduced;
-  const [phase, setPhase] = useState<'intro' | 'reveal' | 'outro'>(instant ? 'outro' : 'intro');
+  const out = info.participation === 'none' && info.notEntered ? info.notEntered : null;
+  const [phase, setPhase] = useState<'intro' | 'reveal' | 'outro'>(instant || out ? 'outro' : 'intro');
   const [shown, setShown] = useState(instant ? rows.length : 0);
   const [drum, setDrum] = useState(0);
   const [stamped, setStamped] = useState(instant);
@@ -122,11 +133,25 @@ export function Announce({
     setPhase('outro');
   };
 
-  const outroText = chosen
+  const first = game.state.player.name.split(' ')[0];
+  const myTag = info.selection.find((r) => r.isPlayer)?.tag;
+  // 選考レースで入れかわった選手（発表のあとに出す）
+  const upsets = info.selection.filter((r) => r.tag && !r.isPlayer);
+  const outroText = out
+    ? out.seeded
+      ? 'うちはシード校だ。本番に向けて、しっかり力をためておけ。'
+      : '悔しいが、これが今の力だ。この悔しさを次にぶつけろ。'
+    : chosen && myTag === 'bakuteki'
+      ? `${first}、大抜擢だ。タイムだけなら外れていた。お前の伸びしろに賭ける。`
+      : chosen && myTag === 'gekokujo'
+        ? `選考レースで先輩を食ったな、${first}。下剋上だ。結果で応えろ。`
+        : !chosen && myTag === 'out'
+          ? `${first}、選考レースで抜かれたな。今回は外す。この悔しさを忘れるな。`
+          : chosen
     ? myRow
       ? /[区組]$/.test(myRow.label)
-        ? `${myRow.label}は、${game.state.player.name.split(' ')[0]}。お前に任せる。`
-        : `${gameName}は、${game.state.player.name.split(' ')[0]}。お前も走れ。`
+        ? `${myRow.label}は、${first}。お前に任せる。`
+        : `${gameName}は、${first}。お前も走れ。`
       : 'メンバーに入った。しっかり準備しろ。'
     : '今回はメンバーから外れてもらう。次を目指して力をつけろ。';
 
@@ -134,7 +159,7 @@ export function Announce({
     <div className={`announce ${shake ? 'is-shake' : ''}`}>
       <header className="announce__head">
         <b>{gameName}</b>
-        <span>メンバー発表</span>
+        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : 'メンバー発表'}</span>
         {phase === 'reveal' && shown >= 1 && (
           <Button className="btn--small announce__all" onClick={showAll}>
             すべて表示
@@ -142,6 +167,17 @@ export function Announce({
         )}
       </header>
 
+      {out && (
+        <div className={`announce__notin ${out.seeded ? 'is-seeded' : ''}`}>
+          <b>{out.seeded ? '今回は走りません' : '出場できません'}</b>
+          <p>{out.reason}</p>
+          <small>応援に行って観戦するか、練習して次に備えよう</small>
+        </div>
+      )}
+      {info.participation === 'select' && info.notEntered && phase !== 'intro' && (
+        <p className="announce__select">大学は出場できなかったが、連合チームのメンバーに選ばれた</p>
+      )}
+      {!out && (
       <ol className={`board ${rows.length > 6 ? 'board--many' : ''}`} aria-label="メンバー表">
         {rows.length === 0 && <li className="board__none">出場校の発表待ち…</li>}
         {rows.map((r, i) => {
@@ -165,6 +201,7 @@ export function Announce({
                     <b>{r.name}</b>
                     {r.grade && <small>{r.grade}年</small>}
                     {r.isPlayer && <span className="my-chip">MY</span>}
+                    {r.tag && <span className={`upset-chip upset-chip--${r.tag}`}>{TAG_LABEL[r.tag]}</span>}
                   </>
                 ) : (
                   <span className="board__q">
@@ -188,8 +225,20 @@ export function Announce({
           );
         })}
       </ol>
+      )}
 
-      {phase === 'outro' && reserves.length > 0 && (
+      {phase === 'outro' && !out && upsets.length > 0 && (
+        <p className="announce__upsets">
+          <b>選考レースで入れかわり</b>
+          {upsets.slice(0, 4).map((r) => (
+            <span key={r.runnerId}>
+              {r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag as 'gekokujo' | 'bakuteki']}：{r.name}（{r.grade}年）
+            </span>
+          ))}
+        </p>
+      )}
+
+      {phase === 'outro' && !out && reserves.length > 0 && (
         <p className="announce__reserve">
           <b>補欠・メンバー外</b>
           {reserves.slice(0, 8).join('、')}
@@ -197,24 +246,26 @@ export function Announce({
         </p>
       )}
 
-      {phase === 'outro' && !chosen && (
+      {phase === 'outro' && !chosen && !out && (
         <div className="announce__out">
           <b>今回はメンバー外</b>
-          <small>{info.participation === 'none' ? '大学として出場できませんでした' : 'いまは力をつけるときです。次の機会に向けて練習しよう'}</small>
+          <small>いまは力をつけるときです。次の機会に向けて練習しよう</small>
         </div>
       )}
 
       <div className="announce__foot">
         {phase === 'intro' && coach && (
-          <TextWindow speaker={coach} text={`${gameName}のメンバーを発表する。名前を呼ばれたら、前に出ろ。`} onNext={() => setPhase('reveal')} label="監督の前置き" />
+          <TextWindow speaker={coach} text={`${gameName}のメンバーを発表する。タイムだけでなく、選考レースの走りも見て決めた。名前を呼ばれたら、前に出ろ。`} onNext={() => setPhase('reveal')} label="監督の前置き" />
         )}
         {phase === 'reveal' && <div className="announce__wait">発表中…</div>}
         {phase === 'outro' && (
           <>
             {coach && <TextWindow speaker={coach} text={outroText} label="監督のひとこと" />}
-            <button type="button" className="announce__review" onClick={() => setReview(true)}>
-              選考のふり返り
-            </button>
+            {!out && (
+              <button type="button" className="announce__review" onClick={() => setReview(true)}>
+                選考のふり返り
+              </button>
+            )}
             {chosen ? (
               <Button variant="primary" onClick={onGo}>
                 よし、いくぞ！
@@ -264,13 +315,14 @@ function ReviewTable({ game, info }: { game: SuccessGame; info: TeamRaceInfo }) 
               <td>{r.rank}</td>
               <td>
                 {r.name} <small>{r.grade}年</small> {r.selected ? '◎' : r.injured ? '怪我' : ''}
+                {r.tag && <small className="review__tag">{r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag]}</small>}
               </td>
               <td className="num">{formatTime(r.scoreS)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted">評価は「その距離の走力」を、持ちタイムと監督の評価（いま {Math.round(game.state.coachEval)}）で少し補正した予想タイムです</p>
+      <p className="muted">評価は「その距離の走力」を、持ちタイムと監督の評価（いま {Math.round(game.state.coachEval)}）で少し補正した予想タイムに、選考レース（調子で上下）の結果を入れたものです。監督が下級生を大抜擢することもあります</p>
     </div>
   );
 }

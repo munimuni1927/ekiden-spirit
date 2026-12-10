@@ -114,6 +114,8 @@ export interface TeamRaceInfo {
   participation: 'team' | 'select' | 'bench' | 'none';
   /** 応援するチーム */
   myTeamId: string;
+  /** 大学が出ない（none）とき：その理由。seeded = シード校なので予選会・選考会を走らなくてよい */
+  notEntered?: { reason: string; seeded: boolean };
 }
 
 export interface RaceOutcome {
@@ -772,7 +774,7 @@ export class SuccessGame {
     const w = this.data.world;
     const probe = new RaceSession({ world: w, choice, season: d.season, seed: st.seed });
     const spec = this.selectionSpec(choice, this.editionOf(choice, probe.year));
-    const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval);
+    const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval, Rng.fromSeed(`${st.seed}:selection:${st.turn}`));
     const selectedIds = new Set(selection.filter((r) => r.selected).map((r) => r.runnerId));
     const rosters = buildRosters(w, `${st.seed}:y${d.year}`);
     const links = this.bondLinks();
@@ -811,6 +813,7 @@ export class SuccessGame {
     const myTeamId = myTeam ?? st.universityId;
     session.setMyTeam(myTeamId);
     const info: TeamRaceInfo = { choice, name: this.raceNameOf(choice), selection, slots: spec.slots, participation, myTeamId };
+    if (participation === 'none' || (participation === 'select' && !ownInField)) info.notEntered = this.notEnteredReason(choice);
     this.raceSession = session;
     this.raceInfo = info;
     st.flags.raceTurn = st.turn;
@@ -819,6 +822,25 @@ export class SuccessGame {
       if (choice === 'hakone') st.flags.hakoneSelected = true;
     }
     return { session, info };
+  }
+
+  /** 大学が大会に出られない理由（予選会・選考会はシード校なので出ない） */
+  private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
+    const uni = this.university.name;
+    const hakone = this.raceNameOf('hakone');
+    const zennihon = this.raceNameOf('zennihon');
+    switch (choice) {
+      case 'hakone-qualifier':
+        return { reason: `${uni}は前回の${hakone}でシード権を取っているので、${this.raceNameOf(choice)}は走りません`, seeded: true };
+      case 'zennihon-kanto-selection':
+        return { reason: `${uni}は前回の${zennihon}でシード権を取っているので、${this.raceNameOf(choice)}は走りません`, seeded: true };
+      case 'hakone':
+        return { reason: `${uni}は${this.raceNameOf('hakone-qualifier')}で敗退し、${hakone}の出場権を逃しました`, seeded: false };
+      case 'zennihon':
+        return { reason: `${uni}は${this.raceNameOf('zennihon-kanto-selection')}を通過できず、${zennihon}の出場権を逃しました`, seeded: false };
+      case 'izumo':
+        return { reason: `${this.raceNameOf('izumo')}は前回の${hakone}のシード校が出る大会です。${uni}は出場権がありません`, seeded: false };
+    }
   }
 
   private editionOf(choice: RaceChoice, year: number): number {

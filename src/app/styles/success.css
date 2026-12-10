@@ -1972,6 +1972,10 @@ div.obcard { cursor: default; }
   .announce .twin__box { min-height: 88px; }
   /* 監督のひとことと同じ内容なので、背の低い画面では説明を省く */
   .announce__out small { display: none; }
+  /* 入れかわりがあるときは補欠の一覧を省く（選考のふり返りで見られる） */
+  .announce__upsets ~ .announce__reserve { display: none; }
+  .announce__upsets ~ .announce__out { display: none; }
+  .announce__upsets b { display: inline; margin-right: var(--sp-2); }
   .announce { padding-top: var(--sp-2); }
 }
 
@@ -1990,3 +1994,47 @@ div.obcard { cursor: default; }
   .meetres__pops { position: absolute; top: 150px; right: var(--sp-3); }
   .meetres__main { padding: var(--sp-3) var(--sp-4); }
 }
+
+/* 下剋上・大抜擢（選考レースで入れかわった選手） */
+.upset-chip {
+  position: absolute;
+  right: 4px;
+  top: -9px;
+  z-index: 1;
+  line-height: 1.4;
+  box-shadow: 0 1px 0 var(--c-ink);
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--r-sm, 4px);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  animation: upset-pop 360ms ease-out;
+}
+.upset-chip--gekokujo { background: var(--c-down); color: var(--c-on-ink); }
+.upset-chip--bakuteki { background: var(--c-brand); color: var(--c-on-brand); }
+@keyframes upset-pop { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .upset-chip { animation: none; } }
+.announce__upsets { padding: 0 var(--sp-4); font-size: var(--fs-xs); color: var(--c-on-bc); }
+.announce__upsets b { display: block; color: var(--c-brand); }
+.announce__upsets span { display: inline-block; margin-right: var(--sp-3); white-space: nowrap; }
+.announce__select { margin: 0 var(--sp-4); font-size: var(--fs-sm); font-weight: 700; color: var(--c-myteam); }
+.review__tag { margin-left: var(--sp-1); color: var(--c-down); font-weight: 700; }
+/* 大学が出られない大会 */
+.announce__notin {
+  margin: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
+  border: 2px solid var(--c-down);
+  border-radius: var(--r-md);
+  background: var(--c-bc-2);
+  color: var(--c-on-bc);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.announce__notin.is-seeded { border-color: var(--c-seed); }
+.announce__notin b { font-size: var(--fs-xl, 1.5rem); color: var(--c-down); }
+.announce__notin.is-seeded b { color: var(--c-award); }
+.announce__notin p { margin: 0; font-weight: 700; line-height: 1.6; }
+.announce__notin small { color: var(--c-on-bc-2); }
