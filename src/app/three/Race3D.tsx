@@ -17,6 +17,8 @@ export interface Race3DProps {
   course: ViewCourse;
   live: MutableRefObject<CanvasLive>;
   myTeamId: string | null;
+  /** 育成モードで自分が走るとき：自チームのカメラはこの選手を追う（走っている間） */
+  myRunnerId?: string | null;
   teamInfo: (id: string) => TeamInfo;
   weather: Weather | null;
   ariaLabel: string;
@@ -578,7 +580,8 @@ export function Race3D(props: Race3DProps) {
 
       // カメラが追う選手
       const want = opt.current.target;
-      const mine = rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
+      const me = P.myRunnerId ? rows.find((s) => s.runnerId === P.myRunnerId && !s.finished) : undefined;
+      const mine = me ?? rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
       const lead = [...rows].sort((a, b) => a.rank - b.rank)[0];
       // 先頭カメラは、入れ替わりがはっきりするまで前の先頭を追う
       let camLead = lead;
@@ -792,7 +795,8 @@ export function Race3D(props: Race3DProps) {
         const handing = ng !== undefined && ng !== lastGateM && ng - o.m < HAND_M;
         const slope = (pointAt(path, o.m + 4).y - pointAt(path, o.m - 4).y) / 8 / ALT_SCALE;
         runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, o.speed === 0 && !s.finished && o.eng < 1 && simT > 0 ? 'stand' : handing ? 'hand' : s.braking ? 'brake' : 'run', true, slope);
-        if (s.teamId === P.myTeamId && markers < 8) {
+        // 自分が走るとき（育成モード）は、印は自分だけ
+        if ((me ? s.runnerId === me.runnerId : s.teamId === P.myTeamId) && markers < 8) {
           const bob = Math.sin(now / 250) * 0.08;
           mtx.makeTranslation(p.x, p.y + 2.25 + bob, p.z);
           marker.setMatrixAt(markers++, mtx);
@@ -980,7 +984,9 @@ export function Race3D(props: Race3DProps) {
 
       // 名前の札（追う選手の近い順）
       // 自チームを先に。重なる札は出さない
-      const order = [...vis].sort((x, y) => Number(y.s.teamId === P.myTeamId) - Number(x.s.teamId === P.myTeamId));
+      const isMe = (x: { s: LiveStanding }) => !!P.myRunnerId && x.s.runnerId === P.myRunnerId;
+      // 自分（育成モード）を最初に
+      const order = [...vis].sort((x, y) => Number(isMe(y)) - Number(isMe(x)) || Number(y.s.teamId === P.myTeamId) - Number(x.s.teamId === P.myTeamId));
       const placed: { x: number; y: number; w: number }[] = [];
       let li = 0;
       for (const item of order) {
@@ -990,7 +996,7 @@ export function Race3D(props: Race3DProps) {
         v.set(p.x, p.y + 1.85, p.z).project(camera);
         if (v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05) continue;
         const info = P.teamInfo(item.s.teamId);
-        const text = `${item.s.rank} ${info.short}`;
+        const text = isMe(item) ? `${item.s.rank} あなた` : `${item.s.rank} ${info.short}`;
         const sx = ((v.x + 1) / 2) * w;
         const sy = ((1 - v.y) / 2) * h - LABEL_GAP_PX;
         const lw = text.length * 11 + 14;

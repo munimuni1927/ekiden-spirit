@@ -215,6 +215,7 @@ export function WatchScreen() {
                 course={viewer.course}
                 live={R.live}
                 myTeamId={myTeamId}
+                myRunnerId={fromSuccess ? sGame!.state.player.id : null}
                 teamInfo={info}
                 weather={viewer.weather ?? null}
                 ariaLabel={ariaLabel}
@@ -251,7 +252,7 @@ export function WatchScreen() {
               <div className="myturn">
                 <p className="myturn__title">あなたの出番！</p>
                 <p className="myturn__text">
-                  {snap?.control && snap.control.bondBoost > 0 ? '絆のタスキを受けとった！体が軽い。' : 'タスキを受けとった。'}
+                  {!isEkiden ? 'あなたの組がスタート。' : snap?.control && snap.control.bondBoost > 0 ? '絆のタスキを受けとった！体が軽い。' : 'タスキを受けとった。'}
                   <br />
                   ペースと仕掛けどころは自分で決めよう。
                 </p>

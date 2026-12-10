@@ -382,9 +382,12 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
         R.turnShownFor = turnKey;
-        setPlaying(false);
-        setMyTurn(true);
-        force = true;
+        // スタートから自分が走る（予選会・1区など）ときは知らせない。スタートの操作がそのまま出番になる
+        if (v.t > 0) {
+          setPlaying(false);
+          setMyTurn(true);
+          force = true;
+        }
       }
 
       if (force || now - R.lastUi >= UI_INTERVAL_MS) {
