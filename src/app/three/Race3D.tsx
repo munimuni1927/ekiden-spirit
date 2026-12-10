@@ -49,6 +49,12 @@ const CAPTION_MS = 4500;
 /** ワイプ（小窓）：メインの選手とこれ以上離れているときだけ出す（m） */
 const WIPE_MIN_GAP_M = 80;
 
+/** 重さの見張り：始めてから見はじめるまで（ms）、平均をとる長さ（ms）、遅いとみなす1コマの時間（ms）、描く細かさの下限 */
+const PERF_WARMUP_MS = 3000;
+const PERF_WINDOW_MS = 2000;
+const PERF_SLOW_FRAME_MS = 26;
+const PERF_MIN_RATIO = 0.75;
+
 /** 一度に描く選手の最大数 */
 const MAX_RUNNERS = 120;
 /** 選手を描く範囲（カメラが追う選手から後ろ・前, m） */
@@ -132,7 +138,9 @@ export function Race3D(props: Race3DProps) {
       setFailed(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    // 描く細かさ（画面の画素の何倍か）。重い端末では下で自動的に下げる
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    renderer.setPixelRatio(pixelRatio);
     wrap.prepend(renderer.domElement);
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('aria-label', propsRef.current.ariaLabel);
@@ -161,6 +169,7 @@ export function Race3D(props: Race3DProps) {
     buildGates(scene, path, course, keep);
     const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
     const scenery = makeScenery(scene, keep, path.track);
+    const backdrop = makeBackdrop(scene, keep, weather?.sky ?? 'sunny', skyColor);
     // 遠くの地面：道のまわりの草地の外に見える、大きな平らな地面。カメラについて動き、近くの道でいちばん低い高さに置く
     const far = new THREE.Mesh(keep(new THREE.PlaneGeometry(4000, 4000)), keep(new THREE.MeshLambertMaterial({ color: 0x6f9f55 })));
     far.rotation.x = -Math.PI / 2;
@@ -214,6 +223,9 @@ export function Race3D(props: Race3DProps) {
     const camLook = new THREE.Vector3();
     let sceneryBucket = Number.NaN;
     let raf = 0;
+    // 重さの見張り：PERF_WINDOW_MS ごとに1コマの平均時間を見て、遅ければ描く細かさを下げる（上げ直しはしない）
+    let perfFrom = performance.now() + PERF_WARMUP_MS;
+    let perfFrames = 0;
     const v = new THREE.Vector3();
 
     const tick = () => {
@@ -478,6 +490,23 @@ export function Race3D(props: Race3DProps) {
 
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
+      if (!document.hidden && now > perfFrom) {
+        perfFrames++;
+        if (now - perfFrom > PERF_WINDOW_MS) {
+          const avg = (now - perfFrom) / perfFrames;
+          if (avg > PERF_SLOW_FRAME_MS && pixelRatio > PERF_MIN_RATIO) {
+            pixelRatio = Math.max(PERF_MIN_RATIO, pixelRatio - 0.25);
+            renderer.setPixelRatio(pixelRatio);
+            resize();
+          }
+          perfFrom = now;
+          perfFrames = 0;
+        }
+      } else if (document.hidden) {
+        perfFrom = now + PERF_WARMUP_MS;
+        perfFrames = 0;
+      }
+      backdrop.at(camera.position.x, camera.position.z, path.track ? 0 : far.position.y);
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, w, h);
       renderer.render(scene, camera);
@@ -505,6 +534,7 @@ export function Race3D(props: Race3DProps) {
           renderer.setScissorTest(true);
           renderer.setScissor(x, y, vw, vh);
           renderer.setViewport(x, y, vw, vh);
+          backdrop.at(wipeCam.position.x, wipeCam.position.z, far2.position.y);
           renderer.render(scene, wipeCam);
           renderer.setScissorTest(false);
           renderer.setViewport(0, 0, w, h);
@@ -883,15 +913,34 @@ interface Scenery {
   animate(now: number): void;
 }
 
-const MAX_TREES = 160;
+const MAX_TREES = 260;
 const MAX_FANS = 260;
 const MAX_HOUSES = 40;
+const MAX_BUILDINGS = 50;
+const MAX_POLES = 40;
 const FAN_COLORS = [0xe6463c, 0x2f6fd6, 0xf2c230, 0xffffff, 0x2fa65a, 0xf08a24, 0x7a4fd1, 0x222831];
 const HOUSE_COLORS = [0xe9dfcf, 0xd6c3a5, 0xbfc7cf, 0xf1ece4, 0xc9a98a];
+const BUILDING_COLORS = [0xd9d4cc, 0xb9c0c8, 0xcfc2ae, 0x9aa5b1, 0xe4e0d8, 0xa79a8a];
+/** 小旗の色（白地が多い。沿道で振る旗のイメージ） */
+const FLAG_COLORS = [0xffffff, 0xffffff, 0xffffff, 0xe6463c, 0x2f6fd6, 0xf2c230];
+/** 観客のうち小旗を持つ割合 */
+const FLAG_RATE = 0.6;
+/** 土地の様子：この標高（m）より上は山、町かどうかはこの長さ（m）ごとに決める */
+const MOUNTAIN_ALT_M = 180;
+const ZONE_BLOCK_M = 700;
+
+type Zone = 'town' | 'field' | 'mountain';
+
+/** その場所の土地の様子（標高と、中継所に近いか、場所ごとの決まった乱数で決める） */
+function zoneAt(path: CoursePath, m: number, gatesM: number[]): Zone {
+  if (pointAt(path, m).y > MOUNTAIN_ALT_M) return 'mountain';
+  if (gatesM.some((g) => Math.abs(g - m) < 900)) return 'town';
+  return hash01('z' + Math.floor(m / ZONE_BLOCK_M)) < 0.55 ? 'town' : 'field';
+}
 
 function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T, track: boolean): Scenery {
-  const mk = (geo: THREE.BufferGeometry, color: number, cap: number) => {
-    const im = new THREE.InstancedMesh(keep(geo), keep(new THREE.MeshLambertMaterial({ color })), cap);
+  const mk = (geo: THREE.BufferGeometry, color: number, cap: number, side: THREE.Side = THREE.FrontSide) => {
+    const im = new THREE.InstancedMesh(keep(geo), keep(new THREE.MeshLambertMaterial({ color, side })), cap);
     im.frustumCulled = false;
     im.count = 0;
     scene.add(im);
@@ -902,15 +951,24 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
   const fanBody = mk(new THREE.BoxGeometry(0.45, 0.75, 0.3).translate(0, 1.0, 0), 0xffffff, MAX_FANS);
   const fanHead = mk(new THREE.SphereGeometry(0.13, 8, 6).translate(0, 1.55, 0), 0xe9b48c, MAX_FANS);
   const fanLegs = mk(new THREE.BoxGeometry(0.36, 0.62, 0.22).translate(0, 0.31, 0), 0x2c3038, MAX_FANS);
+  // 小旗：棒の下が手（原点）。旗は棒の上の右側につく
+  const flagStick = mk(new THREE.BoxGeometry(0.025, 0.5, 0.025).translate(0, 0.25, 0), 0x8a6a45, MAX_FANS);
+  const flag = mk(new THREE.PlaneGeometry(0.34, 0.22).translate(0.17, 0.39, 0), 0xffffff, MAX_FANS, THREE.DoubleSide);
   const house = mk(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff, MAX_HOUSES);
   const roof = mk(new THREE.ConeGeometry(0.78, 0.5, 4).rotateY(Math.PI / 4).translate(0, 0.25, 0), 0x8c3b2e, MAX_HOUSES);
+  const building = mk(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff, MAX_BUILDINGS);
+  const pole = mk(new THREE.CylinderGeometry(0.11, 0.14, 8, 6).translate(0, 4, 0), 0x8f8a80, MAX_POLES);
+  const poleBar = mk(new THREE.BoxGeometry(1.4, 0.08, 0.08).translate(0, 7.4, 0), 0x6c675f, MAX_POLES);
   const c = new THREE.Color();
   const m4 = new THREE.Matrix4();
+  const m5 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
   const ps = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const fans: { x: number; y: number; z: number; yaw: number; ph: number }[] = [];
+  const fwd = new THREE.Vector3(0, 0, 1);
+  const one = new THREE.Vector3(1, 1, 1);
+  const fans: { x: number; y: number; z: number; yaw: number; ph: number; flag: boolean }[] = [];
 
   /** 範囲 [from, to] の番号を、いくつかの中心ぶん重ならないように並べる */
   const ids = (ats: number[], back: number, ahead: number, step: number) => {
@@ -930,6 +988,7 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
           z: 46 + row * 1.4,
           yaw: 0,
           ph: hash01('tf' + i) * 6,
+          flag: hash01('tff' + i) < 0.3,
         });
       }
       writeFans();
@@ -937,21 +996,37 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     }
     const gatesM = [0, ...course.segments.map((s) => (s.startKm + s.distanceKm) * 1000)];
     const nearGate = (m: number) => gatesM.some((g) => Math.abs(g - m) < 250);
-    // 木
+    const zoneCache = new Map<number, Zone>();
+    const zone = (m: number): Zone => {
+      const k = Math.floor(m / 50);
+      let z = zoneCache.get(k);
+      if (!z) {
+        z = zoneAt(path, k * 50, gatesM);
+        zoneCache.set(k, z);
+      }
+      return z;
+    };
+    // 木：山は道のすぐそばまで杉が茂る。町は少なめ
     let n = 0;
-    for (const i of ids(at, 120, 700, 15)) {
+    for (const i of ids(at, 120, 700, 8)) {
       if (n >= MAX_TREES) break;
       for (const side of [-1, 1]) {
         const h = hash01(`t${i}:${side}`);
-        if (h > 0.55 || n >= MAX_TREES) continue;
-        const m = i * 15 + h * 10;
-        if (m < 0 || m > path.totalM || nearGate(m)) continue;
-        const p = pointAt(path, m, side * (ROAD_HALF + 4 + h * 40));
-        const s = 0.7 + hash01(`ts${i}:${side}`) * 0.8;
-        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, h * 6), sc.set(s, s, s));
+        const m = i * 8 + h * 6;
+        if (m < 0 || m > path.totalM || nearGate(m) || n >= MAX_TREES) continue;
+        const z = zone(m);
+        const rate = z === 'mountain' ? 0.85 : z === 'field' ? 0.3 : 0.06;
+        if (h > rate) continue;
+        const mountain = z === 'mountain';
+        const d = mountain ? 3.2 + hash01(`td${i}:${side}`) * 30 : 4 + h * 40 / rate;
+        const p = pointAt(path, m, side * (ROAD_HALF + d));
+        const s = mountain ? 0.9 + hash01(`ts${i}:${side}`) * 0.9 : 0.7 + hash01(`ts${i}:${side}`) * 0.8;
+        // 山の杉は細く高い
+        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, h * 6), sc.set(mountain ? s * 0.7 : s, mountain ? s * 1.5 : s, mountain ? s * 0.7 : s));
         trunk.setMatrixAt(n, m4);
         leaves.setMatrixAt(n, m4);
-        leaves.setColorAt(n, c.setHSL(0.27 + h * 0.08, 0.45, 0.28 + h * 0.15));
+        if (mountain) leaves.setColorAt(n, c.setHSL(0.33 + h * 0.05, 0.4, 0.2 + h * 0.08));
+        else leaves.setColorAt(n, c.setHSL(0.27 + h * 0.08, 0.45, 0.28 + h * 0.15));
         n++;
       }
     }
@@ -960,32 +1035,66 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     trunk.instanceMatrix.needsUpdate = true;
     leaves.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
-    // 家
+    // 家（畑のあたり）とビル（町）
     let hn = 0;
-    for (const i of ids(at, 150, 700, 55)) {
-      if (hn >= MAX_HOUSES) break;
+    let bn = 0;
+    for (const i of ids(at, 150, 700, 22)) {
+      if (hn >= MAX_HOUSES && bn >= MAX_BUILDINGS) break;
       for (const side of [-1, 1]) {
-        const h = hash01(`h${i}:${side}`);
-        if (h > 0.45 || hn >= MAX_HOUSES) continue;
-        const m = i * 55;
+        const m = i * 22;
         if (m < 0 || m > path.totalM) continue;
-        const p = pointAt(path, m, side * (ROAD_HALF + 14 + h * 30));
-        const w = 6 + h * 6;
-        const ht = 4 + hash01(`hh${i}`) * 5;
-        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, ht, w * 0.8));
-        house.setMatrixAt(hn, m4);
-        house.setColorAt(hn, c.setHex(HOUSE_COLORS[Math.floor(h * 100) % HOUSE_COLORS.length]));
-        m4.compose(ps.set(p.x, p.y + ht, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, w * 0.45, w * 0.8));
-        roof.setMatrixAt(hn, m4);
-        hn++;
+        const h = hash01(`h${i}:${side}`);
+        const z = zone(m);
+        if (z === 'town') {
+          if (h > 0.8 || bn >= MAX_BUILDINGS) continue;
+          // 町：歩道のすぐ外に、高さのちがう建物が並ぶ
+          const p = pointAt(path, m, side * (ROAD_HALF + 9 + h * 4));
+          const w = 9 + h * 8;
+          const ht = 6 + hash01(`bh${i}:${side}`) * 22;
+          m4.compose(ps.set(p.x, p.y - 0.5, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, ht, 12));
+          building.setMatrixAt(bn, m4);
+          building.setColorAt(bn, c.setHex(BUILDING_COLORS[Math.floor(h * 1000) % BUILDING_COLORS.length]));
+          bn++;
+        } else if (z === 'field') {
+          if (h > 0.18 || hn >= MAX_HOUSES) continue;
+          const p = pointAt(path, m, side * (ROAD_HALF + 14 + h * 120));
+          const w = 6 + h * 25;
+          const ht = 4 + hash01(`hh${i}`) * 5;
+          m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, ht, w * 0.8));
+          house.setMatrixAt(hn, m4);
+          house.setColorAt(hn, c.setHex(HOUSE_COLORS[Math.floor(h * 1000) % HOUSE_COLORS.length]));
+          m4.compose(ps.set(p.x, p.y + ht, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, w * 0.45, w * 0.8));
+          roof.setMatrixAt(hn, m4);
+          hn++;
+        }
       }
     }
     house.count = hn;
     roof.count = hn;
+    building.count = bn;
     house.instanceMatrix.needsUpdate = true;
     roof.instanceMatrix.needsUpdate = true;
+    building.instanceMatrix.needsUpdate = true;
     if (house.instanceColor) house.instanceColor.needsUpdate = true;
-    // 沿道の観客（中継所のまわりは多い）
+    if (building.instanceColor) building.instanceColor.needsUpdate = true;
+    // 電柱（町と畑。山はない）
+    let pn = 0;
+    for (const i of ids(at, 80, 500, 35)) {
+      if (pn >= MAX_POLES) break;
+      const m = i * 35;
+      if (m < 0 || m > path.totalM || zone(m) === 'mountain' || nearGate(m)) continue;
+      const side = hash01('ps' + Math.floor(m / 2000)) < 0.5 ? -1 : 1;
+      const p = pointAt(path, m, side * (ROAD_HALF + 1.9));
+      m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, -p.heading + Math.PI / 2), one);
+      pole.setMatrixAt(pn, m4);
+      poleBar.setMatrixAt(pn, m4);
+      pn++;
+    }
+    pole.count = pn;
+    poleBar.count = pn;
+    pole.instanceMatrix.needsUpdate = true;
+    poleBar.instanceMatrix.needsUpdate = true;
+    // 沿道の観客（中継所のまわりと町は多い。山は少ない）
     fans.length = 0;
     for (const i of ids(at, 60, 260, 2.5)) {
       if (fans.length >= MAX_FANS) break;
@@ -993,14 +1102,17 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
         const m = i * 2.5;
         if (m < 0 || m > path.totalM) continue;
         const h = hash01(`f${i}:${side}`);
-        if (h > (nearGate(m) ? 0.95 : 0.3)) continue;
-        const p = pointAt(path, m, side * (ROAD_HALF + 1.6 + h * 1.4));
+        const z = zone(m);
+        const rate = nearGate(m) ? 0.95 : z === 'town' ? 0.45 : z === 'field' ? 0.22 : 0.1;
+        if (h > rate) continue;
+        const p = pointAt(path, m, side * (ROAD_HALF + 1.6 + (h / rate) * 1.4));
         fans.push({
           x: p.x,
           y: p.y,
           z: p.z,
           yaw: -p.heading + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
           ph: h * 6.28,
+          flag: hash01(`ff${i}:${side}`) < FLAG_RATE,
         });
         if (fans.length >= MAX_FANS) break;
       }
@@ -1008,31 +1120,110 @@ function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x
     writeFans();
   };
 
+  let flags = 0;
   const writeFans = () => {
+    flags = 0;
     fans.forEach((f, i) => {
       fanBody.setColorAt(i, c.setHex(FAN_COLORS[Math.floor(f.ph * 100) % FAN_COLORS.length]));
+      if (f.flag) flag.setColorAt(flags++, c.setHex(FLAG_COLORS[Math.floor(f.ph * 1000) % FLAG_COLORS.length]));
     });
     fanBody.count = fans.length;
     fanHead.count = fans.length;
     fanLegs.count = fans.length;
+    flag.count = flags;
+    flagStick.count = flags;
     if (fanBody.instanceColor) fanBody.instanceColor.needsUpdate = true;
+    if (flag.instanceColor) flag.instanceColor.needsUpdate = true;
   };
 
   const animate = (now: number) => {
-    // 観客は小さく跳ねて応援する
+    // 観客は小さく跳ねて応援する。小旗を持つ人は頭の上で左右に振る
+    let k = 0;
     for (let i = 0; i < fans.length; i++) {
       const f = fans[i];
       const j = Math.max(0, Math.sin(now / 180 + f.ph)) * 0.12;
-      m4.compose(ps.set(f.x, f.y + j, f.z), q.setFromAxisAngle(up, f.yaw), sc.set(1, 1, 1));
+      m4.compose(ps.set(f.x, f.y + j, f.z), q.setFromAxisAngle(up, f.yaw), one);
       fanBody.setMatrixAt(i, m4);
       fanHead.setMatrixAt(i, m4);
-      m4.compose(ps.set(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), sc.set(1, 1, 1));
+      if (f.flag) {
+        // 手の位置（体の右上）から、前後の軸のまわりに振る
+        m5.compose(ps.set(0.26, 1.35, 0.05), q.setFromAxisAngle(fwd, Math.sin(now / 140 + f.ph * 3) * 0.6), one);
+        m5.premultiply(m4);
+        flagStick.setMatrixAt(k, m5);
+        flag.setMatrixAt(k, m5);
+        k++;
+      }
+      m4.compose(ps.set(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), one);
       fanLegs.setMatrixAt(i, m4);
     }
     fanBody.instanceMatrix.needsUpdate = true;
     fanHead.instanceMatrix.needsUpdate = true;
     fanLegs.instanceMatrix.needsUpdate = true;
+    flagStick.instanceMatrix.needsUpdate = true;
+    flag.instanceMatrix.needsUpdate = true;
   };
 
   return { place, animate };
+}
+
+// ------------------------------------------------------------------ 空と遠くの山
+
+interface Backdrop {
+  /** カメラのまわりに置く（ground は近くの地面の高さ） */
+  at(x: number, z: number, ground: number): void;
+}
+
+/** 空の色（上・地平線） */
+const SKY_TOP: Record<Weather['sky'], number> = { sunny: 0x3d8fe0, cloudy: 0x9aa6b3, rain: 0x6c7682, snow: 0xc9d2da };
+/** 遠くの山の輪の半径（m）。カメラの見える距離（1500m）より内側 */
+const BACKDROP_R = 1150;
+
+/** 上ほど濃い空の丸天井と、まわりを囲む遠くの山なみ。霧はかけず、カメラについて動く */
+function makeBackdrop(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T, sky: Weather['sky'], horizon: number): Backdrop {
+  const grp = new THREE.Group();
+  // 空
+  const skyGeo = keep(new THREE.SphereGeometry(1350, 24, 12));
+  const top = new THREE.Color(SKY_TOP[sky] ?? SKY_TOP.sunny);
+  const hor = new THREE.Color(horizon);
+  const pos = skyGeo.getAttribute('position');
+  const cols = new Float32Array(pos.count * 3);
+  const col = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.max(0, Math.min(1, pos.getY(i) / 1350));
+    col.copy(hor).lerp(top, Math.pow(t, 0.6));
+    col.toArray(cols, i * 3);
+  }
+  skyGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const skyMesh = new THREE.Mesh(skyGeo, keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+  skyMesh.renderOrder = -2;
+  grp.add(skyMesh);
+  // 山なみ：輪のふちを、決まった乱数でぎざぎざにする。手前（濃い）と奥（薄い）の2重
+  const ridge = (r: number, base: number, color: number, seed: string) => {
+    const N = 120;
+    const p: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const k = i % N;
+      const hgt = base * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(a * 3 + hash01(seed) * 6)) * (0.55 + 0.45 * hash01(seed + k)));
+      p.push(Math.sin(a) * r, -60, Math.cos(a) * r, Math.sin(a) * r, hgt, Math.cos(a) * r);
+      if (i < N) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+    }
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ color, fog: false, side: THREE.DoubleSide })));
+    mesh.renderOrder = -1;
+    return mesh;
+  };
+  const far = new THREE.Color(horizon).lerp(new THREE.Color(0x6d86a0), 0.45).getHex();
+  const near = new THREE.Color(horizon).lerp(new THREE.Color(0x4f6b72), 0.6).getHex();
+  grp.add(ridge(BACKDROP_R + 120, 230, far, 'ridgeA'));
+  grp.add(ridge(BACKDROP_R, 150, near, 'ridgeB'));
+  scene.add(grp);
+  return {
+    at(x, z, ground) {
+      grp.position.set(x, ground, z);
+    },
+  };
 }
