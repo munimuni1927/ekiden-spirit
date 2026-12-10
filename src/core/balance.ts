@@ -384,6 +384,9 @@ export const BALANCE = {
     selectionBakutekiChance: 0.3,
     selectionBakutekiRange: 4,
     selectionBakutekiCoach: 0.01,
+    /** 駅伝の出走メンバー（区間）：選考レースの出来をこの倍で効かせて、登録メンバーから入れかえる。区間への大抜擢の確率 */
+    orderTrialWeight: 1.5,
+    orderBakutekiChance: 0.25,
     /** 監督の評価の上がり方 */
     coachEvalRaceTop: 6,
     coachEvalPb: 3,

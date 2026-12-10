@@ -24,6 +24,8 @@ export interface SelectionRow {
   rank: number;
   selected: boolean;
   injured: boolean;
+  /** 選考レースの出来（予想タイムに対する割合。-0.01 = 1% 速かった）。乱数なしなら 0 */
+  trial: number;
   /** 選考レースの前（予想タイムだけ）の順位 */
   baseRank: number;
   /** gekokujo = 選考レースで定員に入った / bakuteki = 監督の大抜擢 / out = 入るはずが外れた */
@@ -100,6 +102,7 @@ export function runSelection(members: readonly Runner[], km: number, slots: numb
     rank: i + 1,
     selected: x.selected,
     injured: x.injured,
+    trial: x.base > 0 ? x.scoreS / x.base - 1 : 0,
     baseRank: x.baseRank,
     tag: x.tag,
   }));

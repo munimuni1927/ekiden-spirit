@@ -10,6 +10,7 @@
 import { BALANCE } from '../balance';
 import { clampStat, overallOf } from '../runner/ability';
 import { Rng } from '../rng';
+import { flatTime } from '../runner/performance';
 import { RaceSession, type RaceChoice } from '../race/session';
 import { resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
@@ -114,6 +115,10 @@ export interface TeamRaceInfo {
   participation: 'team' | 'select' | 'bench' | 'none';
   /** 応援するチーム */
   myTeamId: string;
+  /** 駅伝：選考レースの出来で区間に入った（in）・外れた（out）選手、監督が区間に大抜擢した選手 */
+  orderChanges?: { in: string[]; out: string[]; bakuteki: string | null };
+  /** 登録メンバーに入ったが、区間を走らない（補欠） */
+  reserve?: boolean;
   /** 大学が出ない（none）とき：その理由。seeded = シード校なので予選会・選考会を走らなくてよい */
   notEntered?: { reason: string; seeded: boolean };
 }
@@ -803,7 +808,14 @@ export class SuccessGame {
       session = new RaceSession({ world: w, choice, season: d.season, seed: `${st.seed}:race:${st.turn}`, overrides: { ...overrides, rosters } });
       session.prepare();
     }
-    const myTeam = session.teamOfRunner(st.player.id);
+    let myTeam = session.teamOfRunner(st.player.id);
+    // 駅伝：区間に走る選手も、選考レースの出来と監督の抜擢で決める（予想タイムだけで決めない）
+    let orderChanges: TeamRaceInfo['orderChanges'];
+    if (ownInField && myTeam !== SELECT_TEAM_ID && session.ekidenData) {
+      session.setMyTeam(st.universityId);
+      orderChanges = this.adjustOrder(session, selection, spec.km);
+      myTeam = session.myOrder().includes(st.player.id) ? st.universityId : null;
+    }
     let participation: TeamRaceInfo['participation'];
     if (myTeam === SELECT_TEAM_ID) participation = 'select';
     else if (myTeam) participation = 'team';
@@ -811,8 +823,9 @@ export class SuccessGame {
     else participation = 'none';
     // 怪我をしていたら出られない（部内選考で外れている）
     const myTeamId = myTeam ?? st.universityId;
-    session.setMyTeam(myTeamId);
-    const info: TeamRaceInfo = { choice, name: this.raceNameOf(choice), selection, slots: spec.slots, participation, myTeamId };
+    session.setMyTeam(myTeamId, true);
+    const info: TeamRaceInfo = { choice, name: this.raceNameOf(choice), selection, slots: spec.slots, participation, myTeamId, orderChanges };
+    if (participation === 'bench' && session.myEntry().some((r) => r.id === st.player.id)) info.reserve = true;
     if (participation === 'none' || (participation === 'select' && !ownInField)) info.notEntered = this.notEnteredReason(choice);
     this.raceSession = session;
     this.raceInfo = info;
@@ -822,6 +835,58 @@ export class SuccessGame {
       if (choice === 'hakone') st.flags.hakoneSelected = true;
     }
     return { session, info };
+  }
+
+  /**
+   * 駅伝の区間の入れかえ：登録メンバーのうち、選考レースの出来を入れた評価が区間の選手より良い補欠を入れる。
+   * さらに監督がときどき補欠の 1〜2年生（または評価の高い自分）を区間に大抜擢する
+   */
+  private adjustOrder(session: RaceSession, selection: SelectionRow[], km: number): TeamRaceInfo['orderChanges'] {
+    const order = session.myOrder();
+    if (order.length === 0) return undefined;
+    const trial = new Map(selection.map((r) => [r.runnerId, r.trial]));
+    const score = (r: Runner) => flatTime(r.ability, km) * (1 + (trial.get(r.id) ?? 0) * S.orderTrialWeight);
+    const byId = new Map(session.myEntry().map((r) => [r.id, r]));
+    const ins: string[] = [];
+    const outs: string[] = [];
+    const reserves = session.myReserves().sort((a, b) => score(a) - score(b));
+    for (const r of reserves) {
+      const cur = session.myOrder();
+      // 区間の中でいちばん評価の低い選手（いま入れた選手はのぞく）
+      let worst = -1;
+      for (let i = 0; i < cur.length; i++) {
+        const x = byId.get(cur[i]);
+        if (!x || ins.includes(x.id)) continue;
+        if (worst < 0 || score(x) > score(byId.get(cur[worst])!)) worst = i;
+      }
+      if (worst < 0 || score(r) >= score(byId.get(cur[worst])!)) break;
+      outs.push(cur[worst]);
+      ins.push(r.id);
+      session.swap(worst, r.id);
+    }
+    // 監督の大抜擢
+    const rng = Rng.fromSeed(`${this.state.seed}:order:${this.state.turn}`);
+    const me = this.state.player.id;
+    const cands = session.myReserves().filter((r) => r.grade <= 2 || r.id === me);
+    const mine = cands.find((r) => r.id === me);
+    const meChance = mine ? S.orderBakutekiChance + Math.max(0, this.state.coachEval - 50) * S.selectionBakutekiCoach : 0;
+    const pick = mine && rng.chance(meChance) ? mine : cands.length > 0 && rng.chance(S.orderBakutekiChance) ? cands[rng.int(0, cands.length - 1)] : null;
+    let bakuteki: string | null = null;
+    if (pick) {
+      const cur = session.myOrder();
+      let worst = -1;
+      for (let i = 0; i < cur.length; i++) {
+        const x = byId.get(cur[i]);
+        if (!x || ins.includes(x.id) || x.id === me) continue;
+        if (worst < 0 || score(x) > score(byId.get(cur[worst])!)) worst = i;
+      }
+      if (worst >= 0) {
+        outs.push(cur[worst]);
+        session.swap(worst, pick.id);
+        bakuteki = pick.id;
+      }
+    }
+    return { in: ins, out: outs.filter((id) => !session.myOrder().includes(id)), bakuteki };
   }
 
   /** 大学が大会に出られない理由（予選会・選考会はシード校なので出ない） */

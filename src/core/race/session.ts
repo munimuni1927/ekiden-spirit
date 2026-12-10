@@ -328,8 +328,9 @@ export class RaceSession {
     return this.conditions.get(runnerId) ?? 0;
   }
 
-  /** 自分のチーム（応援する大学）を決める。駅伝ならエントリーとオーダーを読み込む */
-  setMyTeam(teamId: string | null): void {
+  /** 自分のチーム（応援する大学）を決める。駅伝ならエントリーとオーダーを読み込む（keep：同じチームなら、いじったオーダーを残す） */
+  setMyTeam(teamId: string | null, keep = false): void {
+    if (keep && teamId === this.myTeamId && this.myOrderIds.length > 0) return;
     this.myTeamId = teamId;
     this.myEntryList = [];
     this.myOrderIds = [];

@@ -27,7 +27,7 @@ interface Row {
 const TAG_LABEL = { gekokujo: '下剋上', bakuteki: '大抜擢' } as const;
 
 /** 発表ボードの行を作る：駅伝は区間ごと、予選会は 1 人ずつ、選考会は組ごと */
-function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo): { rows: Row[]; reserves: string[] } {
+function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo): { rows: Row[]; reserves: string[]; upsets: { name: string; label: string }[] } {
   const sel = info.selection;
   const me = game.state.player.id;
   const gradeOf = (id: string) => sel.find((r) => r.runnerId === id)?.grade ?? session.runner(id)?.grade ?? null;
@@ -36,8 +36,20 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
     const t = sel.find((r) => r.runnerId === id)?.tag;
     return t === 'gekokujo' || t === 'bakuteki' ? t : undefined;
   };
-  if (info.notEntered && info.participation === 'none') return { rows: [], reserves: [] };
-  if (session.ekidenData && (info.participation === 'team' || info.participation === 'select')) {
+  const selUpsets = sel.filter((r) => r.tag && !r.isPlayer).map((r) => ({ name: `${r.name}（${r.grade}年）`, label: r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag as 'gekokujo' | 'bakuteki'] }));
+  if (info.notEntered && info.participation === 'none') return { rows: [], reserves: [], upsets: [] };
+  if (session.ekidenData && session.myOrder().length > 0) {
+    // 駅伝の区間：選考レースで区間に入った（下剋上）・大抜擢
+    const oc = info.orderChanges;
+    const orderTag = (id: string): Row['tag'] => (oc?.bakuteki === id ? 'bakuteki' : oc?.in.includes(id) ? 'gekokujo' : undefined);
+    const who = (id: string) => `${nameOf(id)}（${gradeOf(id) ?? '-'}年）`;
+    const upsets = oc
+      ? [
+          ...oc.in.filter((id) => id !== me).map((id) => ({ name: who(id), label: '区間入り' })),
+          ...(oc.bakuteki && oc.bakuteki !== me ? [{ name: who(oc.bakuteki), label: '大抜擢' }] : []),
+          ...oc.out.filter((id) => id !== me).map((id) => ({ name: who(id), label: '区間から外れた' })),
+        ]
+      : [];
     const courses = session.courses();
     const order = session.myOrder();
     const rows: Row[] = order.map((id, i) => ({
@@ -47,17 +59,17 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
       name: nameOf(id),
       grade: gradeOf(id),
       isPlayer: id === me,
-      tag: tagOf(id),
+      tag: orderTag(id),
     }));
-    return { rows, reserves: session.myReserves().map((r) => r.name) };
+    return { rows, reserves: session.myReserves().map((r) => (r.id === me ? `${r.name}（あなた）` : r.name)), upsets };
   }
   const chosen = sel.filter((r) => r.selected);
   if (info.choice === 'zennihon-kanto-selection') {
     const rows = chosen.map((r, i) => ({ label: `${Math.floor(i / 2) + 1}組`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer, tag: tagOf(r.runnerId) }));
-    return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name) };
+    return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name), upsets: selUpsets };
   }
   const rows = chosen.map((r, i) => ({ label: `${i + 1}`, runnerId: r.runnerId, name: r.name, grade: r.grade, isPlayer: r.isPlayer, tag: tagOf(r.runnerId) }));
-  return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name) };
+  return { rows, reserves: sel.filter((r) => !r.selected).map((r) => r.name), upsets: selUpsets };
 }
 
 export function Announce({
@@ -76,7 +88,7 @@ export function Announce({
   onSpectate(): void;
   onTrain(): void;
 }) {
-  const { rows, reserves } = useMemo(() => boardRows(game, session, info), [game, session, info]);
+  const { rows, reserves, upsets } = useMemo(() => boardRows(game, session, info), [game, session, info]);
   const reduced = useReducedMotion();
   const fastFx = useGame((s) => s.ui.fastFx);
   const instant = animOff() || reduced;
@@ -135,12 +147,20 @@ export function Announce({
 
   const first = game.state.player.name.split(' ')[0];
   const myTag = info.selection.find((r) => r.isPlayer)?.tag;
-  // 選考レースで入れかわった選手（発表のあとに出す）
-  const upsets = info.selection.filter((r) => r.tag && !r.isPlayer);
+  const oc = info.orderChanges;
+  const me = game.state.player.id;
   const outroText = out
     ? out.seeded
       ? 'うちはシード校だ。本番に向けて、しっかり力をためておけ。'
       : '悔しいが、これが今の力だ。この悔しさを次にぶつけろ。'
+    : info.reserve
+      ? oc?.out.includes(me)
+        ? `${first}、選考レースの走りを見て、区間からは外した。今回は補欠だ。悔しさを次にぶつけろ。`
+        : `${first}、登録メンバーには入れたが、今回は補欠だ。次は区間を任せられる力をつけろ。`
+    : chosen && oc?.bakuteki === me
+      ? `${first}、区間に大抜擢だ。タイムだけなら補欠だった。お前の伸びしろに賭ける。`
+    : chosen && oc?.in.includes(me)
+      ? `選考レースの走りで区間を勝ち取ったな、${first}。結果で応えろ。`
     : chosen && myTag === 'bakuteki'
       ? `${first}、大抜擢だ。タイムだけなら外れていた。お前の伸びしろに賭ける。`
       : chosen && myTag === 'gekokujo'
@@ -159,7 +179,7 @@ export function Announce({
     <div className={`announce ${shake ? 'is-shake' : ''}`}>
       <header className="announce__head">
         <b>{gameName}</b>
-        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : 'メンバー発表'}</span>
+        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : info.reserve && phase === 'outro' ? '補欠' : 'メンバー発表'}</span>
         {phase === 'reveal' && shown >= 1 && (
           <Button className="btn--small announce__all" onClick={showAll}>
             すべて表示
@@ -231,22 +251,29 @@ export function Announce({
         <p className="announce__upsets">
           <b>選考レースで入れかわり</b>
           {upsets.slice(0, 4).map((r) => (
-            <span key={r.runnerId}>
-              {r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag as 'gekokujo' | 'bakuteki']}：{r.name}（{r.grade}年）
+            <span key={r.label + r.name}>
+              {r.label}：{r.name}
             </span>
           ))}
+          {upsets.length > 4 && <span>ほか{upsets.length - 4}人</span>}
         </p>
       )}
 
       {phase === 'outro' && !out && reserves.length > 0 && (
         <p className="announce__reserve">
-          <b>補欠・メンバー外</b>
+          <b>{session.ekidenData ? '補欠' : '補欠・メンバー外'}</b>
           {reserves.slice(0, 8).join('、')}
           {reserves.length > 8 ? ` ほか${reserves.length - 8}人` : ''}
         </p>
       )}
 
-      {phase === 'outro' && !chosen && !out && (
+      {phase === 'outro' && info.reserve && (
+        <div className="announce__res">
+          <b>登録メンバー入り ・ 今回は補欠</b>
+          <small>区間は走りません。応援に行ってチームを支えるか、練習して次に備えよう</small>
+        </div>
+      )}
+      {phase === 'outro' && !chosen && !out && !info.reserve && (
         <div className="announce__out">
           <b>今回はメンバー外</b>
           <small>いまは力をつけるときです。次の機会に向けて練習しよう</small>

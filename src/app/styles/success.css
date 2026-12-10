@@ -1975,6 +1975,8 @@ div.obcard { cursor: default; }
   /* 入れかわりがあるときは補欠の一覧を省く（選考のふり返りで見られる） */
   .announce__upsets ~ .announce__reserve { display: none; }
   .announce__upsets ~ .announce__out { display: none; }
+  .announce__res small { display: none; }
+  .announce__res { padding: var(--sp-2) var(--sp-3); }
   .announce__upsets b { display: inline; margin-right: var(--sp-2); }
   .announce { padding-top: var(--sp-2); }
 }
@@ -2011,6 +2013,7 @@ div.obcard { cursor: default; }
   white-space: nowrap;
   animation: upset-pop 360ms ease-out;
 }
+.board__row.is-me .upset-chip { right: auto; left: 4px; }
 .upset-chip--gekokujo { background: var(--c-down); color: var(--c-on-ink); }
 .upset-chip--bakuteki { background: var(--c-brand); color: var(--c-on-brand); }
 @keyframes upset-pop { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
@@ -2038,3 +2041,17 @@ div.obcard { cursor: default; }
 .announce__notin.is-seeded b { color: var(--c-award); }
 .announce__notin p { margin: 0; font-weight: 700; line-height: 1.6; }
 .announce__notin small { color: var(--c-on-bc-2); }
+/* 登録メンバーに入ったが補欠（区間は走らない） */
+.announce__res {
+  margin: 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 2px solid var(--c-myteam);
+  border-radius: var(--r-md);
+  background: var(--c-bc-2);
+  color: var(--c-on-bc);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.announce__res b { color: var(--c-myteam); }
+.announce__res small { color: var(--c-on-bc-2); }
