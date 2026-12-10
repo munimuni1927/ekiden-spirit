@@ -605,6 +605,10 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     R.relays.clear();
     R.changes.clear();
     R.prevRank = new Map();
+    // 見どころ・スローの終わりの時刻は日ごとのレースの時計なので、次の日には持ちこさない（復路がずっとスローになっていた）
+    R.hlUntil = -1;
+    R.relayUntil = -1;
+    R.finishS = new Map();
     R.snapId += 1;
     setViewer(nv);
     handleEvents(nv, nv.advance(0));

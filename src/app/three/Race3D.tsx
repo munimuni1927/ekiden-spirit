@@ -67,6 +67,9 @@ const GHOST_LIFE_S = 30;
 const TRACK_SIDE_AHEAD_M = 11;
 const TRACK_SIDE_OUT_M = 3;
 const TRACK_SIDE_VIEW_M = 7;
+/** 遠くの平らな地面の高さ：カメラの前後この範囲（m）の道でいちばん低い所より下（長い下り坂の先の道が地面に隠れないよう、前を広く見る） */
+const FAR_BEHIND_M = 600;
+const FAR_AHEAD_M = 1500;
 /** カメラは真下の道（地面）からこの高さ（m）より下に行かない */
 const CAM_MIN_ABOVE_M = 1.2;
 const GROUND_PAST_GOAL_M = 150;
@@ -151,6 +154,8 @@ const TRACK_SLOTS = [0, 0.8, 1.6, 2.4].map((d) => TRACK_LINE_LAT + d);
 const START_SLOTS_TRACK = Array.from({ length: TRACK_LANES }, (_, i) => TRACK_IN + TRACK_LANE_W * (i + 0.5));
 const START_SLOTS_ROAD = [-2.6, -1.75, -0.9, 0, 0.9, 1.75, 2.6];
 const START_SPREAD_M = 120;
+/** 時差スタートを待つ選手：スタートの線のこれだけ後ろ（m）から並ぶ */
+const START_WAIT_FROM_M = 3;
 /** スタートの線の曲がり（トラックのウォーターフォールスタート）：いちばん外が内より前に出る長さ（m） */
 const WATERFALL_M = 3;
 function waterfallAt(lat: number): number {
@@ -251,7 +256,7 @@ export function Race3D(props: Race3DProps) {
     renderer.domElement.setAttribute('aria-label', propsRef.current.ariaLabel);
 
     const { course, weather } = propsRef.current;
-    const path = buildPath(course);
+    const path = buildPath(course, ALT_SCALE);
     const scene = new THREE.Scene();
     const skyColor = SKY[weather?.sky ?? 'sunny'] ?? SKY.sunny;
     scene.background = new THREE.Color(skyColor);
@@ -270,7 +275,7 @@ export function Race3D(props: Race3DProps) {
       return x;
     };
 
-    buildGround(scene, path, keep);
+    buildGround(scene, path, course, keep);
     buildGates(scene, path, course, keep);
     const tape = path.track ? null : buildGoalTape(scene, path, course, keep);
     const water = path.track ? null : buildWater(scene, path, course, keep);
@@ -524,7 +529,17 @@ export function Race3D(props: Race3DProps) {
           .sort((a, b) => b.o.eng - a.o.eng);
         // 列ごとの、いちばん後ろの選手の表示の位置
         const lastIn = new Map<number, number>();
+        let waiting = 0;
+        // だれかが走り出してから（スタート前は全員が線に並ぶ）
+        const anyMoving = order.some((x) => x.o.speed > 0);
         for (const { key, o } of order) {
+          // 時差スタートを待つチーム（スタート地点で止まっている）は、道の右はしにスタートの線の後ろから並ぶ
+          if (!path.track && anyMoving && o.speed === 0 && o.eng < 1) {
+            o.latTo = ROAD_HALF - WAIT_SIDE_IN_M;
+            o.backTo = START_WAIT_FROM_M + waiting * WAIT_LINE_GAP_M;
+            waiting++;
+            continue;
+          }
           const start = o.eng < START_SPREAD_M && (path.track || o.eng < course.segments[0].distanceKm * 1000);
           const slots = start && o.eng < 30 ? (path.track ? START_SLOTS_TRACK : START_SLOTS_ROAD) : path.track ? TRACK_SLOTS : ROAD_SLOTS;
           const pref = path.track ? TRACK_LINE_LAT : laneOf(key, ROAD_PREF_HALF);
@@ -775,7 +790,8 @@ export function Race3D(props: Race3DProps) {
         // 中継所の手前では、右手でタスキを前に差し出す
         const ng = P.sash && !path.track ? gatesM.find((g) => g > o.m) : undefined;
         const handing = ng !== undefined && ng !== lastGateM && ng - o.m < HAND_M;
-        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, handing ? 'hand' : s.braking ? 'brake' : 'run');
+        const slope = (pointAt(path, o.m + 4).y - pointAt(path, o.m - 4).y) / 8 / ALT_SCALE;
+        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, o.speed === 0 && !s.finished && o.eng < 1 && simT > 0 ? 'stand' : handing ? 'hand' : s.braking ? 'brake' : 'run', true, slope);
         if (s.teamId === P.myTeamId && markers < 8) {
           const bob = Math.sin(now / 250) * 0.08;
           mtx.makeTranslation(p.x, p.y + 2.25 + bob, p.z);
@@ -886,13 +902,12 @@ export function Race3D(props: Race3DProps) {
         if (showWipe) {
           const c = pointAt(path, wm);
           let low = Infinity;
-          for (let m = wm - 400; m <= wm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
+          for (let m = wm - FAR_BEHIND_M; m <= wm + FAR_AHEAD_M; m += 50) low = Math.min(low, pointAt(path, m).y);
           far2.position.set(c.x, low - 4, c.z);
         }
-        far2.visible = showWipe;
         if (!path.track) {
           let low = Infinity;
-          for (let m = fm - 400; m <= fm + 1200; m += 50) low = Math.min(low, pointAt(path, m).y);
+          for (let m = fm - FAR_BEHIND_M; m <= fm + FAR_AHEAD_M; m += 50) low = Math.min(low, pointAt(path, m).y);
           const c = pointAt(path, fm);
           far.position.set(c.x, low - 4, c.z);
           water?.follow(fm);
@@ -921,6 +936,9 @@ export function Race3D(props: Race3DProps) {
       backdrop.at(camera.position.x, camera.position.z, path.track ? 0 : far.position.y);
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, w, h);
+      // 遠くの平らな地面は、メイン用とワイプ用を描くときだけ出す（高さがちがうので、もう一方の画面では道を隠してしまう）
+      far.visible = !path.track;
+      far2.visible = false;
       renderer.render(scene, camera);
       // ワイプ（小窓）：映す選手の少し後ろから
       let wr: { x: number; y: number; w: number; h: number } | null = null;
@@ -947,6 +965,8 @@ export function Race3D(props: Race3DProps) {
           renderer.setScissor(x, y, vw, vh);
           renderer.setViewport(x, y, vw, vh);
           backdrop.at(wipeCam.position.x, wipeCam.position.z, far2.position.y);
+          far.visible = false;
+          far2.visible = true;
           renderer.render(scene, wipeCam);
           renderer.setScissorTest(false);
           renderer.setViewport(0, 0, w, h);
@@ -1152,14 +1172,16 @@ function acrossLine(path: CoursePath, m: number, forward: (lat: number) => numbe
 
 const mtx = new THREE.Matrix4();
 
-function ribbon(path: CoursePath, from: number, to: number, stepM: number, left: number, right: number, dy: number): THREE.BufferGeometry {
+function ribbon(path: CoursePath, from: number, to: number, stepM: number, left: number, right: number, dy: number, flatY?: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
   let n = 0;
   for (let m = from; m <= to + 1e-6; m += stepM) {
     const a = pointAt(path, Math.min(m, to), left);
     const b = pointAt(path, Math.min(m, to), right);
-    pos.push(a.x, a.y + dy, a.z, b.x, b.y + dy, b.z);
+    const ya = flatY ?? a.y + dy;
+    const yb = flatY ?? b.y + dy;
+    pos.push(a.x, ya, a.z, b.x, yb, b.z);
     if (n > 0) {
       const i = n * 2;
       idx.push(i - 2, i - 1, i, i - 1, i + 1, i);
@@ -1173,7 +1195,7 @@ function ribbon(path: CoursePath, from: number, to: number, stepM: number, left:
   return g;
 }
 
-function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { dispose(): void }>(x: T) => T): void {
+function buildGround(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): void {
   const lam = (color: number) => keep(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
   if (path.track) {
     const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(1600, 1600)), lam(0x6fae5a));
@@ -1205,8 +1227,24 @@ function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { di
   const end = path.totalM + GROUND_PAST_GOAL_M;
   // 草地は道の左右に分けて作る（1枚で道の下を通すと、坂やカーブで三角形の高さが道とずれて、道の上に草が出る）
   const grass = lam(0x7db35e);
-  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -160, -ROAD_HALF - 1, -0.06)), grass));
-  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF + 1, 160, -0.06)), grass));
+  // 海・湖の側は、水ぎわ（道の外 SHORE_M）までにする（水面のほうが低いので、草が水を隠さないように）
+  const water = waterRanges(path, course);
+  for (const side of [-1, 1] as const) {
+    let m0 = 0;
+    const cuts = water.filter((r) => r.side === side).map((r) => ({ from: Math.max(0, r.from - 20), to: r.to >= path.totalM - 1 ? end : r.to + 20 }));
+    const add = (from: number, to: number, far: number) => {
+      if (to - from < 1) return;
+      const a = side * (ROAD_HALF + 1);
+      const b = side * far;
+      scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 10, Math.min(a, b), Math.max(a, b), -0.06)), grass));
+    };
+    for (const c of cuts) {
+      add(m0, c.from, 160);
+      add(c.from, c.to, ROAD_HALF + SHORE_M);
+      m0 = c.to;
+    }
+    add(m0, end, 160);
+  }
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF - 1.2, -ROAD_HALF, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF, ROAD_HALF + 1.2, -0.02)), lam(0xc9c3b4)));
   scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF, ROAD_HALF, 0)), lam(0x5d6066)));
@@ -1294,17 +1332,26 @@ function makeConfetti(scene: THREE.Scene, keep: <T extends { dispose(): void }>(
  * 海・湖。道の横 SHORE_M から WATER_NEAR_M までは道に沿った水面（海は手前に砂浜）を最初に作る。
  * その外は、カメラの近くの水の側に大きな水面の板を置く（道に沿った帯を広げすぎると、カーブで折れ重なるため）
  */
-function buildWater(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): { follow(m: number): void } {
-  const ranges: { from: number; to: number; side: -1 | 1; lake: boolean }[] = [];
+/** 海・湖のある区間（コースの m）と、水のある側・水面の高さ */
+function waterRanges(path: CoursePath, course: ViewCourse): { from: number; to: number; side: -1 | 1; lake: boolean; level: number }[] {
+  const ranges: { from: number; to: number; side: -1 | 1; lake: boolean; level: number }[] = [];
   for (const seg of course.segments) {
     const zs = seg.scenery ?? [];
     zs.forEach((z, i) => {
       if ((z.kind !== 'coast' && z.kind !== 'lake') || !z.waterSide) return;
       const from = (seg.startKm + z.fromKm) * 1000;
       const to = (seg.startKm + (zs[i + 1]?.fromKm ?? seg.distanceKm)) * 1000;
-      ranges.push({ from, to, side: z.waterSide === 'left' ? -1 : 1, lake: z.kind === 'lake' });
+      // 水面の高さ：そのあいだの道でいちばん低いところより少し下（湖は平ら。道が上っても水面は上がらない）
+      let low = Infinity;
+      for (let m = from - 600; m <= to + 600; m += 20) low = Math.min(low, pointAt(path, m).y);
+      ranges.push({ from, to, side: z.waterSide === 'left' ? -1 : 1, lake: z.kind === 'lake', level: low - 0.3 });
     });
   }
+  return ranges;
+}
+
+function buildWater(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): { follow(m: number): void } {
+  const ranges = waterRanges(path, course);
   const mat = (color: number) => keep(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
   const sea = mat(SEA_COLOR);
   const lake = mat(LAKE_COLOR);
@@ -1313,16 +1360,16 @@ function buildWater(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
     // 境目は少し重ねる。ゴールの先も道をのばしたぶん続ける
     const from = Math.max(0, r.from - 20);
     const to = r.to >= path.totalM - 1 ? path.totalM + GROUND_PAST_GOAL_M : r.to + 20;
-    const a = r.side * (ROAD_HALF + SHORE_M);
+    // 湖は草のふちの下から（道が上って水面より高くなっても、すき間ができないように）
+    const a = r.side * (r.lake ? ROAD_HALF + 1 : ROAD_HALF + SHORE_M);
     const b = r.side * WATER_NEAR_M;
-    scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 20, Math.min(a, b), Math.max(a, b), -0.04)), r.lake ? lake : sea));
+    scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 20, Math.min(a, b), Math.max(a, b), -0.04, r.lake ? r.level : undefined)), r.lake ? lake : sea));
     if (!r.lake) {
       const c0 = r.side * (ROAD_HALF + 1.2);
       scene.add(new THREE.Mesh(keep(ribbon(path, from, to, 10, Math.min(a, c0), Math.max(a, c0), -0.03)), sand));
     }
   }
-  const big = new THREE.Mesh(keep(new THREE.PlaneGeometry(3000, 3000)), sea);
-  big.rotation.x = -Math.PI / 2;
+  const big = new THREE.Mesh(keep(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2)), sea);
   big.visible = false;
   scene.add(big);
   return {
@@ -1333,8 +1380,9 @@ function buildWater(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
       big.material = r.lake ? lake : sea;
       // 道に沿う水面の外側（WATER_NEAR_M）から外へ広がるように。道より少し低く（道に重なっても道が上に見える）
       const p = pointAt(path, m, r.side * (WATER_NEAR_M - 20 + 1500));
-      big.position.set(p.x, pointAt(path, m).y - 0.3, p.z);
-      big.rotation.set(-Math.PI / 2, 0, -p.heading);
+      // 高さはその水辺でいちばん低い道より下（カメラの所の道の高さにすると、下り坂の先の道や選手が水に隠れる）
+      big.position.set(p.x, r.level - 0.2, p.z);
+      big.rotation.y = -p.heading;
     },
   };
 }
@@ -1408,7 +1456,8 @@ function buildGates(scene: THREE.Scene, path: CoursePath, course: ViewCourse, ke
 
 interface RunnerMeshes {
   begin(): void;
-  put(x: number, y: number, z: number, heading: number, phase: number, color: string, pose: Pose, sashOn?: boolean): void;
+  /** slope：その場所の勾配（0.05 = 5%上り）。上りは前に傾けて歩幅を小さく、下りは体を起こす */
+  put(x: number, y: number, z: number, heading: number, phase: number, color: string, pose: Pose, sashOn?: boolean, slope?: number): void;
   end(): void;
 }
 
@@ -1427,17 +1476,24 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
   const shorts = mk(new THREE.BoxGeometry(0.4, 0.2, 0.25), keep(new THREE.MeshLambertMaterial({ color: 0x23262e })));
   const head = mk(new THREE.SphereGeometry(0.14, 10, 8), keep(new THREE.MeshLambertMaterial({ color: 0xe9b48c })));
   const hair = mk(new THREE.SphereGeometry(0.145, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), keep(new THREE.MeshLambertMaterial({ color: 0x1d1a18 })));
-  const legL = mk(limb(0.13, 0.82), keep(new THREE.MeshLambertMaterial({ color: 0xe0a77d })));
-  const legR = mk(limb(0.13, 0.82), legL.material as THREE.Material);
-  const armL = mk(limb(0.09, 0.56), mat());
-  const armR = mk(limb(0.09, 0.56), armL.material as THREE.Material);
+  // 脚は太もも・すね、腕は上腕・前腕に分ける（ひざ・ひじを曲げて走る）
+  const skin = keep(new THREE.MeshLambertMaterial({ color: 0xe0a77d }));
+  const legL = mk(limb(0.14, THIGH_M), skin);
+  const legR = mk(limb(0.14, THIGH_M), skin);
+  const shinL = mk(limb(0.11, SHIN_M), skin);
+  const shinR = mk(limb(0.11, SHIN_M), skin);
+  const armL = mk(limb(0.09, UPPER_ARM_M), mat());
+  const armR = mk(limb(0.09, UPPER_ARM_M), armL.material as THREE.Material);
+  const foreL = mk(limb(0.08, FOREARM_M), skin);
+  const foreR = mk(limb(0.08, FOREARM_M), skin);
   const sash = mk(new THREE.BoxGeometry(0.08, 0.7, 0.27), keep(new THREE.MeshLambertMaterial({ color: 0xf5f1e6 })));
-  const parts = [torso, shorts, head, hair, legL, legR, armL, armR, ...(withSash ? [sash] : [])];
+  const parts = [torso, shorts, head, hair, legL, legR, shinL, shinR, armL, armR, foreL, foreR, ...(withSash ? [sash] : [])];
   sash.visible = withSash;
 
   const base = new THREE.Matrix4();
   const local = new THREE.Matrix4();
   const rot = new THREE.Matrix4();
+  const tmp = new THREE.Matrix4();
   const out = new THREE.Matrix4();
   const color = new THREE.Color();
   let n = 0;
@@ -1450,12 +1506,18 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
     begin() {
       n = 0;
     },
-    put(x, y, z, heading, phase, c, pose, sashOn = true) {
+    put(x, y, z, heading, phase, c, pose, sashOn = true, slope = 0) {
       if (n >= MAX_RUNNERS) return;
       base.makeRotationY(-heading).setPosition(x, y, z);
       // 姿勢ごとの 脚の振り・上下・前への傾き（負が前）
-      const [amp, bob, lean] = POSE_SHAPE[pose];
+      const [amp0, bob, lean0] = POSE_SHAPE[pose];
+      const running = pose === 'run' || pose === 'hand' || pose === 'brake' || pose === 'reach';
+      // 坂：上りは前に傾けて歩幅を小さく、下りは体を起こして歩幅を大きく
+      const g = running ? Math.max(-0.1, Math.min(0.1, slope)) : 0;
+      const amp = amp0 * (1 - g * 2.5);
+      const lean = lean0 - g * 2.2;
       const swing = Math.sin(phase) * amp;
+      // 上下の弾みは1歩ごと（1周期に2回）。着地の少しあとがいちばん低い
       const bounce = Math.abs(Math.cos(phase)) * bob;
       base.multiply(local.makeTranslation(0, bounce, 0));
       // 体は少し前に傾ける（前は −z。ぶら下がる腕・脚は回転が正で前へ出る）
@@ -1467,14 +1529,32 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
       // 頭は体の傾きについていく
       set(head, at(0, 1.58 + lean * 0.12, -0.03 + lean * 0.45));
       set(hair, at(0, 1.6 + lean * 0.12, -0.02 + lean * 0.45));
-      set(legL, at(-0.1, 0.9, 0).multiply(rot.makeRotationX(swing)));
-      set(legR, at(0.1, 0.9, 0).multiply(rot.makeRotationX(-swing)));
+      // 脚：太ももは前に大きく・後ろに小さく振る。ひざは脚を後ろから前へ戻すときに大きく曲がる（かかとが上がる）
+      for (const side of [-1, 1] as const) {
+        const ph = side < 0 ? phase : phase + Math.PI;
+        const thigh = running || pose === 'walk' || pose === 'wait' || pose === 'cheer' ? FORWARD_BIAS * (amp / 0.6) + Math.sin(ph) * amp : Math.sin(ph) * amp;
+        const knee = running ? KNEE_BASE + KNEE_KICK * (amp / 0.6) * Math.max(0, Math.cos(ph + Math.PI / 4)) : pose === 'walk' ? 0.1 + 0.4 * Math.max(0, Math.cos(ph + Math.PI / 4)) : pose === 'jump' ? 0.6 * bounceOf(phase) : 0;
+        tmp.copy(at(side * 0.1, 0.9, 0)).multiply(rot.makeRotationX(thigh));
+        set(side < 0 ? legL : legR, tmp);
+        // すねはひざから後ろへ曲げる
+        tmp.multiply(local.makeTranslation(0, -THIGH_M, 0)).multiply(rot.makeRotationX(-knee));
+        set(side < 0 ? shinL : shinR, tmp);
+      }
       // 両手を上げる：腕を前から頭の上まで回す（少し揺らす）
       const up = pose === 'cheer' || pose === 'jump' ? Math.PI - 0.35 + Math.sin(phase * 2) * 0.12 : null;
       const armL0 = up ?? (pose === 'reach' ? -1.0 : pose === 'bow' || pose === 'stand' ? 0 : -swing * 0.9 - 0.5);
       const armR0 = up ?? (pose === 'hand' ? 1.3 : pose === 'bow' || pose === 'stand' ? 0 : swing * 0.9 - 0.5);
-      set(armL, at(-0.28, 1.38, 0).multiply(rot.makeRotationX(armL0)));
-      set(armR, at(0.28, 1.38, 0).multiply(rot.makeRotationX(armR0)));
+      // 腕：走るときはひじを約90度曲げて、脚と逆に振る。手を伸ばす・上げるときはまっすぐ
+      const bent = (running && pose !== 'reach') || pose === 'walk' || pose === 'wait';
+      for (const side of [-1, 1] as const) {
+        let a0 = side < 0 ? armL0 : armR0;
+        if (bent) a0 = a0 * 0.75 + 0.35;
+        const elbow = bent && !(pose === 'hand' && side > 0) ? ELBOW_BEND : 0;
+        tmp.copy(at(side * 0.28, 1.38, 0)).multiply(rot.makeRotationX(a0));
+        set(side < 0 ? armL : armR, tmp);
+        tmp.multiply(local.makeTranslation(0, -UPPER_ARM_M, 0)).multiply(rot.makeRotationX(elbow));
+        set(side < 0 ? foreL : foreR, tmp);
+      }
       color.set(c);
       torso.setColorAt(n, color);
       armL.setColorAt(n, color);
@@ -1491,10 +1571,24 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
   };
 }
 
+/** 手足の長さ（m） */
+const THIGH_M = 0.45;
+const SHIN_M = 0.45;
+const UPPER_ARM_M = 0.3;
+const FOREARM_M = 0.28;
+/** 走るとき：太ももは少し前寄りに振る（ラジアン）、ひざの曲げ（いつも少し＋後ろから戻すとき大きく）、ひじの曲げ */
+const FORWARD_BIAS = 0.15;
+const KNEE_BASE = 0.2;
+const KNEE_KICK = 1.3;
+const ELBOW_BEND = 1.5;
+function bounceOf(phase: number): number {
+  return Math.abs(Math.cos(phase));
+}
+
 /** 姿勢ごとの [脚の振りの大きさ, 上下の弾み, 前への傾き（負が前）] */
 const POSE_SHAPE: Record<Pose, [number, number, number]> = {
-  run: [0.6, 0.05, -0.12],
-  hand: [0.6, 0.05, -0.12],
+  run: [0.55, 0.07, -0.14],
+  hand: [0.55, 0.07, -0.14],
   brake: [0.35, 0.05, -0.02],
   reach: [0.35, 0.03, -0.08],
   wait: [0.15, 0.02, 0],
@@ -1527,6 +1621,8 @@ const FLAG_COLORS = [0xffffff, 0xffffff, 0xffffff, 0xe6463c, 0x2f6fd6, 0xf2c230]
 const FLAG_RATE = 0.6;
 /** 土地の様子：この標高（m）より上は山、町かどうかはこの長さ（m）ごとに決める */
 const MOUNTAIN_ALT_M = 180;
+/** 坂を分かりやすくするため、高さをこの倍率で見せる（スタート地点の高さを基準に。レースの計算には使わない） */
+const ALT_SCALE = 1.6;
 const ZONE_BLOCK_M = 700;
 
 /** その場所の土地の様子と、海・湖の側（左 −1／右 1／なし 0） */
@@ -1547,7 +1643,7 @@ function zoneAt(path: CoursePath, course: ViewCourse, m: number, gatesM: number[
     for (const c of seg.scenery) if (c.fromKm <= km) z = c;
     return { kind: z.kind, water: z.waterSide === 'left' ? -1 : z.waterSide === 'right' ? 1 : 0 };
   }
-  if (pointAt(path, m).y > MOUNTAIN_ALT_M) return { kind: 'mountain', water: 0 };
+  if (pointAt(path, m).y / ALT_SCALE > MOUNTAIN_ALT_M) return { kind: 'mountain', water: 0 };
   if (gatesM.some((g) => Math.abs(g - m) < 900)) return { kind: 'town', water: 0 };
   return { kind: hash01('z' + Math.floor(m / ZONE_BLOCK_M)) < 0.55 ? 'town' : 'field', water: 0 };
 }

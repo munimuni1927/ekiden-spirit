@@ -85,7 +85,10 @@ function segHeading(seg: CourseSegment, localM: number, base: number): number {
   return base + amp * (0.35 * Math.sin((2 * Math.PI * localM) / 1800 + p1) + 0.15 * Math.sin((2 * Math.PI * localM) / 650 + p2));
 }
 
-export function buildPath(course: ViewCourse): CoursePath {
+/**
+ * altScale：高さを何倍にして見せるか（3D観戦で坂を分かりやすくする。実際の勾配は5%前後で、そのままでは平らに見える）
+ */
+export function buildPath(course: ViewCourse, altScale = 1): CoursePath {
   const totalM = course.totalKm * 1000;
   const track = course.segments.length > 0 && course.segments.every((s) => s.surface === 'track');
   const n = Math.max(1, Math.ceil(totalM / PATH_STEP_M));
@@ -131,6 +134,10 @@ export function buildPath(course: ViewCourse): CoursePath {
     points.push({ x, y: altitudeAt(seg, localM / 1000), z, heading });
   }
   smoothAltitude(course, points);
+  if (altScale !== 1) {
+    const y0 = points[0]?.y ?? 0;
+    for (const p of points) p.y = y0 + (p.y - y0) * altScale;
+  }
   return { totalM, points, track, lapStart: 0 };
 }
 
