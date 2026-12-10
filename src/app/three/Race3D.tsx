@@ -232,6 +232,8 @@ export function Race3D(props: Race3DProps) {
     let autoSince = 0;
     const gatesM = course.segments.map((sg) => (sg.startKm + sg.distanceKm) * 1000);
     const lastGateM = gatesM[gatesM.length - 1];
+    /** 中継所（ゴールをのぞく） */
+    const relayGatesM = gatesM.slice(0, -1);
     /** チームごとの今の走者（タスキ渡しを見つけるため） */
     const teamCur = new Map<string, { key: string; name: string }>();
     /** 中継所で待つ次の走者の位置（受け取った走者をここから走らせる） */
@@ -371,7 +373,26 @@ export function Race3D(props: Race3DProps) {
         }
         camLead = rows.find((r) => keyOf(r) === leadKey) ?? lead;
       }
-      const focus = (want === 'my' ? mine : undefined) ?? camLead;
+      const baseFocus = (want === 'my' ? mine : undefined) ?? camLead;
+      // タスキリレーの中継：おまかせカメラでは、自チームか先頭が中継所に近づいたら、メインをその中継所にする
+      // （両方なら先に中継所に着くほう）。ふだん追っている選手は、ワイプで走りを映す
+      let relaySubject: LiveStanding | undefined;
+      if (opt.current.cam === 'auto' && P.sash && !path.track) {
+        let best = Infinity;
+        for (const c of [mine, camLead]) {
+          if (!c) continue;
+          const m = smooth.get(keyOf(c))?.m;
+          if (m === undefined) continue;
+          for (const g of relayGatesM) {
+            const left = g - m;
+            if (left <= GATE_CAM_BEFORE_M && left >= -GATE_CAM_AFTER_M && left < best) {
+              best = left;
+              relaySubject = c;
+            }
+          }
+        }
+      }
+      const focus = relaySubject ?? baseFocus;
       const fs = focus ? smooth.get(keyOf(focus)) : undefined;
       const fm = fs?.m ?? 0;
       const flat = fs?.lat ?? 0;
@@ -455,10 +476,14 @@ export function Race3D(props: Race3DProps) {
       camLook.copy(look);
       camera.position.copy(camPos);
       camera.lookAt(camLook);
-      // ワイプ：メインが先頭でなければ先頭、メインが先頭なら自チーム（自チームが先頭なら2位）
+      // ワイプ：中継所を映しているときは、ふだん追っている選手。ほかは、メインが先頭でなければ先頭、メインが先頭なら自チーム（自チームが先頭なら2位）
       let wsub: LiveStanding | undefined;
       let wkind: 'top' | 'my' | 'second' | null = null;
-      if (focus && camLead && focus !== camLead) {
+      if (baseFocus && focus !== baseFocus) {
+        // 中継所を映しているあいだは、ふだん追っている選手の走り
+        wsub = baseFocus;
+        wkind = baseFocus === mine ? 'my' : 'top';
+      } else if (focus && camLead && focus !== camLead) {
         wsub = camLead;
         wkind = 'top';
       } else if (mine && focus !== mine) {
