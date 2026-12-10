@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { QualifierViewer } from '../../core/race/viewer';
 import { formatTime } from '../../core/runner/performance';
 import { QUALIFIERS } from '../../data';
@@ -21,6 +21,10 @@ import { EkidenTable, IndividualTable, SplitCard, TeamBoardTable } from './watch
 import { useRaceRunner, type Speed } from './watch/useRaceRunner';
 
 type Tab = 'rank' | 'team' | 'indiv' | 'feed';
+type CourseView = 'far' | 'near' | '3d';
+
+/** 3D観戦は選んだときだけ読み込む（three.js が大きいので） */
+const Race3D = lazy(() => import('../three/Race3D').then((m) => ({ default: m.Race3D })));
 
 /** 予選会・選考会の「先頭集団」として個人の表に出す人数（予選会 / 選考会の1組） */
 const PACK_QUALIFIER = 20;
@@ -44,11 +48,15 @@ export function WatchScreen() {
   const sLink = useGame((s) => s.successRace);
   const sGame = useGame((s) => s.game);
   const fromSuccess = !!(sLink && sLink.key === entry.key && sGame);
-  const R = useRaceRunner(entry, ready, { startT: p.t, team: p.team, controlRunnerId: fromSuccess ? sGame!.state.player.id : null });
+  const R = useRaceRunner(entry, ready, {
+    startT: p.t,
+    team: p.team,
+    controlRunnerId: fromSuccess ? sGame!.state.player.id : null,
+  });
   const session = entry.session;
   const wide = useIsWide();
   const reduced = useReducedMotion();
-  const [view, setView] = useState<'far' | 'near'>('far');
+  const [view, setView] = useState<CourseView>('far');
   const [tabRaw, setTab] = useState<Tab | null>(null);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [drawn, setDrawn] = useState(-1);
@@ -156,9 +164,7 @@ export function WatchScreen() {
   );
   const teamPanel = snap ? (
     <>
-      {kind === 'qualifier' && (
-        <SplitCard splits={snap.splits} info={info} myTeamId={myTeamId} borderRank={viewer?.borderRank ?? 0} borderLabel={borderLabel} />
-      )}
+      {kind === 'qualifier' && <SplitCard splits={snap.splits} info={info} myTeamId={myTeamId} borderRank={viewer?.borderRank ?? 0} borderLabel={borderLabel} />}
       <TeamBoardTable
         rows={board?.rows ?? []}
         info={info}
@@ -177,7 +183,8 @@ export function WatchScreen() {
   const panelFor = (t: Tab) => (t === 'rank' ? rankTable : t === 'team' ? teamPanel : t === 'indiv' ? indivPanel : feedPanel);
 
   const band =
-    myInfo && (snap?.control ? (
+    myInfo &&
+    (snap?.control ? (
       <PlayerControlPanel face={face} team={myInfo} row={snap.myRow} rank={snap.myRank} st={snap.control} playing={R.playing} onCommand={R.command} />
     ) : isEkiden ? (
       <DirectiveBand face={face} team={myInfo} row={snap?.myRow ?? null} rank={snap?.myRank ?? null} playing={R.playing} flash={R.flash} onDirective={R.directive} />
@@ -197,21 +204,36 @@ export function WatchScreen() {
         <Telop viewer={viewer} t={snap?.t ?? 0} />
         {!wide && <Ticker item={snap?.feed[0]} onOpen={() => setTab('feed')} />}
         <div className="course">
-          <CourseCanvas
-            course={viewer?.course ?? null}
-            live={R.live}
-            kind={kind}
-            myTeamId={myTeamId}
-            teamInfo={ready ? info : null}
-            markers={markers}
-            countedTop={countedTop}
-            wide={wide}
-            view={view}
-            noRipple={reduced}
-            ariaLabel={ariaLabel}
-            loadingText="コースを準備中…"
-            onDrawn={setDrawn}
-          />
+          {view === '3d' && viewer && info ? (
+            <Suspense fallback={<div className="race3d race3d--loading">3Dを準備中…</div>}>
+              <Race3D
+                key={`${viewer.title}:${viewer.dayLabel}`}
+                course={viewer.course}
+                live={R.live}
+                myTeamId={myTeamId}
+                teamInfo={info}
+                weather={viewer.weather ?? null}
+                ariaLabel={ariaLabel}
+                sash={isEkiden}
+              />
+            </Suspense>
+          ) : (
+            <CourseCanvas
+              course={viewer?.course ?? null}
+              live={R.live}
+              kind={kind}
+              myTeamId={myTeamId}
+              teamInfo={ready ? info : null}
+              markers={markers}
+              countedTop={countedTop}
+              wide={wide}
+              view={view === '3d' ? 'far' : view}
+              noRipple={reduced}
+              ariaLabel={ariaLabel}
+              loadingText="コースを準備中…"
+              onDrawn={setDrawn}
+            />
+          )}
           {viewer && !R.started && R.countdown === null && (
             <div className="course__overlay">
               <Button variant="primary" className="course__start" onClick={R.start}>
@@ -244,12 +266,13 @@ export function WatchScreen() {
         </div>
         <div className="course-strip">
           <span className="course-strip__note">{paused ? <span className="paused-label">一時停止中</span> : estimated ? '標高は推定' : ''}</span>
-          <Tabs<'far' | 'near'>
+          <Tabs<CourseView>
             onPanel
             label="コース図の表示"
             options={[
               { id: 'far', label: '全体' },
-              { id: 'near', label: '自チーム付近' },
+              { id: 'near', label: '付近' },
+              { id: '3d', label: '3D' },
             ]}
             value={view}
             onChange={setView}

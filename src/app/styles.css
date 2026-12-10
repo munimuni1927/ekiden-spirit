@@ -2465,3 +2465,76 @@ ol {
   margin: 0;
   font-size: var(--fs-sm);
 }
+
+/* ---- 3D観戦 */
+.race3d {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--cv-bg);
+}
+.race3d > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.race3d--loading,
+.race3d--failed {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  color: var(--cv-label-strong);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.race3d__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.race3d__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--team, #444);
+  color: #fff;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-black);
+  line-height: 1.4;
+  white-space: nowrap;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+.race3d__label.is-mine {
+  box-shadow: 0 0 0 2.5px #ffd23f;
+}
+.race3d__ctl {
+  position: absolute;
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+  display: flex;
+  gap: var(--sp-1);
+}
+.race3d__seg {
+  display: flex;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(16, 20, 34, 0.72);
+}
+.race3d__seg button {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.race3d__seg button.is-on {
+  background: #fff;
+  color: var(--c-ink);
+}

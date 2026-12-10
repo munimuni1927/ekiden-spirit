@@ -20,7 +20,8 @@
 - フェーズ3（育成モード＋パワプロ風の見た目へのつくり直し）：完了。デザインは docs/ui-design.md v2「襷ポップ」
 - フェーズ4-1（バランス調整・日本記録と学生記録・スマホでスクロールなしの画面）：完了。記録は src/data/records.json
 - フェーズ4-2（大会で自分の選手を操作・絆リレー）：完了。仕様は docs/spec.md の 6-2、数値は balance.ts の control
-- 次は 4-3（3D観戦）→ 4-4（監督モード）。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-3（3D観戦）：完了。デザインは docs/ui-design.md 5-12、描画は src/app/three/
+- 次は 4-4（監督モード）。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -39,7 +40,7 @@
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
 - `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
-- `src/app/` React の画面と Zustand ストア
+- `src/app/` React の画面と Zustand ストア。`three/` は3D観戦（`path.ts` 道の形、`Race3D.tsx` 描画。選んだときだけ読み込む）
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
 - `scripts/` 確認用（`npx vite-node scripts/fuzz-success.ts 500 1` で育成の画面をボタン連打で遊ばせてエラー・真っ白を探す、`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
 

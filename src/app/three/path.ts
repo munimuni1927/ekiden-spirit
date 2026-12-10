@@ -1,0 +1,174 @@
+/**
+ * 3D観戦の道の形。地図のデータは持っていないので、区間ごとの「進む向き」と標高から、
+ * ゆるやかに曲がる道を作る（毎回同じ形になるよう、乱数は区間名から作る）。
+ * three.js には依存しない（テストできるように）。座標は m。x=東、z=南、y=標高。
+ */
+import type { CourseSegment, ViewCourse } from '../../core/race/viewer';
+
+/** 道の点の間隔（m） */
+export const PATH_STEP_M = 10;
+/** 区間が変わるとき、向きを切り替える距離（m） */
+const TURN_BLEND_M = 400;
+/** トラック1周（m）と、直線・カーブの大きさ */
+const TRACK_LAP_M = 400;
+const TRACK_STRAIGHT_M = 84.39;
+const TRACK_RADIUS_M = (TRACK_LAP_M - 2 * TRACK_STRAIGHT_M) / (2 * Math.PI);
+
+export interface PathPoint {
+  x: number;
+  y: number;
+  z: number;
+  /** 進む向き（ラジアン。北=0、東=π/2） */
+  heading: number;
+}
+
+export interface CoursePath {
+  totalM: number;
+  /** PATH_STEP_M ごとの点（最後の点はゴール） */
+  points: PathPoint[];
+  /** トラックを周回する大会（道ではなく楕円を回る） */
+  track: boolean;
+}
+
+/** 文字列から 0〜1 の数（同じ文字なら同じ数） */
+export function hash01(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 100000) / 100000;
+}
+
+function altitudeAt(seg: CourseSegment, km: number): number {
+  const e = seg.elevation;
+  if (e.length === 0) return 0;
+  if (km <= e[0].km) return e[0].altitude;
+  for (let i = 1; i < e.length; i++) {
+    if (km <= e[i].km) {
+      const a = e[i - 1];
+      const b = e[i];
+      const t = b.km === a.km ? 0 : (km - a.km) / (b.km - a.km);
+      return a.altitude + (b.altitude - a.altitude) * t;
+    }
+  }
+  return e[e.length - 1].altitude;
+}
+
+/** 角度の差を −π〜π にする */
+function angleDiff(a: number, b: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+/** 区間の中での向き（基本の向き＋ゆるいカーブ） */
+function segHeading(seg: CourseSegment, localM: number, base: number): number {
+  const p1 = hash01(seg.label + ':a') * Math.PI * 2;
+  const p2 = hash01(seg.label + ':b') * Math.PI * 2;
+  // 向きが分からない道は、大きくうねらせる（周回コースっぽく）
+  const amp = seg.headingDeg === null ? 1.6 : 1;
+  return base + amp * (0.35 * Math.sin((2 * Math.PI * localM) / 1800 + p1) + 0.15 * Math.sin((2 * Math.PI * localM) / 650 + p2));
+}
+
+export function buildPath(course: ViewCourse): CoursePath {
+  const totalM = course.totalKm * 1000;
+  const track = course.segments.length > 0 && course.segments.every((s) => s.surface === 'track');
+  const n = Math.max(1, Math.ceil(totalM / PATH_STEP_M));
+  const points: PathPoint[] = [];
+  if (track) {
+    for (let i = 0; i <= n; i++) points.push(trackPoint(Math.min(totalM, i * PATH_STEP_M)));
+    return { totalM, points, track };
+  }
+  let x = 0;
+  let z = 0;
+  let prevHeading = 0;
+  let segIdx = 0;
+  let segStartHeading = 0;
+  for (let i = 0; i <= n; i++) {
+    const m = Math.min(totalM, i * PATH_STEP_M);
+    while (segIdx < course.segments.length - 1 && m >= (course.segments[segIdx].startKm + course.segments[segIdx].distanceKm) * 1000) {
+      segIdx++;
+      segStartHeading = prevHeading;
+    }
+    const seg = course.segments[segIdx];
+    const localM = m - seg.startKm * 1000;
+    const base = seg.headingDeg !== null ? (seg.headingDeg * Math.PI) / 180 : segIdx === 0 ? 0 : segStartHeading;
+    let heading = segHeading(seg, localM, base);
+    if (i === 0) prevHeading = heading;
+    // 区間の始めは、前の区間の向きからなめらかにつなぐ
+    if (segIdx > 0 && localM < TURN_BLEND_M) {
+      const t = localM / TURN_BLEND_M;
+      const s = t * t * (3 - 2 * t);
+      heading = segStartHeading + angleDiff(segStartHeading, heading) * s;
+    }
+    if (i > 0) {
+      const step = m - (i - 1) * PATH_STEP_M;
+      x += Math.sin(heading) * step;
+      z -= Math.cos(heading) * step;
+    }
+    prevHeading = heading;
+    points.push({ x, y: altitudeAt(seg, localM / 1000), z, heading });
+  }
+  return { totalM, points, track };
+}
+
+/** トラック（400m の楕円）の上の位置。スタートはホームストレートの手前 */
+function trackPoint(m: number): PathPoint {
+  const d = ((m % TRACK_LAP_M) + TRACK_LAP_M) % TRACK_LAP_M;
+  const s = TRACK_STRAIGHT_M;
+  const r = TRACK_RADIUS_M;
+  const arc = Math.PI * r;
+  if (d < s) return { x: d - s / 2, y: 0, z: r, heading: Math.PI / 2 };
+  if (d < s + arc) {
+    const a = (d - s) / r; // 0〜π
+    return {
+      x: s / 2 + Math.sin(a) * r,
+      y: 0,
+      z: Math.cos(a) * r,
+      heading: Math.PI / 2 - a,
+    };
+  }
+  if (d < 2 * s + arc) return { x: s / 2 - (d - s - arc), y: 0, z: -r, heading: -Math.PI / 2 };
+  const a = (d - 2 * s - arc) / r;
+  return {
+    x: -s / 2 - Math.sin(a) * r,
+    y: 0,
+    z: -Math.cos(a) * r,
+    heading: -Math.PI / 2 - a,
+  };
+}
+
+/** 道の上の位置（m）での点。lateral は進む向きの右側を正とした横のずれ（m） */
+export function pointAt(path: CoursePath, m: number, lateral = 0): PathPoint {
+  const mm = Math.max(0, Math.min(path.totalM, m));
+  let p: PathPoint;
+  if (path.track) {
+    p = trackPoint(mm);
+  } else {
+    const f = mm / PATH_STEP_M;
+    const i = Math.min(path.points.length - 2, Math.floor(f));
+    const a = path.points[Math.max(0, i)];
+    const b = path.points[Math.max(0, i) + 1] ?? a;
+    const t = Math.min(1, Math.max(0, f - i));
+    p = {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      z: a.z + (b.z - a.z) * t,
+      heading: a.heading + angleDiff(a.heading, b.heading) * t,
+    };
+  }
+  if (lateral === 0) return p;
+  // 右方向 = 向きを90度右に回したもの
+  return {
+    ...p,
+    x: p.x + Math.cos(p.heading) * lateral,
+    z: p.z + Math.sin(p.heading) * lateral,
+  };
+}
+
+/** チームの走るレーン（道の中央からの横のずれ, m）。同じチームはいつも同じ */
+export function laneOf(teamId: string, halfWidth: number): number {
+  return (hash01(teamId + ':lane') * 2 - 1) * halfWidth;
+}

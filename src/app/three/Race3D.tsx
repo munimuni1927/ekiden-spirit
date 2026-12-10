@@ -1,0 +1,659 @@
+/**
+ * 3D観戦（フェーズ4-3）。道は区間の向きと標高から作り（path.ts）、選手は箱と球を組み合わせた自作の人形。
+ * 走っている選手の位置は 2D のコース図と同じ live（CanvasLive）を毎フレーム読む。
+ * 重くならないよう、選手・木・観客は InstancedMesh（同じ形をまとめて描く）で、カメラの近くだけ置く。
+ */
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import * as THREE from 'three';
+import type { LiveStanding, ViewCourse } from '../../core/race/viewer';
+import type { Weather } from '../../core/types/race';
+import type { CanvasLive } from '../canvas/CourseCanvas';
+import type { TeamInfo } from '../lib/teams';
+import { buildPath, hash01, laneOf, pointAt, type CoursePath } from './path';
+
+export interface Race3DProps {
+  course: ViewCourse;
+  live: MutableRefObject<CanvasLive>;
+  myTeamId: string | null;
+  teamInfo: (id: string) => TeamInfo;
+  weather: Weather | null;
+  ariaLabel: string;
+  /** 駅伝ならタスキをかける（予選会・選考会はかけない） */
+  sash: boolean;
+}
+
+type Target = 'my' | 'top';
+type CamMode = 'back' | 'side';
+
+/** 一度に描く選手の最大数 */
+const MAX_RUNNERS = 120;
+/** 選手を描く範囲（カメラが追う選手から後ろ・前, m） */
+const SHOW_BEHIND_M = 80;
+const SHOW_AHEAD_M = 450;
+/** 名前の札の数 */
+const LABELS = 8;
+const ROAD_HALF = 4;
+const LANE_HALF = 2.6;
+const SKY: Record<Weather['sky'], number> = {
+  sunny: 0x9fd8ff,
+  cloudy: 0xc3ccd6,
+  rain: 0x8d98a3,
+  snow: 0xdfe6ec,
+};
+
+interface Smoothed {
+  m: number;
+  lat: number;
+  phase: number;
+  seen: number;
+}
+
+export function Race3D(props: Race3DProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [target, setTarget] = useState<Target>('my');
+  const [cam, setCam] = useState<CamMode>('back');
+  const [failed, setFailed] = useState(false);
+  const opt = useRef({ target, cam });
+  opt.current = { target, cam };
+  const propsRef = useRef(props);
+  propsRef.current = props;
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    wrap.prepend(renderer.domElement);
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute('aria-label', propsRef.current.ariaLabel);
+
+    const { course, weather } = propsRef.current;
+    const path = buildPath(course);
+    const scene = new THREE.Scene();
+    const skyColor = SKY[weather?.sky ?? 'sunny'] ?? SKY.sunny;
+    scene.background = new THREE.Color(skyColor);
+    scene.fog = new THREE.Fog(skyColor, 90, weather?.sky === 'rain' ? 420 : 700);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1500);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a4a, weather?.sky === 'sunny' ? 1.9 : 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, weather?.sky === 'sunny' ? 1.4 : 0.7);
+    sun.position.set(-60, 120, 40);
+    scene.add(sun);
+    scene.add(sun.target);
+
+    const disposables: { dispose(): void }[] = [];
+    const keep = <T extends { dispose(): void }>(x: T): T => {
+      disposables.push(x);
+      return x;
+    };
+
+    buildGround(scene, path, keep);
+    buildGates(scene, path, course, keep);
+    const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
+    const scenery = makeScenery(scene, keep, path.track);
+    const markerGeo = keep(new THREE.ConeGeometry(0.28, 0.5, 4));
+    markerGeo.rotateX(Math.PI);
+    const marker = new THREE.InstancedMesh(markerGeo, keep(new THREE.MeshBasicMaterial({ color: 0xffd23f })), 8);
+    marker.frustumCulled = false;
+    scene.add(marker);
+
+    // ---- 大きさ
+    const resize = () => {
+      const w = wrap.clientWidth || 1;
+      const h = wrap.clientHeight || 1;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+
+    // ---- 毎フレーム
+    const smooth = new Map<string, Smoothed>();
+    let lastSnap = -1;
+    let last = performance.now();
+    let frame = 0;
+    let camPos: THREE.Vector3 | null = null;
+    const camLook = new THREE.Vector3();
+    let sceneryBucket = Number.NaN;
+    let raf = 0;
+    const v = new THREE.Vector3();
+
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      frame++;
+      const P = propsRef.current;
+      const L = P.live.current;
+      const snap = L.snapId !== lastSnap;
+      lastSnap = L.snapId;
+      const rows = L.standings.filter((s) => !s.finished);
+      const keyOf = (s: LiveStanding) => s.runnerId ?? s.teamId;
+
+      // 位置をなめらかに追う（スキップしたときは置き直す）
+      const k = 1 - Math.exp(-dt * 8);
+      for (const s of rows) {
+        const key = keyOf(s);
+        const m = s.posKm * 1000;
+        const lat = laneOf(key, LANE_HALF);
+        const o = smooth.get(key);
+        if (!o || snap || Math.abs(o.m - m) > 400) smooth.set(key, { m, lat, phase: hash01(key) * 6.28, seen: frame });
+        else {
+          // 止まっている（一時停止中）ときは、足も止める
+          if (Math.abs(m - o.m) > 0.02) o.phase += dt * 2 * Math.PI * 1.45;
+          o.m += (m - o.m) * k;
+          o.seen = frame;
+        }
+      }
+      if (frame % 120 === 0) for (const [key, o] of smooth) if (o.seen < frame - 60) smooth.delete(key);
+
+      // カメラが追う選手
+      const want = opt.current.target;
+      const mine = rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
+      const lead = [...rows].sort((a, b) => a.rank - b.rank)[0];
+      const focus = (want === 'my' ? mine : undefined) ?? lead;
+      const fs = focus ? smooth.get(keyOf(focus)) : undefined;
+      const fm = fs?.m ?? 0;
+      const flat = fs?.lat ?? 0;
+
+      // カメラ
+      let desired: THREE.Vector3;
+      let look: THREE.Vector3;
+      if (opt.current.cam === 'side') {
+        // 歩道（観客より道の側）から、少し前で選手を迎えるように撮る
+        const p = pointAt(path, fm + 6, -(ROAD_HALF + 0.4));
+        const t = pointAt(path, fm + 1, flat);
+        desired = new THREE.Vector3(p.x, p.y + 1.7, p.z);
+        look = new THREE.Vector3(t.x, t.y + 1.0, t.z);
+      } else {
+        const p = pointAt(path, fm - 8, flat * 0.6);
+        const t = pointAt(path, fm + 14, flat * 0.3);
+        const f = pointAt(path, fm, flat);
+        desired = new THREE.Vector3(p.x, Math.max(p.y, f.y) + 3.0, p.z);
+        look = new THREE.Vector3(t.x, (t.y + f.y) / 2 + 1.0, t.z);
+      }
+      if (!camPos || snap) {
+        camPos = desired.clone();
+        camLook.copy(look);
+      } else {
+        const kc = 1 - Math.exp(-dt * 5);
+        camPos.lerp(desired, kc);
+        camLook.lerp(look, kc);
+      }
+      camera.position.copy(camPos);
+      camera.lookAt(camLook);
+      sun.position.set(camPos.x - 60, camPos.y + 120, camPos.z + 40);
+      sun.target.position.set(camPos.x, camPos.y, camPos.z);
+
+      // 選手（追う選手の近くだけ）
+      const vis = rows
+        .map((s) => ({ s, o: smooth.get(keyOf(s))! }))
+        .filter(({ o }) => o && (path.track || (o.m >= fm - SHOW_BEHIND_M && o.m <= fm + SHOW_AHEAD_M)))
+        .sort((a, b) => Math.abs(a.o.m - fm) - Math.abs(b.o.m - fm))
+        .slice(0, MAX_RUNNERS);
+      let markers = 0;
+      runners.begin();
+      for (const { s, o } of vis) {
+        const p = pointAt(path, o.m, o.lat);
+        const info = P.teamInfo(s.teamId);
+        const moving = !s.finished;
+        runners.put(p.x, p.y, p.z, p.heading, moving ? o.phase : 0, info.color, s.braking);
+        if (s.teamId === P.myTeamId && markers < 8) {
+          const bob = Math.sin(now / 250) * 0.08;
+          mtx.makeTranslation(p.x, p.y + 2.25 + bob, p.z);
+          marker.setMatrixAt(markers++, mtx);
+        }
+      }
+      runners.end();
+      marker.count = markers;
+      marker.instanceMatrix.needsUpdate = true;
+
+      // 木・観客（カメラの近くだけ。25m 進むごとに置き直す）
+      const bucket = Math.floor(fm / 25);
+      if (bucket !== sceneryBucket) {
+        sceneryBucket = bucket;
+        scenery.place(path, fm, course);
+      }
+      scenery.animate(now);
+
+      renderer.render(scene, camera);
+
+      // 名前の札（追う選手の近い順）
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      // 自チームを先に。重なる札は出さない
+      const order = [...vis].sort((x, y) => Number(y.s.teamId === P.myTeamId) - Number(x.s.teamId === P.myTeamId));
+      const placed: { x: number; y: number; w: number }[] = [];
+      let li = 0;
+      for (const item of order) {
+        if (li >= LABELS) break;
+        const p = pointAt(path, item.o.m, item.o.lat);
+        v.set(p.x, p.y + 2.0, p.z).project(camera);
+        if (v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05) continue;
+        const info = P.teamInfo(item.s.teamId);
+        const text = `${item.s.rank} ${info.short}`;
+        const sx = ((v.x + 1) / 2) * w;
+        const sy = ((1 - v.y) / 2) * h;
+        const lw = text.length * 11 + 14;
+        if (placed.some((q) => Math.abs(q.x - sx) < (q.w + lw) / 2 && Math.abs(q.y - sy) < 17)) continue;
+        placed.push({ x: sx, y: sy, w: lw });
+        const el = labelRefs.current[li++];
+        if (!el) continue;
+        el.style.display = '';
+        el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+        el.style.setProperty('--team', info.color);
+        el.classList.toggle('is-mine', item.s.teamId === P.myTeamId);
+        if (el.textContent !== text) el.textContent = text;
+      }
+      for (; li < LABELS; li++) {
+        const el = labelRefs.current[li];
+        if (el) el.style.display = 'none';
+      }
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      for (const d of disposables) d.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (failed) {
+    return (
+      <div className="race3d race3d--failed">
+        <p>この端末では3Dで表示できません。「全体」か「付近」で見てください。</p>
+      </div>
+    );
+  }
+  return (
+    <div ref={wrapRef} className="race3d">
+      <div className="race3d__labels" aria-hidden="true">
+        {Array.from({ length: LABELS }, (_, i) => (
+          <div
+            key={i}
+            className="race3d__label"
+            ref={(el) => {
+              labelRefs.current[i] = el;
+            }}
+            style={{ display: 'none' }}
+          />
+        ))}
+      </div>
+      <div className="race3d__ctl">
+        <div className="race3d__seg" role="group" aria-label="カメラが追う選手">
+          {(
+            [
+              ['my', '自チーム'],
+              ['top', '先頭'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" className={target === id ? 'is-on' : ''} aria-pressed={target === id} onClick={() => setTarget(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="race3d__seg" role="group" aria-label="カメラの位置">
+          {(
+            [
+              ['back', '後ろ'],
+              ['side', '横'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" className={cam === id ? 'is-on' : ''} aria-pressed={cam === id} onClick={() => setCam(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ 地面・道
+
+const mtx = new THREE.Matrix4();
+
+function ribbon(path: CoursePath, from: number, to: number, stepM: number, left: number, right: number, dy: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  let n = 0;
+  for (let m = from; m <= to + 1e-6; m += stepM) {
+    const a = pointAt(path, Math.min(m, to), left);
+    const b = pointAt(path, Math.min(m, to), right);
+    pos.push(a.x, a.y + dy, a.z, b.x, b.y + dy, b.z);
+    if (n > 0) {
+      const i = n * 2;
+      idx.push(i - 2, i - 1, i, i - 1, i + 1, i);
+    }
+    n++;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildGround(scene: THREE.Scene, path: CoursePath, keep: <T extends { dispose(): void }>(x: T) => T): void {
+  const lam = (color: number) => keep(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  if (path.track) {
+    const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(1600, 1600)), lam(0x6fae5a));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    scene.add(ground);
+    scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, -5, 5, 0)), lam(0xc0573c)));
+    for (const off of [-5, -2.5, 0, 2.5, 5]) scene.add(new THREE.Mesh(keep(ribbon(path, 0, 400, 2, off - 0.05, off + 0.05, 0.01)), lam(0xffffff)));
+    // スタンド
+    const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(110, 8, 14)), lam(0x8a93a0));
+    // ホームストレートの外側（スタンドは観客の後ろ）
+    stand.position.set(0, 4, 60);
+    scene.add(stand);
+    return;
+  }
+  const end = path.totalM;
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 20, -90, 90, -0.06)), lam(0x7db35e)));
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF - 1.2, -ROAD_HALF, -0.02)), lam(0xc9c3b4)));
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, ROAD_HALF, ROAD_HALF + 1.2, -0.02)), lam(0xc9c3b4)));
+  scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, -ROAD_HALF, ROAD_HALF, 0)), lam(0x5d6066)));
+  for (const off of [-ROAD_HALF + 0.25, ROAD_HALF - 0.25]) scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, off - 0.08, off + 0.08, 0.02)), lam(0xf4f4f4)));
+}
+
+/** 文字の看板（キャンバスに書いて板に貼る） */
+function banner(text: string, keep: <T extends { dispose(): void }>(x: T) => T, w = 7, h = 1.1): THREE.Mesh {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 80;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#1a1e2c';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#ffffff';
+  c.font = 'bold 44px sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, cv.width / 2, cv.height / 2, cv.width - 24);
+  const tex = keep(new THREE.CanvasTexture(cv));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+}
+
+/** スタート・中継所・ゴールのゲート */
+function buildGates(scene: THREE.Scene, path: CoursePath, course: ViewCourse, keep: <T extends { dispose(): void }>(x: T) => T): void {
+  if (path.track) return;
+  const post = keep(new THREE.BoxGeometry(0.3, 4.2, 0.3));
+  const postMat = keep(new THREE.MeshLambertMaterial({ color: 0xf26b1d }));
+  const gates: { m: number; text: string }[] = [{ m: 0, text: course.segments[0]?.startPoint || 'スタート' }];
+  course.segments.forEach((s, i) => {
+    const last = i === course.segments.length - 1;
+    gates.push({
+      m: (s.startKm + s.distanceKm) * 1000,
+      text: last ? `ゴール ${s.endPoint}` : s.endPoint,
+    });
+  });
+  for (const g of gates) {
+    const p = pointAt(path, g.m);
+    const grp = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const m = new THREE.Mesh(post, postMat);
+      m.position.set(side * (ROAD_HALF + 0.6), 2.1, 0);
+      grp.add(m);
+    }
+    const b = banner(g.text, keep, (ROAD_HALF + 0.6) * 2 + 0.3);
+    b.position.set(0, 3.8, 0);
+    grp.add(b);
+    grp.position.set(p.x, p.y, p.z);
+    grp.rotation.y = -p.heading;
+    scene.add(grp);
+  }
+}
+
+// ------------------------------------------------------------------ 選手（自作の人形）
+
+interface RunnerMeshes {
+  begin(): void;
+  put(x: number, y: number, z: number, heading: number, phase: number, color: string, braking: boolean): void;
+  end(): void;
+}
+
+function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T, withSash: boolean): RunnerMeshes {
+  const mat = () => keep(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  const mk = (geo: THREE.BufferGeometry, m: THREE.Material) => {
+    const im = new THREE.InstancedMesh(keep(geo), m, MAX_RUNNERS);
+    im.frustumCulled = false;
+    im.count = 0;
+    scene.add(im);
+    return im;
+  };
+  // 腕・脚は付け根（上の端）を回転の中心にする
+  const limb = (w: number, len: number) => new THREE.BoxGeometry(w, len, w).translate(0, -len / 2, 0);
+  const torso = mk(new THREE.BoxGeometry(0.42, 0.56, 0.24), mat());
+  const shorts = mk(new THREE.BoxGeometry(0.4, 0.2, 0.25), keep(new THREE.MeshLambertMaterial({ color: 0x23262e })));
+  const head = mk(new THREE.SphereGeometry(0.14, 10, 8), keep(new THREE.MeshLambertMaterial({ color: 0xe9b48c })));
+  const hair = mk(new THREE.SphereGeometry(0.145, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), keep(new THREE.MeshLambertMaterial({ color: 0x1d1a18 })));
+  const legL = mk(limb(0.13, 0.82), keep(new THREE.MeshLambertMaterial({ color: 0xe0a77d })));
+  const legR = mk(limb(0.13, 0.82), legL.material as THREE.Material);
+  const armL = mk(limb(0.09, 0.56), mat());
+  const armR = mk(limb(0.09, 0.56), armL.material as THREE.Material);
+  const sash = mk(new THREE.BoxGeometry(0.08, 0.7, 0.27), keep(new THREE.MeshLambertMaterial({ color: 0xf5f1e6 })));
+  const parts = [torso, shorts, head, hair, legL, legR, armL, armR, ...(withSash ? [sash] : [])];
+  sash.visible = withSash;
+
+  const base = new THREE.Matrix4();
+  const local = new THREE.Matrix4();
+  const rot = new THREE.Matrix4();
+  const out = new THREE.Matrix4();
+  const color = new THREE.Color();
+  let n = 0;
+  const set = (im: THREE.InstancedMesh, l: THREE.Matrix4) => {
+    out.multiplyMatrices(base, l);
+    im.setMatrixAt(n, out);
+  };
+  const at = (x: number, y: number, z: number) => local.makeTranslation(x, y, z);
+  return {
+    begin() {
+      n = 0;
+    },
+    put(x, y, z, heading, phase, c, braking) {
+      if (n >= MAX_RUNNERS) return;
+      base.makeRotationY(-heading).setPosition(x, y, z);
+      const swing = Math.sin(phase) * (braking ? 0.35 : 0.6);
+      const bounce = Math.abs(Math.cos(phase)) * 0.05;
+      const lean = braking ? -0.02 : -0.12;
+      base.multiply(local.makeTranslation(0, bounce, 0));
+      // 体は少し前に傾ける（前は −z）
+      set(torso, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)));
+      set(sash, at(0, 1.15, 0).multiply(rot.makeRotationX(lean)).multiply(rot.makeRotationZ(0.62)));
+      set(shorts, at(0, 0.83, 0));
+      set(head, at(0, 1.58, -0.03));
+      set(hair, at(0, 1.6, -0.02));
+      set(legL, at(-0.1, 0.9, 0).multiply(rot.makeRotationX(swing)));
+      set(legR, at(0.1, 0.9, 0).multiply(rot.makeRotationX(-swing)));
+      set(armL, at(-0.28, 1.38, 0).multiply(rot.makeRotationX(-swing * 0.9 - 0.5)));
+      set(armR, at(0.28, 1.38, 0).multiply(rot.makeRotationX(swing * 0.9 - 0.5)));
+      color.set(c);
+      torso.setColorAt(n, color);
+      armL.setColorAt(n, color);
+      armR.setColorAt(n, color);
+      n++;
+    },
+    end() {
+      for (const p of parts) {
+        p.count = n;
+        p.instanceMatrix.needsUpdate = true;
+        if (p.instanceColor) p.instanceColor.needsUpdate = true;
+      }
+    },
+  };
+}
+
+// ------------------------------------------------------------------ 木・観客・家
+
+interface Scenery {
+  place(path: CoursePath, m: number, course: ViewCourse): void;
+  animate(now: number): void;
+}
+
+const MAX_TREES = 160;
+const MAX_FANS = 260;
+const MAX_HOUSES = 40;
+const FAN_COLORS = [0xe6463c, 0x2f6fd6, 0xf2c230, 0xffffff, 0x2fa65a, 0xf08a24, 0x7a4fd1, 0x222831];
+const HOUSE_COLORS = [0xe9dfcf, 0xd6c3a5, 0xbfc7cf, 0xf1ece4, 0xc9a98a];
+
+function makeScenery(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T, track: boolean): Scenery {
+  const mk = (geo: THREE.BufferGeometry, color: number, cap: number) => {
+    const im = new THREE.InstancedMesh(keep(geo), keep(new THREE.MeshLambertMaterial({ color })), cap);
+    im.frustumCulled = false;
+    im.count = 0;
+    scene.add(im);
+    return im;
+  };
+  const trunk = mk(new THREE.CylinderGeometry(0.18, 0.25, 2, 6).translate(0, 1, 0), 0x6b4a2f, MAX_TREES);
+  const leaves = mk(new THREE.ConeGeometry(1.8, 4.6, 7).translate(0, 4.2, 0), 0xffffff, MAX_TREES);
+  const fanBody = mk(new THREE.BoxGeometry(0.45, 0.75, 0.3).translate(0, 1.0, 0), 0xffffff, MAX_FANS);
+  const fanHead = mk(new THREE.SphereGeometry(0.13, 8, 6).translate(0, 1.55, 0), 0xe9b48c, MAX_FANS);
+  const fanLegs = mk(new THREE.BoxGeometry(0.36, 0.62, 0.22).translate(0, 0.31, 0), 0x2c3038, MAX_FANS);
+  const house = mk(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0xffffff, MAX_HOUSES);
+  const roof = mk(new THREE.ConeGeometry(0.78, 0.5, 4).rotateY(Math.PI / 4).translate(0, 0.25, 0), 0x8c3b2e, MAX_HOUSES);
+  const c = new THREE.Color();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const ps = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const fans: { x: number; y: number; z: number; yaw: number; ph: number }[] = [];
+
+  const place = (path: CoursePath, at: number, course: ViewCourse) => {
+    if (track) {
+      // トラック：スタンドの前に観客を並べる
+      fans.length = 0;
+      for (let i = 0; i < 180; i++) {
+        const row = Math.floor(i / 60);
+        fans.push({
+          x: -50 + (i % 60) * 1.7,
+          y: 0.6 + row * 1.2,
+          z: 46 + row * 1.4,
+          yaw: 0,
+          ph: hash01('tf' + i) * 6,
+        });
+      }
+      writeFans();
+      return;
+    }
+    const gatesM = [0, ...course.segments.map((s) => (s.startKm + s.distanceKm) * 1000)];
+    const nearGate = (m: number) => gatesM.some((g) => Math.abs(g - m) < 250);
+    // 木
+    let n = 0;
+    const t0 = Math.floor((at - 120) / 15);
+    const t1 = Math.floor((at + 700) / 15);
+    for (let i = t0; i <= t1 && n < MAX_TREES; i++) {
+      for (const side of [-1, 1]) {
+        const h = hash01(`t${i}:${side}`);
+        if (h > 0.55 || n >= MAX_TREES) continue;
+        const m = i * 15 + h * 10;
+        if (m < 0 || m > path.totalM || nearGate(m)) continue;
+        const p = pointAt(path, m, side * (ROAD_HALF + 4 + h * 40));
+        const s = 0.7 + hash01(`ts${i}:${side}`) * 0.8;
+        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, h * 6), sc.set(s, s, s));
+        trunk.setMatrixAt(n, m4);
+        leaves.setMatrixAt(n, m4);
+        leaves.setColorAt(n, c.setHSL(0.27 + h * 0.08, 0.45, 0.28 + h * 0.15));
+        n++;
+      }
+    }
+    trunk.count = n;
+    leaves.count = n;
+    trunk.instanceMatrix.needsUpdate = true;
+    leaves.instanceMatrix.needsUpdate = true;
+    if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+    // 家
+    let hn = 0;
+    const h0 = Math.floor((at - 150) / 55);
+    const h1 = Math.floor((at + 700) / 55);
+    for (let i = h0; i <= h1 && hn < MAX_HOUSES; i++) {
+      for (const side of [-1, 1]) {
+        const h = hash01(`h${i}:${side}`);
+        if (h > 0.45 || hn >= MAX_HOUSES) continue;
+        const m = i * 55;
+        if (m < 0 || m > path.totalM) continue;
+        const p = pointAt(path, m, side * (ROAD_HALF + 14 + h * 30));
+        const w = 6 + h * 6;
+        const ht = 4 + hash01(`hh${i}`) * 5;
+        m4.compose(ps.set(p.x, p.y, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, ht, w * 0.8));
+        house.setMatrixAt(hn, m4);
+        house.setColorAt(hn, c.setHex(HOUSE_COLORS[Math.floor(h * 100) % HOUSE_COLORS.length]));
+        m4.compose(ps.set(p.x, p.y + ht, p.z), q.setFromAxisAngle(up, -p.heading), sc.set(w, w * 0.45, w * 0.8));
+        roof.setMatrixAt(hn, m4);
+        hn++;
+      }
+    }
+    house.count = hn;
+    roof.count = hn;
+    house.instanceMatrix.needsUpdate = true;
+    roof.instanceMatrix.needsUpdate = true;
+    if (house.instanceColor) house.instanceColor.needsUpdate = true;
+    // 沿道の観客（中継所のまわりは多い）
+    fans.length = 0;
+    const f0 = Math.floor((at - 60) / 2.5);
+    const f1 = Math.floor((at + 260) / 2.5);
+    for (let i = f0; i <= f1 && fans.length < MAX_FANS; i++) {
+      for (const side of [-1, 1]) {
+        const m = i * 2.5;
+        if (m < 0 || m > path.totalM) continue;
+        const h = hash01(`f${i}:${side}`);
+        if (h > (nearGate(m) ? 0.95 : 0.3)) continue;
+        const p = pointAt(path, m, side * (ROAD_HALF + 1.6 + h * 1.4));
+        fans.push({
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          yaw: -p.heading + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
+          ph: h * 6.28,
+        });
+        if (fans.length >= MAX_FANS) break;
+      }
+    }
+    writeFans();
+  };
+
+  const writeFans = () => {
+    fans.forEach((f, i) => {
+      fanBody.setColorAt(i, c.setHex(FAN_COLORS[Math.floor(f.ph * 100) % FAN_COLORS.length]));
+    });
+    fanBody.count = fans.length;
+    fanHead.count = fans.length;
+    fanLegs.count = fans.length;
+    if (fanBody.instanceColor) fanBody.instanceColor.needsUpdate = true;
+  };
+
+  const animate = (now: number) => {
+    // 観客は小さく跳ねて応援する
+    for (let i = 0; i < fans.length; i++) {
+      const f = fans[i];
+      const j = Math.max(0, Math.sin(now / 180 + f.ph)) * 0.12;
+      m4.compose(ps.set(f.x, f.y + j, f.z), q.setFromAxisAngle(up, f.yaw), sc.set(1, 1, 1));
+      fanBody.setMatrixAt(i, m4);
+      fanHead.setMatrixAt(i, m4);
+      m4.compose(ps.set(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), sc.set(1, 1, 1));
+      fanLegs.setMatrixAt(i, m4);
+    }
+    fanBody.instanceMatrix.needsUpdate = true;
+    fanHead.instanceMatrix.needsUpdate = true;
+    fanLegs.instanceMatrix.needsUpdate = true;
+  };
+
+  return { place, animate };
+}

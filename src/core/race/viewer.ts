@@ -19,6 +19,9 @@ export interface CourseSegment {
   endPoint: string;
   /** 区間の始点を 0km とした標高 */
   elevation: { km: number; altitude: number }[];
+  /** 進む向き（北=0）。分からない・トラックは null（3D観戦で道の形を作るのに使う） */
+  headingDeg: number | null;
+  surface: 'road' | 'track';
 }
 
 export interface ViewCourse {
@@ -106,6 +109,8 @@ function buildViewCourse(courses: readonly LegCourse[], sectionNos: (number | nu
       startPoint: c.startPoint,
       endPoint: c.endPoint,
       elevation: c.elevation,
+      headingDeg: c.headingDeg,
+      surface: c.surface,
     };
     for (const e of c.elevation) {
       minAlt = Math.min(minAlt, e.altitude);
