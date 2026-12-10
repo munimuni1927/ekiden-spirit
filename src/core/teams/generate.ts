@@ -133,5 +133,6 @@ export function toParticipant(r: Runner, condition: Condition = r.condition): Si
     ability: r.ability,
     specials: r.specials,
     condition,
+    ...(r.bondWith ? { bondWith: r.bondWith } : {}),
   };
 }

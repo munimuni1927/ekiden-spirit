@@ -364,3 +364,32 @@ describe('日本記録・学生記録', () => {
     expect(costAt(90)).toBeGreaterThan(costAt(70) * 5);
   });
 });
+
+describe('仲間と走る（絆リレー）', () => {
+  it('走る仲間は同じ学年の部員と結びつき、名前が仲間の名前になる。マネージャーと監督は走らない', () => {
+    const g = newGame('bond');
+    for (const c of g.state.companions) {
+      const def = g.companionDef(c.charId)!;
+      if (def.notRunner || def.noTraining || def.grade === 0) {
+        expect(c.runnerId).toBeUndefined();
+        continue;
+      }
+      const r = g.state.teammates.find((x) => x.id === c.runnerId)!;
+      expect(r.name).toBe(def.name);
+      expect(r.grade).toBe(def.grade);
+      expect(g.companionOfRunner(r.id)).toBe(c.charId);
+    }
+    // 同じシードなら同じ結びつき
+    expect(newGame('bond').state.companions.map((c) => c.runnerId)).toEqual(g.state.companions.map((c) => c.runnerId));
+  });
+
+  it('絆が育つと、大会の選手に絆リレーの力が付く（セーブには残さない）', () => {
+    const g = newGame('bond2');
+    expect(g.bondLinks().size).toBe(0);
+    const c = g.state.companions.find((x) => x.runnerId)!;
+    c.bond = 85;
+    expect(g.bondLinks().get(c.runnerId!)).toBeCloseTo(3 * BALANCE.control.bondBoostPerStage, 9);
+    expect(g.state.player.bondWith).toBeUndefined();
+    expect(g.state.teammates.every((r) => r.bondWith === undefined)).toBe(true);
+  });
+});

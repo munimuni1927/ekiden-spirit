@@ -134,6 +134,8 @@ export interface Runner {
   obCardId?: string;
   /** 伸び方（育成モードで使う。無ければ普通） */
   growth?: GrowthType;
+  /** 絆リレー（育成モードの大会のときだけ付ける。セーブには入れない） */
+  bondWith?: Record<string, number>;
 }
 
 /** 伸び方：早熟は1・2年で伸び、晩成は3・4年で伸びる */

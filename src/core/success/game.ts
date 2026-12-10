@@ -142,6 +142,48 @@ export class SuccessGame {
   ) {
     this.rng = new Rng(state.rngState);
     this.specials = data.world.specialsMap;
+    // 仲間（同期・先輩・後輩）は、チームの部員の1人として一緒に走る
+    this.linkCompanionRunners();
+  }
+
+  /**
+   * 仲間を部員と結びつける（同じ学年でいちばん強い、まだ結びついていない部員が、その仲間になる）。
+   * 乱数は使わない。結びついた部員の名前は仲間の名前にする
+   */
+  private linkCompanionRunners(): void {
+    const st = this.state;
+    const used = new Set(st.companions.map((c) => c.runnerId).filter((x): x is string => !!x));
+    for (const c of st.companions) {
+      if (c.runnerId) continue;
+      const def = this.companionDef(c.charId);
+      if (!def || def.noTraining || def.notRunner) continue;
+      const g = this.companionGrade(def);
+      if (g === null) continue;
+      const cand = st.teammates.filter((r) => r.grade === g && !used.has(r.id)).sort((a, b) => overallOf(b.ability) - overallOf(a.ability))[0];
+      if (!cand) continue;
+      cand.name = def.name;
+      c.runnerId = cand.id;
+      used.add(cand.id);
+    }
+  }
+
+  /** 部員（runnerId）が仲間なら、その仲間の id */
+  companionOfRunner(runnerId: string): string | null {
+    return this.state.companions.find((c) => c.runnerId === runnerId)?.charId ?? null;
+  }
+
+  /**
+   * 絆リレー：自分と仲間のあいだでタスキをつなぐと、受けた側が少し速くなる。
+   * 絆の段階（0〜3）× bondBoostPerStage。部員の id → 増え方
+   */
+  bondLinks(): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const c of this.state.companions) {
+      if (!c.runnerId || !this.state.teammates.some((r) => r.id === c.runnerId)) continue;
+      const stage = bondStage(c.bond);
+      if (stage > 0) out.set(c.runnerId, stage * BALANCE.control.bondBoostPerStage);
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- はじめる
@@ -733,7 +775,13 @@ export class SuccessGame {
     const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval);
     const selectedIds = new Set(selection.filter((r) => r.selected).map((r) => r.runnerId));
     const rosters = buildRosters(w, `${st.seed}:y${d.year}`);
-    const own = this.members();
+    const links = this.bondLinks();
+    const me = st.player.id;
+    const own = this.members().map((r) => {
+      if (r.id === me && links.size > 0) return { ...r, bondWith: Object.fromEntries(links) };
+      const b = links.get(r.id);
+      return b ? { ...r, bondWith: { [me]: b } } : r;
+    });
     // 自分の大学：まずは選ばれた選手で出場校を決める
     rosters.set(st.universityId, own.filter((r) => selectedIds.has(r.id)));
     const overrides = {
@@ -1066,6 +1114,7 @@ export class SuccessGame {
     st.camp = null;
     delete st.flags.hakoneSelected;
     out.push({ text: `${year}年目の春。${st.player.grade}年生になった！`, good: true });
+    this.linkCompanionRunners();
   }
 
   // ---------------------------------------------------------------- おわり

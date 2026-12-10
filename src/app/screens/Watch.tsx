@@ -9,14 +9,14 @@ import { Modal } from '../components/Modal';
 import { Tabs } from '../components/Tabs';
 import { FaceBox } from '../components/success/Widgets';
 import { partsFromSeed } from '../lib/face';
-import { playerParts } from '../lib/successUi';
+import { companionParts, playerParts } from '../lib/successUi';
 import { useGame } from '../store/gameStore';
 import { LEG_KIND_LABEL, legKind } from '../lib/course';
 import { useIsWide, useReducedMotion } from '../lib/motion';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate, raceParams } from '../lib/router';
 import { usePreparedEntry } from '../lib/sessions';
-import { Controls, DirectiveBand, FeedList, MyRunnersBand, Telop, Ticker } from './watch/Panels';
+import { Controls, DirectiveBand, FeedList, MyRunnersBand, PlayerControlPanel, Telop, Ticker } from './watch/Panels';
 import { EkidenTable, IndividualTable, SplitCard, TeamBoardTable } from './watch/Tables';
 import { useRaceRunner, type Speed } from './watch/useRaceRunner';
 
@@ -40,7 +40,11 @@ function gapWords(s: number): string {
 export function WatchScreen() {
   const p = raceParams(currentParams());
   const { entry, ready } = usePreparedEntry(p.choice, p.season, p.seed);
-  const R = useRaceRunner(entry, ready, { startT: p.t, team: p.team });
+  // 育成モードから来たときは、自分の選手を操作できる
+  const sLink = useGame((s) => s.successRace);
+  const sGame = useGame((s) => s.game);
+  const fromSuccess = !!(sLink && sLink.key === entry.key && sGame);
+  const R = useRaceRunner(entry, ready, { startT: p.t, team: p.team, controlRunnerId: fromSuccess ? sGame!.state.player.id : null });
   const session = entry.session;
   const wide = useIsWide();
   const reduced = useReducedMotion();
@@ -56,13 +60,13 @@ export function WatchScreen() {
   const myTeamId = R.myTeamId;
   const myInfo = myTeamId ? info(myTeamId) : null;
   // 育成モードから来たとき：指示帯の左に走っている自チームの選手の顔
-  const sLink = useGame((s) => s.successRace);
-  const sGame = useGame((s) => s.game);
   const runnerId = snap?.myRow?.runnerId ?? null;
+  const companion = fromSuccess && runnerId ? sGame!.companionOfRunner(runnerId) : null;
+  const companionDef = companion ? sGame!.companionDef(companion) : undefined;
   const face =
-    sLink && sLink.key === entry.key && sGame && myInfo && runnerId ? (
+    fromSuccess && sGame && myInfo && runnerId ? (
       <FaceBox
-        parts={runnerId === sGame.state.player.id ? playerParts(sGame) : partsFromSeed(runnerId)}
+        parts={runnerId === sGame.state.player.id ? playerParts(sGame) : companionDef ? companionParts(companionDef) : partsFromSeed(runnerId)}
         uniform={myInfo.color}
         size="sm"
         tone={runnerId === sGame.state.player.id ? 'me' : 'other'}
@@ -173,7 +177,9 @@ export function WatchScreen() {
   const panelFor = (t: Tab) => (t === 'rank' ? rankTable : t === 'team' ? teamPanel : t === 'indiv' ? indivPanel : feedPanel);
 
   const band =
-    myInfo && (isEkiden ? (
+    myInfo && (snap?.control ? (
+      <PlayerControlPanel face={face} team={myInfo} row={snap.myRow} rank={snap.myRank} st={snap.control} playing={R.playing} onCommand={R.command} />
+    ) : isEkiden ? (
       <DirectiveBand face={face} team={myInfo} row={snap?.myRow ?? null} rank={snap?.myRank ?? null} playing={R.playing} flash={R.flash} onDirective={R.directive} />
     ) : (
       <MyRunnersBand
@@ -211,6 +217,21 @@ export function WatchScreen() {
               <Button variant="primary" className="course__start" onClick={R.start}>
                 スタート
               </Button>
+            </div>
+          )}
+          {R.myTurn && (
+            <div className="course__overlay" role="dialog" aria-label="あなたの出番">
+              <div className="myturn">
+                <p className="myturn__title">あなたの出番！</p>
+                <p className="myturn__text">
+                  {snap?.control && snap.control.bondBoost > 0 ? '絆のタスキを受けとった！体が軽い。' : 'タスキを受けとった。'}
+                  <br />
+                  ペースと仕掛けどころは自分で決めよう。
+                </p>
+                <Button variant="primary" onClick={R.goMyTurn}>
+                  走り出す
+                </Button>
+              </div>
             </div>
           )}
           {R.countdown !== null && (

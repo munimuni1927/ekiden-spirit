@@ -7,7 +7,7 @@
 import { BALANCE } from '../balance';
 import type { EkidenDaySim } from '../sim/ekidenDay';
 import type { LegRunner } from '../sim/engine';
-import type { Directive, LegCourse, RaceEvent, Weather } from '../types/race';
+import type { ControlState, Directive, LegCourse, RaceEvent, RunnerCommand, Weather } from '../types/race';
 import type { HakoneQualifierSim, HeatSelectionSim, QualifierTeamResult } from './qualifier';
 
 export interface CourseSegment {
@@ -82,6 +82,10 @@ export interface RaceViewer {
   skipToEnd(): RaceEvent[];
   standings(): LiveStanding[];
   directive(teamId: string, kind: Directive): boolean;
+  /** 自分の選手（育成モード）を操作する。走っていなければ false */
+  command(runnerId: string, kind: RunnerCommand): boolean;
+  /** 自分の選手の今の状態。走っていなければ null */
+  controlState(runnerId: string): ControlState | null;
   board(): QualifierBoard | null;
   /** そのチームの今の先頭との差（実況用） */
   gapOf(teamId: string): number;
@@ -265,6 +269,14 @@ export class EkidenDayViewer implements RaceViewer {
     return this.sim.directive(teamId, kind);
   }
 
+  command(runnerId: string, kind: RunnerCommand): boolean {
+    return this.sim.engine.command(runnerId, kind);
+  }
+
+  controlState(runnerId: string): ControlState | null {
+    return this.sim.engine.controlState(runnerId);
+  }
+
   board(): QualifierBoard | null {
     return null;
   }
@@ -389,6 +401,14 @@ export class QualifierViewer implements RaceViewer {
     return individualStandings(this.allRunners(), this.table, null);
   }
 
+  command(runnerId: string, kind: RunnerCommand): boolean {
+    return this.sim.sim.engine.command(runnerId, kind);
+  }
+
+  controlState(runnerId: string): ControlState | null {
+    return this.sim.sim.engine.controlState(runnerId);
+  }
+
   directive(): boolean {
     return false;
   }
@@ -507,6 +527,14 @@ export class HeatsViewer implements RaceViewer {
       }));
     }
     return individualStandings([...cur.engine.active, ...cur.engine.finished], this.table, null);
+  }
+
+  command(runnerId: string, kind: RunnerCommand): boolean {
+    return this.sim.current?.engine.command(runnerId, kind) ?? false;
+  }
+
+  controlState(runnerId: string): ControlState | null {
+    return this.sim.current?.engine.controlState(runnerId) ?? null;
   }
 
   directive(): boolean {

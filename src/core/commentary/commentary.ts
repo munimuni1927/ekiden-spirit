@@ -20,6 +20,10 @@ export interface CommentaryTemplates {
   sectionRecord: string[];
   split: string[];
   directive: Record<Directive, string[]>;
+  /** 自分で操作したとき（ペースの切り替えは実況しない） */
+  command?: Partial<Record<'attack' | 'follow' | 'spurt', string[]>>;
+  /** 絆リレー（{runner} が {from} からタスキを受けた） */
+  bondRelay?: string[];
 }
 
 /** 名前を引くための情報（UI 側で用意する） */
@@ -101,6 +105,11 @@ export function describeEvent(e: RaceEvent, ctx: CommentaryContext, tpl: Comment
       });
     case 'directive':
       return say(tpl.directive[e.kind], { team: ctx.teamName(e.teamId), runner: ctx.runnerName(e.runnerId) });
+    case 'command':
+      if (e.kind !== 'attack' && e.kind !== 'follow' && e.kind !== 'spurt') return null;
+      return say(tpl.command?.[e.kind], { team: ctx.teamName(e.teamId), runner: ctx.runnerName(e.runnerId) });
+    case 'bondRelay':
+      return say(tpl.bondRelay, { team: ctx.teamName(e.teamId), runner: ctx.runnerName(e.runnerId), from: ctx.runnerName(e.fromRunnerId) });
   }
 }
 
@@ -127,7 +136,10 @@ export function isNotable(e: RaceEvent, ctx: FeedFilterContext): boolean {
     case 'split':
     case 'brake':
     case 'directive':
+    case 'bondRelay':
       return true;
+    case 'command':
+      return e.kind === 'attack' || e.kind === 'follow' || e.kind === 'spurt';
     case 'relay':
       return e.rank <= 3 || mine(e.teamId) || nearBorder(e.teamId);
     case 'finish':

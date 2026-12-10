@@ -34,9 +34,40 @@ export interface SimParticipant {
   ability: Ability;
   specials: string[];
   condition: Condition;
+  /**
+   * 絆リレー（育成モード）：この選手からタスキを受けると、受けた区間だけ力が増す。
+   * キーは渡す選手の runnerId、値は速さの増え方（0.01 = 1%）
+   */
+  bondWith?: Record<string, number>;
 }
 
 export type Directive = 'push' | 'hold' | 'chase';
+
+/** 自分で操作するときの命令（ペース・仕掛ける・ついていく・スパート） */
+export type RunnerCommand = 'paceHold' | 'paceNormal' | 'pacePush' | 'attack' | 'follow' | 'spurt';
+
+/** 自分で操作している選手の今の状態（画面に出す） */
+export interface ControlState {
+  runnerId: string;
+  /** 体力（余力） 0〜1。0.2 を切ると失速しはじめる */
+  energy: number;
+  /** 気力 0〜100。仕掛ける・ついていく・スパートで使う */
+  spirit: number;
+  pace: -1 | 0 | 1;
+  attacking: boolean;
+  following: boolean;
+  spurting: boolean;
+  /** 残りの距離（m） */
+  remainingM: number;
+  /** すぐ前・すぐ後ろの選手との距離（m）。いなければ null */
+  aheadM: number | null;
+  behindM: number | null;
+  /** 命令ごとの必要な気力と、今使えるか */
+  costs: Record<'attack' | 'follow' | 'spurt', number>;
+  can: Record<'attack' | 'follow' | 'spurt', boolean>;
+  /** 絆リレーで力が増している（増え方） */
+  bondBoost: number;
+}
 
 export type RaceEvent =
   | { t: number; type: 'start'; legIndex: number }
@@ -60,7 +91,9 @@ export type RaceEvent =
   | { t: number; type: 'finish'; teamId: string; runnerId: string; rank: number; totalS: number }
   | { t: number; type: 'sectionRecord'; sectionNo: number; runnerId: string; teamId: string; timeS: number }
   | { t: number; type: 'split'; atKm: number; teamIds: string[] }
-  | { t: number; type: 'directive'; runnerId: string; teamId: string; kind: Directive };
+  | { t: number; type: 'directive'; runnerId: string; teamId: string; kind: Directive }
+  | { t: number; type: 'command'; runnerId: string; teamId: string; kind: RunnerCommand }
+  | { t: number; type: 'bondRelay'; legIndex: number; runnerId: string; teamId: string; fromRunnerId: string; boost: number };
 
 export interface SectionResult {
   sectionNo: number;

@@ -25,6 +25,7 @@
       "id": "manager",
       "name": "白石 結衣",
       "role": "マネージャー",
+      "notRunner": true,
       "grade": 1,
       "favorite": ["rest", "jog"],
       "teaches": "tactician",

@@ -144,9 +144,44 @@ export const BALANCE = {
     directiveChaseEffort: 0.02,
     directiveDurationM: 1000,
     directiveChaseDurationM: 2000,
-
     /** 予選会の通過順位の速報を出す地点（km） */
     qualifierSplitsKm: [5, 10, 15, 17.4],
+  },
+
+  // ---------------------------------------------------------------- 自分で走る（育成モードの大会で、自分の選手を操作する）
+  control: {
+    /** ペース：抑える −1 ／ 攻める +1 のときに足す力の入れ具合（effort） */
+    paceEffort: 0.03,
+    /** 気力のはじめの値 = spiritBase + spiritPerGuts × 根性（最大100） */
+    spiritBase: 40,
+    spiritPerGuts: 0.4,
+    /** 1km 走るごとに戻る気力。ペースを抑えると多く戻り、攻めると少ない（抑える／普通／攻める） */
+    spiritRegenPerKm: 6,
+    spiritRegenPaceMul: [1.8, 1, 0.3] as readonly [number, number, number],
+    /** 抜いたとき・抜かれたときの気力の増減 */
+    spiritOnPass: 4,
+    spiritOnPassed: 6,
+    /** 気力がこれより低いと、気持ちが切れて少しペースが落ちる（自分で操作している選手だけ） */
+    spiritLow: 15,
+    spiritLowEffort: -0.02,
+    /** 仕掛ける：短い間ペースを大きく上げる。気力で走るので、余力（体力）はふだんどおりしか減らない */
+    attackCost: 30,
+    attackEffort: 0.07,
+    attackDurationM: 400,
+    /** ついていく：前の選手に必ずついていこうとし、ついて行ける速度差が広がる */
+    followCost: 20,
+    followRangeM: 120,
+    followTolAdd: 0.03,
+    followDurationM: 2000,
+    /** スパート：残りがこれより短いときだけ出せる。早すぎると余力が切れて失速する */
+    spurtCost: 25,
+    spurtMaxRemainingM: 3000,
+    /** 自分で出すスパートは、ふつうのスパートよりこれだけ強い（余力はその分多く減る） */
+    spurtExtraEffort: 0.03,
+    /** 絆リレー：絆の段階（1〜3）ごとの、タスキを受けた区間の速さの増え方と気力 */
+    bondBoostPerStage: 0.006,
+    bondSpiritPerStage: 10,
+
   },
 
   // ---------------------------------------------------------------- チーム生成

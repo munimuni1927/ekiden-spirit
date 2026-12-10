@@ -114,6 +114,7 @@ export class EkidenDaySim {
     const lr = this.engine.startLeg(runner, this.cfg.legIndexBase + pos, sec.course, sec.weather, at, {
       key: `${tp.input.teamId}:${this.cfg.legIndexBase + pos}`,
       kuriageStart: kuriage,
+      ...(pos > 0 && !kuriage ? { relayFromRunnerId: tp.input.runners[pos - 1].runnerId } : {}),
       ...(this.cfg.legIndexBase + pos === 0
         ? { pacingShift: BALANCE.sim.firstLegPacingShift, followChance: BALANCE.sim.firstLegFollowChance }
         : {}),

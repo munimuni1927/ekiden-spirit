@@ -419,7 +419,7 @@ export class RaceSession {
         if (e.teamId !== this.myTeamId || this.myOrderIds.length === 0) return e;
         const runners = this.myOrderIds.map((id) => {
           const r = this.runnerById.get(id)!;
-          return { runnerId: r.id, teamId: e.teamId, name: r.name, ability: r.ability, specials: r.specials, condition: this.conditionOf(id) };
+          return { runnerId: r.id, teamId: e.teamId, name: r.name, ability: r.ability, specials: r.specials, condition: this.conditionOf(id), ...(r.bondWith ? { bondWith: r.bondWith } : {}) };
         });
         return { ...e, runners };
       });

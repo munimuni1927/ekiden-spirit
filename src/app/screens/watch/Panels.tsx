@@ -4,14 +4,14 @@ import { BALANCE } from '../../../core/balance';
 import type { LiveStanding, RaceViewer } from '../../../core/race/viewer';
 import { SKY_LABELS } from '../../../core/course/weather';
 import { formatTime } from '../../../core/runner/performance';
-import type { Directive } from '../../../core/types/race';
+import type { ControlState, Directive, RunnerCommand } from '../../../core/types/race';
 import { Button, IconButton } from '../../components/Button';
 import { IconPause, IconPlay, IconSkip, WeatherIcon, WindArrow } from '../../components/Icons';
 import { Tabs } from '../../components/Tabs';
 import { UniPill } from '../../components/Parts';
 import { clockText } from '../../lib/format';
 import type { TeamInfo } from '../../lib/teams';
-import { DIRECTIVE_LABEL, type FeedItem, type FeedKind, type Speed } from './useRaceRunner';
+import { COMMAND_LABEL, DIRECTIVE_LABEL, type FeedItem, type FeedKind, type Speed } from './useRaceRunner';
 
 // ------------------------------------------------------------------ テロップ
 
@@ -155,6 +155,79 @@ export function DirectiveBand({
           <button key={k} type="button" className={`btn btn--secondary directive__btn ${flash === k ? 'is-flash' : ''} ${row?.activeDirective === k ? 'is-active' : ''}`} disabled={!enabled} onClick={() => onDirective(k)}>
             {DIRECTIVE_LABEL[k]}
             {row?.activeDirective === k && <small className="directive__fx">効果中</small>}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 育成モード：自分が走っているあいだ、指示の帯の代わりに出す操作パネル */
+export function PlayerControlPanel({
+  face,
+  team,
+  row,
+  rank,
+  st,
+  playing,
+  onCommand,
+}: {
+  face?: ReactNode;
+  team: TeamInfo;
+  row: LiveStanding | null;
+  rank: number | null;
+  st: ControlState;
+  playing: boolean;
+  onCommand(k: RunnerCommand): void;
+}) {
+  const energy = Math.round(st.energy * 100);
+  const tired = st.energy < BALANCE.sim.fatigueThreshold;
+  const spirit = Math.round(st.spirit);
+  const gap = (m: number | null) => (m === null ? '—' : `${Math.round(m)}m`);
+  const PACES: RunnerCommand[] = ['paceHold', 'paceNormal', 'pacePush'];
+  const ACTS: ('attack' | 'follow' | 'spurt')[] = ['attack', 'follow', 'spurt'];
+  const active = { attack: st.attacking, follow: st.following, spurt: st.spurting };
+  return (
+    <section className="directive pctl" aria-label="自分の走りを操作">
+      <div className="directive__head">
+        {face}
+        <UniPill team={team} my />
+        <span className="directive__who">{row?.sectionNo ? `${row.sectionNo}区 ` : ''}あなた</span>
+        {rank !== null && <span className="directive__rank">{rank}位</span>}
+        <span className="pctl__rest">のこり {(st.remainingM / 1000).toFixed(1)}km</span>
+        {st.bondBoost > 0 && <span className="pctl__bond">絆リレー</span>}
+      </div>
+      <div className="pctl__gauges">
+        <div className={`pctl__gauge pctl__gauge--energy ${tired ? 'is-low' : ''}`} aria-label={`体力 ${energy}`}>
+          <span className="pctl__glabel">体力</span>
+          <span className="pctl__bar">
+            <i style={{ width: `${energy}%` }} />
+          </span>
+          <b>{energy}</b>
+        </div>
+        <div className="pctl__gauge pctl__gauge--spirit" aria-label={`気力 ${spirit}`}>
+          <span className="pctl__glabel">気力</span>
+          <span className="pctl__bar">
+            <i style={{ width: `${spirit}%` }} />
+          </span>
+          <b>{spirit}</b>
+        </div>
+        <div className="pctl__gaps">
+          <small>前</small> {gap(st.aheadM)} <small>後</small> {gap(st.behindM)}
+        </div>
+      </div>
+      <div className="pctl__pace" role="group" aria-label="ペース">
+        {PACES.map((k, i) => (
+          <button key={k} type="button" className={`pctl__pacebtn ${st.pace === i - 1 ? 'is-on' : ''}`} aria-pressed={st.pace === i - 1} disabled={!playing} onClick={() => onCommand(k)}>
+            {COMMAND_LABEL[k]}
+          </button>
+        ))}
+      </div>
+      <div className="directive__btns">
+        {ACTS.map((k) => (
+          <button key={k} type="button" className={`btn btn--secondary directive__btn ${active[k] ? 'is-active' : ''}`} disabled={!playing || !st.can[k]} onClick={() => onCommand(k)}>
+            {COMMAND_LABEL[k]}
+            {active[k] ? <small className="directive__fx">効果中</small> : <small className="pctl__cost">気力{st.costs[k]}</small>}
           </button>
         ))}
       </div>

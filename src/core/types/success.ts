@@ -43,6 +43,8 @@ export interface CompanionDef {
   teaches?: string;
   /** 練習に顔を出さない（監督など） */
   noTraining?: boolean;
+  /** 選手として走らない（マネージャーなど） */
+  notRunner?: boolean;
   /** 顔の絵の部品を決めるための値（app 側で使う） */
   look: { hair: number; hairColor: string; skin: string; eyes: number; brows?: number; glasses?: boolean };
   description: string;
@@ -139,6 +141,8 @@ export interface CompanionState {
   bond: number;
   /** 入部済み（後輩は2年目から） */
   joined: boolean;
+  /** チームで走る選手としての id（同じ大学の部員。卒業したら部員からいなくなる） */
+  runnerId?: string;
 }
 
 /** その年の大会の結果のうち、あとの大会の出場校を決めるのに要るもの */

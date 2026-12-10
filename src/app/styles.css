@@ -2325,3 +2325,124 @@ ol {
 .crash__text { color: var(--c-ink-2); }
 .crash__actions { display: flex; gap: var(--sp-3); }
 .crash__detail { max-width: 100%; overflow-x: auto; font-size: var(--fs-xs); color: var(--c-ink-2); white-space: pre-wrap; }
+
+/* ---- 自分で走る（育成モードの操作パネル） */
+.pctl__rest {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.pctl__bond {
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-black);
+  background: var(--c-brand);
+  color: var(--c-ink);
+}
+.pctl__gauges {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.pctl__gauge {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+}
+.pctl__gauge b {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pctl__glabel {
+  font-weight: var(--fw-bold);
+}
+.pctl__bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--c-surface-2, #e6e6e6);
+  box-shadow: inset 0 0 0 1.5px var(--c-ink);
+  overflow: hidden;
+}
+.pctl__bar i {
+  display: block;
+  height: 100%;
+  transition: width 0.3s;
+}
+.pctl__gauge--energy .pctl__bar i {
+  background: #2fb36d;
+}
+.pctl__gauge--energy.is-low .pctl__bar i {
+  background: var(--c-down, #e0433a);
+}
+.pctl__gauge--spirit .pctl__bar i {
+  background: #f08a24;
+}
+.pctl__gaps {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pctl__gaps small {
+  color: var(--c-ink-2);
+}
+.pctl__pace {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1.5px var(--c-ink);
+  overflow: hidden;
+}
+.pctl__pacebtn {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.pctl__pacebtn + .pctl__pacebtn {
+  box-shadow: inset 1.5px 0 0 var(--c-ink);
+}
+.pctl__pacebtn.is-on {
+  background: var(--c-ink);
+  color: var(--c-surface);
+}
+.pctl__pacebtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pctl__cost {
+  font-size: var(--fs-2xs);
+  color: var(--c-ink-2);
+  line-height: 1;
+}
+.myturn {
+  color: var(--c-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 300px;
+  padding: var(--sp-4);
+  text-align: center;
+  background: var(--c-surface);
+  border-radius: var(--r-lg, 16px);
+  box-shadow: var(--sh-card);
+}
+.myturn__title {
+  margin: 0;
+  font-size: var(--fs-xl, 1.5rem);
+  font-weight: var(--fw-black);
+}
+.myturn__text {
+  margin: 0;
+  font-size: var(--fs-sm);
+}

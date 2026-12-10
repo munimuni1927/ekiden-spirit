@@ -19,10 +19,11 @@ import { gradeAt } from '../course/course';
 import { conditionSpeedMul, flatTime } from '../runner/performance';
 import { collectEffects, evalRunningEffects, staticEffects, type EffectContext } from '../runner/specials';
 import { Rng } from '../rng';
-import type { Directive, LegCourse, RaceEvent, SimParticipant, Weather } from '../types/race';
+import type { ControlState, Directive, LegCourse, RaceEvent, RunnerCommand, SimParticipant, Weather } from '../types/race';
 import type { SpecialAbilityDef, SpecialEffect } from '../types/runner';
 
 const S = BALANCE.sim;
+const C = BALANCE.control;
 
 /** 1人が1つの区間（または1本のレース）を走っている状態 */
 export interface LegRunner {
@@ -66,6 +67,16 @@ export interface LegRunner {
   /** 直前の計算での「普段どおりの力で走ったときの速度」と余力の減り方の倍率 */
   vBase: number;
   energyMul: number;
+  /** 自分で操作されている（気力が下がったときの影響はこの選手だけ） */
+  controlled: boolean;
+  /** 気力 0〜100 */
+  spirit: number;
+  pace: -1 | 0 | 1;
+  attackUntilM: number | null;
+  forceFollowUntilM: number | null;
+  manualSpurt: boolean;
+  /** 絆リレーで増えた速さ（0.01 = 1%） */
+  bondBoost: number;
 }
 
 export interface EngineOptions {
@@ -86,6 +97,8 @@ export interface StartLegOptions {
   pacingShift?: number;
   /** ついて行こうとする確率を上書き */
   followChance?: number;
+  /** ふつうの中継でタスキを渡した選手（絆リレーの判定に使う） */
+  relayFromRunnerId?: string;
 }
 
 export class RaceEngine {
@@ -115,7 +128,9 @@ export class RaceEngine {
     const rng = this.rng;
 
     const dayForm = rng.normal(0, S.dayFormSdBase + S.dayFormSdScale * (1 - a.stability / 100));
-    const vSus = (course.distanceM / flatTime(a, legKm)) * conditionSpeedMul(p.condition) * (1 + dayForm);
+    // 絆リレー：絆の強い仲間からタスキを受けると、その区間だけ少し速くなる（乱数は使わない）
+    const bondBoost = o.relayFromRunnerId ? (p.bondWith?.[o.relayFromRunnerId] ?? 0) : 0;
+    const vSus = (course.distanceM / flatTime(a, legKm)) * conditionSpeedMul(p.condition) * (1 + dayForm) * (1 + bondBoost);
 
     // ブレーキ：区間のはじめに「起きるかどうか」と「どこで起きるか」を決めておく
     const brakeP =
@@ -168,8 +183,18 @@ export class RaceEngine {
       tacticalShift: o.pacingShift ?? 0,
       vBase: vSus,
       energyMul: 1,
+      controlled: false,
+      spirit: Math.min(100, C.spiritBase + C.spiritPerGuts * a.guts + (bondBoost > 0 ? Math.round(bondBoost / C.bondBoostPerStage) * C.bondSpiritPerStage : 0)),
+      pace: 0,
+      attackUntilM: null,
+      forceFollowUntilM: null,
+      manualSpurt: false,
+      bondBoost,
     };
     this.active.push(r);
+    if (bondBoost > 0 && o.relayFromRunnerId) {
+      this.events.push({ t: startT, type: 'bondRelay', legIndex, runnerId: p.runnerId, teamId: p.teamId, fromRunnerId: o.relayFromRunnerId, boost: bondBoost });
+    }
     return r;
   }
 
@@ -180,6 +205,90 @@ export class RaceEngine {
     r.directivesLeft--;
     r.directive = { kind, untilM: r.dist + (kind === 'chase' ? S.directiveChaseDurationM : S.directiveDurationM) };
     this.events.push({ t: this.t, type: 'directive', runnerId: r.p.runnerId, teamId: r.p.teamId, kind });
+    return true;
+  }
+
+  /** 今走っている、その選手（runnerId）の区間 */
+  private runningOf(runnerId: string): LegRunner | null {
+    return this.active.find((x) => x.p.runnerId === runnerId && x.finishT === null && x.startT <= this.t) ?? null;
+  }
+
+  /** すぐ前・すぐ後ろの選手（同じ区間で走っている人） */
+  private neighbors(r: LegRunner): { ahead: LegRunner | null; behind: LegRunner | null } {
+    let ahead: LegRunner | null = null;
+    let behind: LegRunner | null = null;
+    for (const x of this.active) {
+      if (x === r || x.legIndex !== r.legIndex || x.startT > this.t) continue;
+      if (x.dist > r.dist && (!ahead || x.dist < ahead.dist)) ahead = x;
+      if (x.dist <= r.dist && (!behind || x.dist > behind.dist)) behind = x;
+    }
+    return { ahead, behind };
+  }
+
+  /** 自分で操作している選手の状態。走っていなければ null */
+  controlState(runnerId: string): ControlState | null {
+    const r = this.runningOf(runnerId);
+    if (!r) return null;
+    const { ahead, behind } = this.neighbors(r);
+    const remainingM = r.course.distanceM - r.dist;
+    const aheadM = ahead ? ahead.dist - r.dist : null;
+    const attacking = r.attackUntilM !== null && r.dist < r.attackUntilM;
+    const following = r.forceFollowUntilM !== null && r.dist < r.forceFollowUntilM;
+    const costs = { attack: C.attackCost, follow: C.followCost, spurt: C.spurtCost };
+    return {
+      runnerId,
+      energy: r.energy,
+      spirit: r.spirit,
+      pace: r.pace,
+      attacking,
+      following,
+      spurting: r.manualSpurt || r.spurting,
+      remainingM,
+      aheadM,
+      behindM: behind ? r.dist - behind.dist : null,
+      costs,
+      can: {
+        attack: r.spirit >= costs.attack && !attacking,
+        follow: r.spirit >= costs.follow && aheadM !== null && aheadM <= C.followRangeM && !following,
+        spurt: r.spirit >= costs.spurt && !r.manualSpurt && !r.spurting && remainingM <= C.spurtMaxRemainingM,
+      },
+      bondBoost: r.bondBoost,
+    };
+  }
+
+  /** 自分の選手に命令を出す。出せたら true */
+  command(runnerId: string, kind: RunnerCommand): boolean {
+    const r = this.runningOf(runnerId);
+    if (!r) return false;
+    const st = this.controlState(runnerId)!;
+    r.controlled = true;
+    switch (kind) {
+      case 'paceHold':
+      case 'paceNormal':
+      case 'pacePush': {
+        const pace = kind === 'paceHold' ? -1 : kind === 'pacePush' ? 1 : 0;
+        if (r.pace === pace) return false;
+        r.pace = pace;
+        break;
+      }
+      case 'attack':
+        if (!st.can.attack) return false;
+        r.spirit -= C.attackCost;
+        r.attackUntilM = r.dist + C.attackDurationM;
+        break;
+      case 'follow':
+        if (!st.can.follow) return false;
+        r.spirit -= C.followCost;
+        r.forceFollowUntilM = r.dist + C.followDurationM;
+        r.refused = [];
+        break;
+      case 'spurt':
+        if (!st.can.spurt) return false;
+        r.spirit -= C.spurtCost;
+        r.manualSpurt = true;
+        break;
+    }
+    this.events.push({ t: this.t, type: 'command', runnerId, teamId: r.p.teamId, kind });
     return true;
   }
 
@@ -265,6 +374,8 @@ export class RaceEngine {
         if (q.finishT !== null && q.finishT < t - S.dtS) continue;
         const rAhead = r.finishT !== null ? (q.finishT === null || r.finishT < q.finishT) : r.dist > q.dist;
         if (rAhead) {
+          r.spirit = Math.min(100, r.spirit + C.spiritOnPass);
+          q.spirit = Math.max(0, q.spirit - C.spiritOnPassed);
           this.events.push({
             t,
             type: 'pass',
@@ -346,18 +457,26 @@ export class RaceEngine {
       else if (r.directive.kind === 'chase' && gapAhead > S.followRangeM) effort += S.directiveChaseEffort;
     }
 
-    // ラストスパート
+    // 自分で操作しているとき：ペース・仕掛け・気力
+    if (r.pace !== 0) effort += r.pace * C.paceEffort;
+    if (r.attackUntilM !== null) {
+      if (r.dist >= r.attackUntilM) r.attackUntilM = null;
+      else effort += C.attackEffort;
+    }
+    if (r.controlled && r.spirit < C.spiritLow) effort += C.spiritLowEffort;
+
+    // ラストスパート（自分で早めに出すこともできる）
     const spurtM = r.course.surface === 'track' ? S.spurtStartTrackM : S.spurtStartM;
-    if (ctx.remainingM <= spurtM) {
+    if (ctx.remainingM <= spurtM || r.manualSpurt) {
       if (!r.spurting) {
         r.spurting = true;
         if (this.opts.emitFollowEvents) {
           this.events.push({ t: this.t, type: 'spurt', legIndex: r.legIndex, runnerId: r.p.runnerId, teamId: r.p.teamId });
         }
       }
-      effort += S.spurtBoost * Math.min(1, r.energy / S.fatigueThreshold);
+      effort += (S.spurtBoost + (r.manualSpurt ? C.spurtExtraEffort : 0)) * Math.min(1, r.energy / S.fatigueThreshold);
     }
-    effort = Math.max(S.effortMin, Math.min(S.effortMax + S.spurtBoost, effort));
+    effort = Math.max(S.effortMin, Math.min(S.effortMax + S.spurtBoost + (r.manualSpurt ? C.spurtExtraEffort : 0) + (r.attackUntilM !== null ? C.attackEffort : 0), effort));
 
     // 疲労（余力が少ないと失速）とブレーキ
     const fatigueMul = r.energy < S.fatigueThreshold ? 1 - r.fatigueSlow * ((S.fatigueThreshold - r.energy) / S.fatigueThreshold) : 1;
@@ -373,9 +492,11 @@ export class RaceEngine {
     let v = vBase * effort * fatigueMul * brakeMul * (1 + r.noise);
 
     // 前の選手について行くか（根性で判定）
-    if (ahead && gapAhead > 0 && gapAhead <= S.followRangeM && ahead.v > v) {
-      if (r.followKey !== ahead.key && !r.refused.includes(ahead.key)) {
-        if (this.rng.chance(r.followChance)) {
+    if (r.forceFollowUntilM !== null && r.dist >= r.forceFollowUntilM) r.forceFollowUntilM = null;
+    const forced = r.forceFollowUntilM !== null;
+    if (ahead && gapAhead > 0 && gapAhead <= (forced ? Math.max(S.followRangeM, C.followRangeM) : S.followRangeM) && (ahead.v > v || forced)) {
+      if (r.followKey !== ahead.key && (forced || !r.refused.includes(ahead.key))) {
+        if (forced || this.rng.chance(r.followChance)) {
           r.followKey = ahead.key;
           if (this.opts.emitFollowEvents) {
             this.events.push({
@@ -393,9 +514,10 @@ export class RaceEngine {
         }
       }
       if (r.followKey === ahead.key) {
-        const tol = r.followTol + (r.directive?.kind === 'chase' ? 0.02 : 0);
+        const tol = r.followTol + (r.directive?.kind === 'chase' ? 0.02 : 0) + (forced ? C.followTolAdd : 0);
         if (ahead.v <= v * (1 + tol) && r.energy > S.followEnergyFloor) {
-          v = ahead.v;
+          // ついていく命令中で離されているときは、追いつくまで少し速く
+          v = forced && gapAhead > S.draftMaxM ? Math.min(ahead.v * 1.02, v * (1 + tol)) : ahead.v;
         } else {
           r.followKey = null;
           this.refuse(r, ahead.key);
@@ -418,6 +540,8 @@ export class RaceEngine {
     r.packSize = ctx.packSize;
     r.vBase = vBase;
     r.energyMul = sp.energyMul * (1 + env.heatPenalty * S.heatEnergyFactor) * (drafting ? 1 - S.draftEnergySave : 1);
+    // 仕掛けている間は気力で走る：上げた分の余力は減らない
+    if (r.attackUntilM !== null) r.energyMul /= Math.pow(1 + C.attackEffort / Math.max(0.5, effort - C.attackEffort), S.effortExponent);
     return Math.max(0.5, v);
   }
 
@@ -431,5 +555,6 @@ export class RaceEngine {
     const effort = r.v / r.vBase;
     const perM = (S.energyBudget / r.course.distanceM) * Math.pow(Math.max(0, effort), S.effortExponent) * r.energyMul;
     r.energy = Math.max(0, r.energy - perM * movedM);
+    r.spirit = Math.min(100, r.spirit + (movedM / 1000) * C.spiritRegenPerKm * C.spiritRegenPaceMul[r.pace + 1]);
   }
 }

@@ -7,7 +7,7 @@ import { describeEvent, isNotable } from '../../../core/commentary/commentary';
 import { Rng } from '../../../core/rng';
 import { QualifierViewer, type LiveStanding, type RaceViewer } from '../../../core/race/viewer';
 import { formatTime } from '../../../core/runner/performance';
-import type { Directive, RaceEvent } from '../../../core/types/race';
+import type { ControlState, Directive, RaceEvent, RunnerCommand } from '../../../core/types/race';
 import { COMMENTARY } from '../../../data';
 import type { CanvasLive } from '../../canvas/CourseCanvas';
 import { animOff, cssMs } from '../../lib/motion';
@@ -78,6 +78,8 @@ export interface Snap {
   srText: string;
   myRank: number | null;
   myRow: LiveStanding | null;
+  /** 自分の選手（育成モード）が走っているときの状態 */
+  control: ControlState | null;
   /** 自チームの区間数ぶんのうち残り何日あるか */
   hasNext: boolean;
 }
@@ -86,12 +88,20 @@ function kindOf(e: RaceEvent, my: string | null): FeedKind {
   if (e.type === 'sectionRecord') return 'record';
   if ((e.type === 'relay' && e.rank === 1) || (e.type === 'finish' && e.rank === 1)) return 'top';
   if (e.type === 'brake') return 'brake';
-  if (e.type === 'directive') return 'directive';
+  if (e.type === 'directive' || e.type === 'command' || e.type === 'bondRelay') return 'directive';
   if ('teamId' in e && e.teamId === my) return 'my';
   return 'normal';
 }
 
 export const DIRECTIVE_LABEL: Record<Directive, string> = { push: '行け', hold: '抑えろ', chase: '前を追え' };
+export const COMMAND_LABEL: Record<RunnerCommand, string> = {
+  paceHold: '抑える',
+  paceNormal: 'ふつう',
+  pacePush: '攻める',
+  attack: '仕掛ける',
+  follow: 'ついていく',
+  spurt: 'スパート',
+};
 
 interface Internals {
   inited: boolean;
@@ -113,11 +123,17 @@ interface Internals {
   boardPrev: Map<string, number>;
   snapId: number;
   timers: number[];
+  /** 自分の出番を知らせた（区間ごとに1回） */
+  turnShownFor: string | null;
+  /** 自分の出番の前の再生速度（走り終えたら戻す） */
+  speedBeforeTurn: Speed | null;
 }
 
 export interface RunnerOptions {
   startT: number | null;
   team: string | null;
+  /** 育成モード：自分で操作する選手（runnerId）。無ければ操作なし */
+  controlRunnerId?: string | null;
 }
 
 export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerOptions) {
@@ -145,6 +161,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     boardPrev: new Map(),
     snapId: 0,
     timers: [],
+    turnShownFor: null,
+    speedBeforeTurn: null,
   }).current;
 
   const [viewer, setViewer] = useState<RaceViewer | null>(null);
@@ -156,6 +174,9 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
   const [flash, setFlash] = useState<Directive | null>(null);
   /** 初期の早送り（URL の t）が終わり、描画の準備が整った印にする snapId */
   const [snapId, setSnapId] = useState(0);
+  /** 自分の出番が来た（止めて知らせる） */
+  const [myTurn, setMyTurn] = useState(false);
+  const controlId = opts.controlRunnerId ?? null;
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const live = useRef<CanvasLive>({ standings: [], snapId: 0, brakes: new Set(), myRank: null });
@@ -250,6 +271,21 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const myRow = myTeamId ? (st.find((s) => s.teamId === myTeamId) ?? null) : null;
       const myRank = v.kind === 'ekiden' ? (myRow?.rank ?? null) : (board?.rows.find((r) => r.teamId === myTeamId)?.rank ?? null);
       live.current = { standings: st, snapId: R.snapId, brakes, myRank };
+      const control = controlId ? v.controlState(controlId) : null;
+      // 自分の区間が始まったら、いったん止めて知らせる
+      const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
+      if (turnKey && R.turnShownFor !== turnKey && R.inited) {
+        R.turnShownFor = turnKey;
+        setPlaying(false);
+        setMyTurn(true);
+        force = true;
+      }
+      // 走り終えたら、出番の前の速さに戻す
+      if (!control && R.speedBeforeTurn !== null) {
+        speedRef.current = R.speedBeforeTurn;
+        setSpeedState(R.speedBeforeTurn);
+        R.speedBeforeTurn = null;
+      }
 
       if (force || now - R.lastUi >= UI_INTERVAL_MS) {
         R.lastUi = now;
@@ -272,11 +308,12 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
           srText: R.srText,
           myRank,
           myRow,
+          control,
           hasNext: v.done && hasNextDay(entry),
         });
       }
     },
-    [entry, myTeamId, R],
+    [entry, myTeamId, R, controlId],
   );
 
   /** イベントを実況の行にする */
@@ -418,10 +455,11 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
   }, [viewer, started, countdown, start]);
 
   const setSpeed = useCallback((s: Speed) => {
+    R.speedBeforeTurn = null; // 自分で選んだ速さを優先する
     setSpeedState(s);
     speedRef.current = s;
     void useGame.getState().setRaceSpeed(s);
-  }, []);
+  }, [R]);
 
   const directive = useCallback(
     (kind: Directive) => {
@@ -435,6 +473,31 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     },
     [viewer, myTeamId, refresh, R],
   );
+
+  /** 自分の選手に命令する（育成モード） */
+  const command = useCallback(
+    (kind: RunnerCommand) => {
+      if (!viewer || !controlId) return;
+      if (viewer.command(controlId, kind)) {
+        const label = COMMAND_LABEL[kind];
+        if (kind === 'attack' || kind === 'follow' || kind === 'spurt') showToast(`${label}！`);
+        refresh(viewer, true);
+      }
+    },
+    [viewer, controlId, refresh],
+  );
+
+  /** 出番の知らせを閉じて走り出す */
+  const goMyTurn = useCallback(() => {
+    // 自分で走るあいだは等速にする（設定は変えない）
+    if (speedRef.current !== 1) {
+      R.speedBeforeTurn = speedRef.current;
+      speedRef.current = 1;
+      setSpeedState(1);
+    }
+    setMyTurn(false);
+    setPlaying(true);
+  }, [R]);
 
   /** 次の日（箱根の復路）へ */
   const nextDay = useCallback(() => {
@@ -464,5 +527,5 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     [entry, myTeamId],
   );
 
-  return { viewer, started, playing, countdown, speed, snap, flash, snapId, live, info, myTeamId, start, togglePlay, setSpeed, directive, nextDay, skipToResult };
+  return { viewer, started, playing, countdown, speed, snap, flash, snapId, live, info, myTeamId, start, togglePlay, setSpeed, directive, nextDay, skipToResult, command, myTurn, goMyTurn };
 }
