@@ -2665,6 +2665,49 @@ ol {
   text-overflow: ellipsis;
 }
 
+/* ゴールの大きな字幕（画面の下のまん中。選手は上のほうに映る。1位は金色の帯） */
+.race3d__win {
+  position: absolute;
+  bottom: calc(var(--sp-2) + 40px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: calc(100% - 2 * var(--sp-2));
+  padding: 4px 18px 6px;
+  border-radius: 8px;
+  border-bottom: 4px solid var(--team, #fff);
+  background: rgba(16, 20, 34, 0.88);
+  color: #fff;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.6);
+  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  pointer-events: none;
+}
+.race3d__win.is-on {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.race3d__win.is-top {
+  background: linear-gradient(180deg, #ffe27a, #f2b705);
+  color: #1a1e2c;
+}
+.race3d__win b {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.race3d__win span {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ワイプ（小窓）。中は 3D の2つ目のカメラを、この枠の位置に描く */
 .race3d__wipe {
   position: absolute;

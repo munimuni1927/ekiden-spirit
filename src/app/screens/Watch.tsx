@@ -15,7 +15,7 @@ import { LEG_KIND_LABEL, legKind } from '../lib/course';
 import { useIsWide, useReducedMotion } from '../lib/motion';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate, raceParams } from '../lib/router';
-import { usePreparedEntry } from '../lib/sessions';
+import { usePreparedEntry, hasNextDay } from '../lib/sessions';
 import { Controls, DirectiveBand, FeedList, MyRunnersBand, PlayerControlPanel, Telop, Ticker } from './watch/Panels';
 import { EkidenTable, IndividualTable, SplitCard, TeamBoardTable } from './watch/Tables';
 import { useRaceRunner, type Speed } from './watch/useRaceRunner';
@@ -219,6 +219,7 @@ export function WatchScreen() {
                 weather={viewer.weather ?? null}
                 ariaLabel={ariaLabel}
                 sash={isEkiden}
+                winTitle={!isEkiden ? 'トップでゴール' : viewer.dayLabel ? (hasNextDay(entry) ? `${viewer.dayLabel}優勝` : '総合優勝') : '優勝'}
               />
             </Suspense>
           ) : (
