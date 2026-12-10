@@ -2513,7 +2513,7 @@ ol {
 .race3d__ctl {
   position: absolute;
   right: var(--sp-2);
-  bottom: var(--sp-2);
+  top: var(--sp-2);
   display: flex;
   gap: var(--sp-1);
 }
@@ -2537,4 +2537,86 @@ ol {
 .race3d__seg button.is-on {
   background: #fff;
   color: var(--c-ink);
+}
+
+/* 3D がメインのときは、コースの枠を大きくする */
+.watch[data-view="3d"] .course {
+  height: clamp(200px, 34dvh, 300px);
+}
+.watch--wide[data-view="3d"] .course {
+  height: clamp(280px, 46dvh, 460px);
+}
+.race3d__hl {
+  position: absolute;
+  left: var(--sp-2);
+  top: var(--sp-2);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: var(--c-ink);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-black);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+.race3d__hl.is-on {
+  opacity: 1;
+  transform: none;
+}
+.race3d__bar {
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 20, 34, 0.72);
+  pointer-events: none;
+}
+.race3d__track {
+  position: relative;
+  flex: 1;
+  margin: 0 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.race3d__tick {
+  position: absolute;
+  top: -3px;
+  width: 1.5px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.race3d__dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--team, #888);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.race3d__dot.is-mine {
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  box-shadow: 0 0 0 2px #ffd23f;
+}
+.race3d__dot.is-focus {
+  z-index: 3;
+}
+.race3d__rest {
+  flex: none;
+  color: #fff;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
 }

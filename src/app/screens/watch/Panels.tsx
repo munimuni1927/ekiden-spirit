@@ -11,7 +11,7 @@ import { Tabs } from '../../components/Tabs';
 import { UniPill } from '../../components/Parts';
 import { clockText } from '../../lib/format';
 import type { TeamInfo } from '../../lib/teams';
-import { COMMAND_LABEL, DIRECTIVE_LABEL, type FeedItem, type FeedKind, type Speed } from './useRaceRunner';
+import { COMMAND_LABEL, DIRECTIVE_LABEL, SPEED_LABEL, type FeedItem, type FeedKind, type Speed } from './useRaceRunner';
 
 // ------------------------------------------------------------------ テロップ
 
@@ -282,11 +282,7 @@ export function MyRunnersBand({ team, standings, myTeamId, rank, label }: { team
 
 // ------------------------------------------------------------------ 操作バー
 
-const SPEEDS = [
-  { id: '1', label: '1x' },
-  { id: '4', label: '4x' },
-  { id: '16', label: '16x' },
-] as const;
+const SPEEDS = ([1, 4, 16] as const).map((s) => ({ id: String(s), label: SPEED_LABEL[s] }));
 
 export function Controls({
   playing,

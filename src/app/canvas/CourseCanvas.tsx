@@ -17,6 +17,8 @@ export interface CanvasLive {
   brakes: Set<string>;
   /** 自チームの表示順位（予選会など個人順位表のときに使う） */
   myRank: number | null;
+  /** 見どころでゆっくり再生している */
+  highlight?: boolean;
 }
 
 export interface CourseCanvasProps {

@@ -56,7 +56,11 @@ export function WatchScreen() {
   const session = entry.session;
   const wide = useIsWide();
   const reduced = useReducedMotion();
-  const [view, setView] = useState<CourseView>('far');
+  // 3D が観戦のメイン（URL の view=far|near|3d で最初の表示を選べる。スクショ用）
+  const [view, setView] = useState<CourseView>(() => {
+    const q = currentParams().get('view');
+    return q === 'far' || q === 'near' ? q : '3d';
+  });
   const [tabRaw, setTab] = useState<Tab | null>(null);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [drawn, setDrawn] = useState(-1);
@@ -118,7 +122,7 @@ export function WatchScreen() {
   }, [viewer, snap, isEkiden]);
 
   // ---- 描画の準備ができたら（スクリーンショット用の目印）
-  useReady(ready && !!viewer && !!snap && R.snapId > 0 && drawn >= R.snapId);
+  useReady(ready && !!viewer && !!snap && R.snapId > 0 && (view === '3d' || drawn >= R.snapId));
 
   // ---- キーボード：1・2・3 で速度、スペースで一時停止
   useEffect(() => {
@@ -199,7 +203,7 @@ export function WatchScreen() {
     ));
 
   return (
-    <div className={`watch ${wide ? 'watch--wide' : ''}`} data-kind={kind}>
+    <div className={`watch ${wide ? 'watch--wide' : ''}`} data-kind={kind} data-view={view}>
       <div className="watch__panel">
         <Telop viewer={viewer} t={snap?.t ?? 0} />
         {!wide && <Ticker item={snap?.feed[0]} onOpen={() => setTab('feed')} />}
@@ -270,9 +274,9 @@ export function WatchScreen() {
             onPanel
             label="コース図の表示"
             options={[
+              { id: '3d', label: '3D' },
               { id: 'far', label: '全体' },
               { id: 'near', label: '付近' },
-              { id: '3d', label: '3D' },
             ]}
             value={view}
             onChange={setView}

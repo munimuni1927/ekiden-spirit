@@ -19,7 +19,8 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '02-modes', hash: '#/modes?anim=0' },
   { name: '03-select', hash: `#/select?${q}` },
   { name: '04-order-hakone', hash: `#/order?race=hakone&${q}` },
-  { name: '05-watch-hakone-5ku', hash: `#/watch?race=hakone&${q}&t=17500` },
+  { name: '05-watch-hakone-5ku', hash: `#/watch?race=hakone&${q}&t=17500`, waitMs: 1500 },
+  { name: '05b-watch-hakone-2d', hash: `#/watch?race=hakone&${q}&t=17500&view=far` },
   { name: '06-watch-izumo-start', hash: `#/watch?race=izumo&${q}&t=240` },
   { name: '07-watch-qualifier', hash: `#/watch?race=hakone-qualifier&${q}&t=2700` },
   { name: '08-watch-selection', hash: `#/watch?race=zennihon-kanto-selection&${q}&t=900` },
@@ -50,7 +51,8 @@ const VIEWPORTS = process.env.SHOT_PHONE ? ALL_VIEWPORTS.filter((v) => v.label =
 async function launch(): Promise<Browser> {
   for (const channel of ['msedge', 'chrome']) {
     try {
-      return await chromium.launch({ channel, headless: true });
+      // 3D観戦（WebGL）を描けるように、ソフトウェアで描く設定にする
+      return await chromium.launch({ channel, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     } catch {
       // 次のブラウザを試す
     }

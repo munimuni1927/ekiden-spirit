@@ -16,8 +16,25 @@ import { makeTeamInfo, type TeamInfo } from '../../lib/teams';
 import { navigate } from '../../lib/router';
 import { showToast, useGame } from '../../store/gameStore';
 
-/** 再生速度 1x のとき、1秒間に進めるレースの秒数（箱根の往路が1xで約22分になる） */
-export const SIM_SECONDS_PER_SECOND = 15;
+/**
+ * 再生の速さ（1秒間に進めるレースの秒数）。3D で何が起きているか分かる速さにする。
+ * - cruise：ふだん。highlight：見どころ（自チームの中継の前後・抜いた抜かれた・スパート・ゴール前）
+ * - control：育成モードで自分が走っているとき
+ * 保存する値（1 / 4 / 16）は前のままで、名前は「じっくり／ふつう／早送り」
+ */
+export const SPEED_RATES: Record<Speed, { cruise: number; highlight: number; control: number }> = {
+  1: { cruise: 6, highlight: 6, control: 6 },
+  4: { cruise: 30, highlight: 8, control: 12 },
+  16: { cruise: 120, highlight: 20, control: 40 },
+};
+export const SPEED_LABEL: Record<Speed, string> = { 1: 'じっくり', 4: 'ふつう', 16: '早送り' };
+/** 自チームの出来事（抜いた・スパートなど）のあと、見どころとしてゆっくりにする長さ（レース内の秒） */
+const HIGHLIGHT_EVENT_S = 45;
+/** 中継所・ゴールの手前・中継の直後で、見どころにする距離（km） */
+const HIGHLIGHT_BEFORE_KM = 0.5;
+const HIGHLIGHT_AFTER_KM = 0.3;
+/** 先頭がゴールの手前これだけに来たら、見どころにする（km） */
+const HIGHLIGHT_FINISH_KM = 1.0;
 /** カウントダウン（3・2・1）の1つあたり（ms） */
 const COUNT_STEP_MS = 600;
 /** 実況を残す最大行数 */
@@ -80,6 +97,8 @@ export interface Snap {
   myRow: LiveStanding | null;
   /** 自分の選手（育成モード）が走っているときの状態 */
   control: ControlState | null;
+  /** 見どころでゆっくり再生している */
+  highlight: boolean;
   /** 自チームの区間数ぶんのうち残り何日あるか */
   hasNext: boolean;
 }
@@ -91,6 +110,39 @@ function kindOf(e: RaceEvent, my: string | null): FeedKind {
   if (e.type === 'directive' || e.type === 'command' || e.type === 'bondRelay') return 'directive';
   if ('teamId' in e && e.teamId === my) return 'my';
   return 'normal';
+}
+
+/** 見どころになる自チームの出来事（抜いた・抜かれた・スパート・ブレーキ・絆リレー・先頭が変わった） */
+function isMyHighlight(e: RaceEvent, my: string | null, rankOf: Map<string, number>): boolean {
+  switch (e.type) {
+    case 'pass':
+      return e.teamId === my || e.passedTeamId === my || (rankOf.get(e.passedTeamId) ?? 99) === 1;
+    case 'spurt':
+    case 'brake':
+    case 'bondRelay':
+      return e.teamId === my;
+    default:
+      return false;
+  }
+}
+
+/** 自チーム（いなければ先頭）が中継所・ゴールの近くにいる、または先頭がゴール前 */
+function nearHighlight(v: RaceViewer, myRow: LiveStanding | null, st: LiveStanding[]): boolean {
+  const segs = v.course.segments;
+  if (segs.length === 0) return false;
+  const lead = st.find((s) => !s.finished) ?? null;
+  const total = v.course.totalKm;
+  if (lead && total - lead.posKm <= HIGHLIGHT_FINISH_KM) return true;
+  const row = myRow && !myRow.finished ? myRow : v.kind === 'ekiden' ? lead : null;
+  if (!row) return false;
+  for (const s of segs) {
+    const end = s.startKm + s.distanceKm;
+    const before = end - row.posKm;
+    if (before >= 0 && before <= HIGHLIGHT_BEFORE_KM) return true;
+    const after = row.posKm - s.startKm;
+    if (s.startKm > 0 && after >= 0 && after <= HIGHLIGHT_AFTER_KM) return true;
+  }
+  return false;
 }
 
 export const DIRECTIVE_LABEL: Record<Directive, string> = { push: '行け', hold: '抑えろ', chase: '前を追え' };
@@ -125,8 +177,11 @@ interface Internals {
   timers: number[];
   /** 自分の出番を知らせた（区間ごとに1回） */
   turnShownFor: string | null;
-  /** 自分の出番の前の再生速度（走り終えたら戻す） */
-  speedBeforeTurn: Speed | null;
+  /** 見どころ（自チームの出来事）でゆっくりにする終わりの時刻（レース内の秒） */
+  hlUntil: number;
+  /** 今、見どころ・自分が走っている */
+  highlight: boolean;
+  controlling: boolean;
 }
 
 export interface RunnerOptions {
@@ -162,7 +217,9 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     snapId: 0,
     timers: [],
     turnShownFor: null,
-    speedBeforeTurn: null,
+    hlUntil: -1,
+    highlight: false,
+    controlling: false,
   }).current;
 
   const [viewer, setViewer] = useState<RaceViewer | null>(null);
@@ -270,8 +327,10 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
 
       const myRow = myTeamId ? (st.find((s) => s.teamId === myTeamId) ?? null) : null;
       const myRank = v.kind === 'ekiden' ? (myRow?.rank ?? null) : (board?.rows.find((r) => r.teamId === myTeamId)?.rank ?? null);
-      live.current = { standings: st, snapId: R.snapId, brakes, myRank };
       const control = controlId ? v.controlState(controlId) : null;
+      R.controlling = !!control;
+      R.highlight = v.t < R.hlUntil || nearHighlight(v, myRow, st);
+      live.current = { standings: st, snapId: R.snapId, brakes, myRank, highlight: R.highlight };
       // 自分の区間が始まったら、いったん止めて知らせる
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
@@ -279,12 +338,6 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
         setPlaying(false);
         setMyTurn(true);
         force = true;
-      }
-      // 走り終えたら、出番の前の速さに戻す
-      if (!control && R.speedBeforeTurn !== null) {
-        speedRef.current = R.speedBeforeTurn;
-        setSpeedState(R.speedBeforeTurn);
-        R.speedBeforeTurn = null;
       }
 
       if (force || now - R.lastUi >= UI_INTERVAL_MS) {
@@ -309,6 +362,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
           myRank,
           myRow,
           control,
+          highlight: R.highlight,
           hasNext: v.done && hasNextDay(entry),
         });
       }
@@ -331,6 +385,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const filter = { rankOf: (id: string) => R.rankOf.get(id) ?? null, myTeamId, borderRank: v.borderRank };
       for (const e of events) {
         if (e.type === 'relay' && e.nextRunnerId) R.relays.set(e.teamId, { untilT: e.t + RELAY_SHOW_S, to: e.sectionNo + 1 });
+        if (v.kind === 'ekiden' && isMyHighlight(e, myTeamId, R.rankOf)) R.hlUntil = Math.max(R.hlUntil, e.t + HIGHLIGHT_EVENT_S);
         if (e.type === 'finish' && e.teamId === myTeamId) {
           showToast(`${info(e.teamId).name}がゴール！ ${e.rank}位（${formatTime(e.totalS)}）`);
         }
@@ -402,7 +457,8 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     const tick = (now: number) => {
       const dt = Math.min(now - last, 100);
       last = now;
-      acc += (dt / 1000) * SIM_SECONDS_PER_SECOND * speedRef.current;
+      const rate = SPEED_RATES[speedRef.current];
+      acc += (dt / 1000) * (R.controlling ? rate.control : R.highlight ? rate.highlight : rate.cruise);
       const n = Math.floor(acc);
       acc -= n;
       if (n > 0 && !viewer.done) {
@@ -455,7 +511,6 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
   }, [viewer, started, countdown, start]);
 
   const setSpeed = useCallback((s: Speed) => {
-    R.speedBeforeTurn = null; // 自分で選んだ速さを優先する
     setSpeedState(s);
     speedRef.current = s;
     void useGame.getState().setRaceSpeed(s);
@@ -487,12 +542,6 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
 
   /** 出番の知らせを閉じて走り出す */
   const goMyTurn = useCallback(() => {
-    // 自分で走るあいだは等速にする（設定は変えない）
-    if (speedRef.current !== 1) {
-      R.speedBeforeTurn = speedRef.current;
-      speedRef.current = 1;
-      setSpeedState(1);
-    }
     setMyTurn(false);
     setPlaying(true);
   }, [R]);

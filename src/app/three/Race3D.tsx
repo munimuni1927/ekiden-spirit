@@ -32,6 +32,8 @@ const SHOW_BEHIND_M = 80;
 const SHOW_AHEAD_M = 450;
 /** 名前の札の数 */
 const LABELS = 8;
+/** 進み具合の帯に出す点の数 */
+const DOTS = 30;
 const ROAD_HALF = 4;
 const LANE_HALF = 2.6;
 const SKY: Record<Weather['sky'], number> = {
@@ -41,8 +43,16 @@ const SKY: Record<Weather['sky'], number> = {
   snow: 0xdfe6ec,
 };
 
+/**
+ * 表示する位置。レースは1秒ずつ進むので、前の位置から今の位置までを、前回の更新の間隔をかけて動かす
+ * （遅れは最大でも1回の更新ぶん。速く再生しても置いていかれない）
+ */
 interface Smoothed {
   m: number;
+  from: number;
+  to: number;
+  tChange: number;
+  interval: number;
   lat: number;
   phase: number;
   seen: number;
@@ -51,6 +61,9 @@ interface Smoothed {
 export function Race3D(props: Race3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hlRef = useRef<HTMLDivElement>(null);
+  const restRef = useRef<HTMLSpanElement>(null);
   const [target, setTarget] = useState<Target>('my');
   const [cam, setCam] = useState<CamMode>('back');
   const [failed, setFailed] = useState(false);
@@ -124,6 +137,7 @@ export function Race3D(props: Race3DProps) {
     let last = performance.now();
     let frame = 0;
     let camPos: THREE.Vector3 | null = null;
+    let lastFocus = '';
     const camLook = new THREE.Vector3();
     let sceneryBucket = Number.NaN;
     let raf = 0;
@@ -142,20 +156,26 @@ export function Race3D(props: Race3DProps) {
       const rows = L.standings.filter((s) => !s.finished);
       const keyOf = (s: LiveStanding) => s.runnerId ?? s.teamId;
 
-      // 位置をなめらかに追う（スキップしたときは置き直す）
-      const k = 1 - Math.exp(-dt * 8);
+      // 位置（スキップしたとき・大きく飛んだときは置き直す）
       for (const s of rows) {
         const key = keyOf(s);
         const m = s.posKm * 1000;
-        const lat = laneOf(key, LANE_HALF);
         const o = smooth.get(key);
-        if (!o || snap || Math.abs(o.m - m) > 400) smooth.set(key, { m, lat, phase: hash01(key) * 6.28, seen: frame });
-        else {
-          // 止まっている（一時停止中）ときは、足も止める
-          if (Math.abs(m - o.m) > 0.02) o.phase += dt * 2 * Math.PI * 1.45;
-          o.m += (m - o.m) * k;
-          o.seen = frame;
+        if (!o || snap || Math.abs(o.m - m) > 300) {
+          smooth.set(key, { m, from: m, to: m, tChange: now, interval: 100, lat: laneOf(key, LANE_HALF), phase: hash01(key) * 6.28, seen: frame });
+          continue;
         }
+        if (m !== o.to) {
+          o.from = o.m;
+          o.to = m;
+          o.interval = Math.max(16, Math.min(400, now - o.tChange));
+          o.tChange = now;
+        }
+        const f = Math.min(1, (now - o.tChange) / o.interval);
+        o.m = o.from + (o.to - o.from) * f;
+        // 止まっている（一時停止中）ときは、足も止める
+        if (now - o.tChange < o.interval * 1.5 + 50) o.phase += dt * 2 * Math.PI * 1.45;
+        o.seen = frame;
       }
       if (frame % 120 === 0) for (const [key, o] of smooth) if (o.seen < frame - 60) smooth.delete(key);
 
@@ -164,6 +184,7 @@ export function Race3D(props: Race3DProps) {
       const mine = rows.filter((s) => s.teamId === P.myTeamId).sort((a, b) => a.rank - b.rank)[0];
       const lead = [...rows].sort((a, b) => a.rank - b.rank)[0];
       const focus = (want === 'my' ? mine : undefined) ?? lead;
+      const focusKey = focus ? `${keyOf(focus)}:${opt.current.cam}` : '';
       const fs = focus ? smooth.get(keyOf(focus)) : undefined;
       const fm = fs?.m ?? 0;
       const flat = fs?.lat ?? 0;
@@ -184,11 +205,13 @@ export function Race3D(props: Race3DProps) {
         desired = new THREE.Vector3(p.x, Math.max(p.y, f.y) + 3.0, p.z);
         look = new THREE.Vector3(t.x, (t.y + f.y) / 2 + 1.0, t.z);
       }
-      if (!camPos || snap) {
+      // 追う選手・カメラを変えたとき、離れすぎたときは、すぐ切り替える（カメラが飛んでいくと分かりにくい）
+      if (!camPos || snap || focusKey !== lastFocus || camPos.distanceTo(desired) > 40) {
         camPos = desired.clone();
         camLook.copy(look);
+        lastFocus = focusKey;
       } else {
-        const kc = 1 - Math.exp(-dt * 5);
+        const kc = 1 - Math.exp(-dt * 10);
         camPos.lerp(desired, kc);
         camLook.lerp(look, kc);
       }
@@ -261,6 +284,33 @@ export function Race3D(props: Race3DProps) {
         const el = labelRefs.current[li];
         if (el) el.style.display = 'none';
       }
+
+      // コース全体の進み具合（下の帯）。駅伝は全チーム、予選会・選考会は先頭と自チーム
+      const totalM = path.totalM;
+      const dotRows = P.sash ? rows : rows.filter((s) => s === lead || s.teamId === P.myTeamId);
+      let di = 0;
+      for (const s of dotRows) {
+        if (di >= DOTS) break;
+        const el = dotRefs.current[di++];
+        if (!el) continue;
+        const o = smooth.get(keyOf(s));
+        const m = o ? o.m : s.posKm * 1000;
+        el.style.display = '';
+        el.style.left = `${(Math.min(1, m / totalM) * 100).toFixed(2)}%`;
+        el.style.setProperty('--team', P.teamInfo(s.teamId).color);
+        el.classList.toggle('is-mine', s.teamId === P.myTeamId);
+        el.classList.toggle('is-focus', s === focus);
+      }
+      for (; di < DOTS; di++) {
+        const el = dotRefs.current[di];
+        if (el) el.style.display = 'none';
+      }
+      if (restRef.current) {
+        const rest = focus ? Math.max(0, totalM - fm) / 1000 : null;
+        const text = rest === null ? '' : `ゴールまで ${rest.toFixed(1)}km`;
+        if (restRef.current.textContent !== text) restRef.current.textContent = text;
+      }
+      hlRef.current?.classList.toggle('is-on', !!L.highlight);
     };
     raf = requestAnimationFrame(tick);
 
@@ -282,6 +332,27 @@ export function Race3D(props: Race3DProps) {
   }
   return (
     <div ref={wrapRef} className="race3d">
+      <div ref={hlRef} className="race3d__hl" aria-hidden="true">
+        見どころ
+      </div>
+      <div className="race3d__bar" aria-hidden="true">
+        <div className="race3d__track">
+          {props.course.segments.slice(0, -1).map((s) => (
+            <i key={s.label} className="race3d__tick" style={{ left: `${(((s.startKm + s.distanceKm) / props.course.totalKm) * 100).toFixed(2)}%` }} />
+          ))}
+          {Array.from({ length: DOTS }, (_, i) => (
+            <span
+              key={i}
+              className="race3d__dot"
+              style={{ display: 'none' }}
+              ref={(el) => {
+                dotRefs.current[i] = el;
+              }}
+            />
+          ))}
+        </div>
+        <span ref={restRef} className="race3d__rest" />
+      </div>
       <div className="race3d__labels" aria-hidden="true">
         {Array.from({ length: LABELS }, (_, i) => (
           <div
