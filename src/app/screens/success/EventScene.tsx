@@ -1,5 +1,6 @@
 /** イベント（docs/ui-design.md 5-3）：場所チップ・話し手の胸像・選択肢・テキストウィンドウ */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { playSe } from '../../audio/sound';
 import type { EventView, SuccessGame } from '../../../core/success/game';
 import type { EventPage, GameEventDef } from '../../../core/types/success';
 import { Button, IconButton } from '../../components/Button';
@@ -37,6 +38,7 @@ export function EventScene({ game, onDone }: { game: SuccessGame; onDone(): void
   doneRef.current = onDone;
   useEffect(() => {
     if (!cur.view) doneRef.current();
+    else playSe('event');
   }, [cur.view]);
   if (!cur.view) return <div className="event event--empty" />;
   return <EventBody key={cur.n} game={game} def={cur.view.def} charId={cur.view.charId} onNext={() => setCur((c) => ({ n: c.n + 1, view: game.nextEvent() }))} />;

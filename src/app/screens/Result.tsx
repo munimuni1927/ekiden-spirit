@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { formatGap, formatTime } from '../../core/runner/performance';
+import { playSe } from '../audio/sound';
 import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
@@ -91,6 +92,11 @@ export function ResultScreen() {
     const id = window.setTimeout(() => setAnnounce((a) => a + 1), reduced ? 0 : near ? REVEAL_NEAR_BORDER_MS : REVEAL_MS);
     return () => window.clearTimeout(id);
   }, [qual, showing, announce, total, skipAnim, reduced]);
+
+  // 結果が出たときの音（自チームが優勝・通過・シードならファンファーレ）
+  useEffect(() => {
+    if (finished) playSe(celebrate ? 'win' : 'result');
+  }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 自チームが優勝・通過・シード獲得したときだけ、紙吹雪を2秒
   useEffect(() => {

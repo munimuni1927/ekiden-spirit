@@ -3,6 +3,7 @@
  * ゲームの計算は core のビューアがやる。ここは「いつ・どれだけ進めるか」と「画面に出す形に直す」だけ。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { playSe } from '../../audio/sound';
 import { describeEvent, isNotable } from '../../../core/commentary/commentary';
 import { Rng } from '../../../core/rng';
 import { QualifierViewer, type LiveStanding, type RaceViewer } from '../../../core/race/viewer';
@@ -546,6 +547,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     if (started || !viewer) return;
     setStarted(true);
     const go = () => {
+      playSe('start');
       handleEvents(viewer, R.pending);
       R.pending = [];
       setPlaying(true);
@@ -555,8 +557,16 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       return;
     }
     setCountdown(3);
+    playSe('count');
     clearTimers();
-    [2, 1].forEach((n, i) => R.timers.push(window.setTimeout(() => setCountdown(n), COUNT_STEP_MS * (i + 1))));
+    [2, 1].forEach((n, i) =>
+      R.timers.push(
+        window.setTimeout(() => {
+          setCountdown(n);
+          playSe('count');
+        }, COUNT_STEP_MS * (i + 1)),
+      ),
+    );
     R.timers.push(
       window.setTimeout(() => {
         setCountdown(null);
@@ -584,6 +594,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     (kind: Directive) => {
       if (!viewer || !myTeamId) return;
       if (viewer.directive(myTeamId, kind)) {
+        playSe('directive');
         showToast(`${DIRECTIVE_LABEL[kind]}！を指示しました`);
         setFlash(kind);
         R.timers.push(window.setTimeout(() => setFlash(null), 600));
@@ -598,6 +609,7 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     (kind: RunnerCommand) => {
       if (!viewer || !controlId) return;
       if (viewer.command(controlId, kind)) {
+        playSe('directive');
         refresh(viewer, true);
       }
     },

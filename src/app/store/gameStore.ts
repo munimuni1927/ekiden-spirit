@@ -3,6 +3,7 @@
  * セーブは SaveRepository（StorageService 経由）で扱い、localStorage を直接触らない。
  */
 import { create } from 'zustand';
+import { setSoundPrefs, type Volume } from '../audio/sound';
 import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
@@ -39,8 +40,12 @@ export interface UiSettings {
   textSpeed: TextSpeed;
   /** 演出を短くする（跳ねる数字の止まる時間を半分・メンバー発表のためを省く） */
   fastFx: boolean;
+  /** 効果音・BGM・音量（端末ごと。4-10） */
+  soundSe: boolean;
+  soundBgm: boolean;
+  soundVolume: Volume;
 }
-export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false };
+export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid' };
 /** テキスト 1 文字あたりの ms（ふつう = --dur-type と同じ 28ms） */
 export const TEXT_MS: Record<TextSpeed, number> = { slow: 45, normal: 28, fast: 12, instant: 0 };
 
@@ -340,9 +345,10 @@ export const useGame = create<GameState>((set, get) => ({
 
 export { canOfferAd };
 
-/** 設定を <html> に反映する（演出を短くする = data-fast-fx） */
+/** 設定を <html> に反映する（演出を短くする = data-fast-fx）。音の設定もここで渡す */
 export function applyUi(ui: UiSettings): void {
   if (typeof document === 'undefined') return;
+  setSoundPrefs({ se: ui.soundSe, bgm: ui.soundBgm, volume: ui.soundVolume });
   if (ui.fastFx) document.documentElement.setAttribute('data-fast-fx', '');
   else document.documentElement.removeAttribute('data-fast-fx');
 }

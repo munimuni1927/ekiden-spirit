@@ -1,5 +1,6 @@
 /** 能力アップ（docs/ui-design.md 5-4）：＋で予定に積み、「決定！」でまとめて上げる */
 import { useMemo, useState } from 'react';
+import { playSe } from '../../audio/sound';
 import { BALANCE } from '../../../core/balance';
 import { rankOf } from '../../../core/runner/ability';
 import { SuccessGame } from '../../../core/success/game';
@@ -85,6 +86,7 @@ export function AbilityUp({ game, onBack }: { game: SuccessGame; onBack(): void 
     }
     commit();
     setPlan([]);
+    if (changes.length) playSe(rankUps.length || specials.length ? 'great' : 'up');
     setResult({ changes, specials, rankUps });
   };
 

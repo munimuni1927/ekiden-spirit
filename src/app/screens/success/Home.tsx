@@ -1,5 +1,6 @@
 /** 育成メイン（docs/ui-design.md 5-2）：HUD・舞台・状態・練習コマンド・下ナビ */
 import { EVENT_LABELS } from '../../../core/success/meet';
+import { playSe } from '../../audio/sound';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { formatTime } from '../../../core/runner/performance';
 import { injuryRisk, type SuccessGame, type TrainingOutcome, type TrainingPreview } from '../../../core/success/game';
@@ -119,12 +120,18 @@ export function Home(p: HomeProps) {
       setShake(true);
       window.setTimeout(() => setShake(false), 260);
     }
+    // 結果が出るときの音：ケガは下がる音、コンボは きらきら、ふつうは上がる音
+    const se = o.injuredTurns > 0 ? 'down' : o.combo ? 'great' : 'up';
     if (animOff()) {
       setPhase('result');
+      playSe(se);
       return;
     }
     setPhase('running');
-    timer.current = window.setTimeout(() => setPhase('result'), 1000);
+    timer.current = window.setTimeout(() => {
+      setPhase('result');
+      playSe(se);
+    }, 1000);
   };
 
   const preview = sel && sel !== 'meet' ? previews.get(sel) : null;

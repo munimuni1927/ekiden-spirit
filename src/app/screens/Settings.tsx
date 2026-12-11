@@ -10,6 +10,7 @@ import { normalizeLedger, toDateKey } from '../../core/ads/ledger';
 import { useReady } from '../lib/ready';
 import { showToast, useGame, type TextSpeed } from '../store/gameStore';
 import { TransferCard } from './settings/Transfer';
+import { playSe, type Volume } from '../audio/sound';
 
 const AD_NAMES: Record<string, string> = {
   exp_boost: '練習・大会のあと（経験点ボーナス）',
@@ -68,6 +69,48 @@ export function SettingsScreen() {
         </Card>
         <Card title="引き継ぎ（PC ⇄ 携帯）">
           <TransferCard />
+        </Card>
+        <Card title="音">
+          <div className="setting-row">
+            <span className="setting-row__label">効果音</span>
+            <Tabs<'on' | 'off'>
+              label="効果音"
+              options={[
+                { id: 'on', label: 'オン' },
+                { id: 'off', label: 'オフ' },
+              ]}
+              value={ui.soundSe ? 'on' : 'off'}
+              onChange={(v) => void setUi({ soundSe: v === 'on' })}
+            />
+          </div>
+          <div className="setting-row">
+            <span className="setting-row__label">BGM</span>
+            <Tabs<'on' | 'off'>
+              label="BGM"
+              options={[
+                { id: 'on', label: 'オン' },
+                { id: 'off', label: 'オフ' },
+              ]}
+              value={ui.soundBgm ? 'on' : 'off'}
+              onChange={(v) => void setUi({ soundBgm: v === 'on' })}
+            />
+          </div>
+          <div className="setting-row">
+            <span className="setting-row__label">音量</span>
+            <Tabs<Volume>
+              label="音量"
+              options={[
+                { id: 'low', label: '小' },
+                { id: 'mid', label: '中' },
+                { id: 'high', label: '大' },
+              ]}
+              value={ui.soundVolume}
+              onChange={(v) => {
+                void setUi({ soundVolume: v }).then(() => playSe('result'));
+              }}
+            />
+            <small className="muted">音はすべてこのゲームのために作った合成音です。携帯のマナーモードでは鳴らないことがあります</small>
+          </div>
         </Card>
         <Card title="育成モードの表示">
           <div className="setting-row">

@@ -4,9 +4,9 @@
  * 重くならないよう、どれも少ない部品・まとめて描く形（InstancedMesh / 1本の線・点）にしている。
  * 車やバイクは、実在の会社・放送局の名前やロゴを入れない（白い車体と色の帯だけ）。
  */
-import * as THREE from "three";
-import type { Weather } from "../../core/types/race";
-import { hash01, pointAt, type CoursePath } from "./path";
+import * as THREE from 'three';
+import type { Weather } from '../../core/types/race';
+import { hash01, pointAt, type CoursePath } from './path';
 
 type Keep = <T extends { dispose(): void }>(x: T) => T;
 
@@ -26,12 +26,7 @@ export const CARS_OFF_AFTER_GATE_M = 60;
 
 export interface Convoy {
   /** lead：先頭の位置（無ければ出さない）。coach：監督の車をつける選手の位置とチームの色 */
-  place(
-    path: CoursePath,
-    lead: { m: number; lat: number } | null,
-    coach: { m: number; lat: number; color: string } | null,
-    now: number,
-  ): void;
+  place(path: CoursePath, lead: { m: number; lat: number } | null, coach: { m: number; lat: number; color: string } | null, now: number): void;
   /** 監督の車の、ふきだしを出す位置（無ければ null） */
   coachTop(): THREE.Vector3 | null;
 }
@@ -47,39 +42,19 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
   // 白バイ：車体・前の風よけ・タイヤ2つ・乗る人（白い服とヘルメット）
   const bike = (): THREE.Group => {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.42, 0.5, 1.6)),
-      white,
-    );
+    const body = new THREE.Mesh(keep(new THREE.BoxGeometry(0.42, 0.5, 1.6)), white);
     body.position.y = 0.6;
-    const shield = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.5, 0.4, 0.08)),
-      glass,
-    );
+    const shield = new THREE.Mesh(keep(new THREE.BoxGeometry(0.5, 0.4, 0.08)), glass);
     shield.position.set(0, 1.0, -0.7);
-    const w1 = new THREE.Mesh(
-      keep(
-        new THREE.CylinderGeometry(0.32, 0.32, 0.14, 12).rotateZ(Math.PI / 2),
-      ),
-      tire,
-    );
+    const w1 = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 12).rotateZ(Math.PI / 2)), tire);
     w1.position.set(0, 0.32, -0.62);
     const w2 = w1.clone();
     w2.position.z = 0.62;
-    const rider = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.44, 0.6, 0.32)),
-      white,
-    );
+    const rider = new THREE.Mesh(keep(new THREE.BoxGeometry(0.44, 0.6, 0.32)), white);
     rider.position.set(0, 1.15, 0.15);
-    const helmet = new THREE.Mesh(
-      keep(new THREE.SphereGeometry(0.17, 10, 8)),
-      white,
-    );
+    const helmet = new THREE.Mesh(keep(new THREE.SphereGeometry(0.17, 10, 8)), white);
     helmet.position.set(0, 1.6, 0.1);
-    const lamp = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.3, 0.1, 0.1)),
-      red,
-    );
+    const lamp = new THREE.Mesh(keep(new THREE.BoxGeometry(0.3, 0.1, 0.1)), red);
     lamp.position.set(0, 1.25, -0.72);
     g.add(body, shield, w1, w2, rider, helmet, lamp);
     return g;
@@ -87,40 +62,19 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
   // 中継車：小さなトラック。荷台にカメラマン（後ろ向き＝選手を撮る）
   const truck = (): THREE.Group => {
     const g = new THREE.Group();
-    const cab = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(2.0, 1.7, 1.8)),
-      white,
-    );
+    const cab = new THREE.Mesh(keep(new THREE.BoxGeometry(2.0, 1.7, 1.8)), white);
     cab.position.set(0, 1.25, -2.2);
-    const win = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(1.9, 0.6, 0.1)),
-      glass,
-    );
+    const win = new THREE.Mesh(keep(new THREE.BoxGeometry(1.9, 0.6, 0.1)), glass);
     win.position.set(0, 1.6, -3.12);
-    const bed = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(2.1, 0.5, 3.0)),
-      white,
-    );
+    const bed = new THREE.Mesh(keep(new THREE.BoxGeometry(2.1, 0.5, 3.0)), white);
     bed.position.set(0, 0.75, 0.3);
-    const stripe = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(2.12, 0.16, 3.02)),
-      blue,
-    );
+    const stripe = new THREE.Mesh(keep(new THREE.BoxGeometry(2.12, 0.16, 3.02)), blue);
     stripe.position.set(0, 0.85, 0.3);
-    const man = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.45, 0.8, 0.3)),
-      lam(0x3a4356),
-    );
+    const man = new THREE.Mesh(keep(new THREE.BoxGeometry(0.45, 0.8, 0.3)), lam(0x3a4356));
     man.position.set(0.3, 1.4, 1.0);
-    const cam = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.3, 0.3, 0.6)),
-      lam(0x202226),
-    );
+    const cam = new THREE.Mesh(keep(new THREE.BoxGeometry(0.3, 0.3, 0.6)), lam(0x202226));
     cam.position.set(0.3, 1.85, 1.2);
-    const roof = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.7, 0.12, 0.7)),
-      red,
-    );
+    const roof = new THREE.Mesh(keep(new THREE.BoxGeometry(0.7, 0.12, 0.7)), red);
     roof.position.set(0, 2.15, -2.2);
     g.add(cab, win, bed, stripe, man, cam, roof);
     for (const [x, z] of [
@@ -129,12 +83,7 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
       [-0.95, 1.2],
       [0.95, 1.2],
     ]) {
-      const w = new THREE.Mesh(
-        keep(
-          new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12).rotateZ(Math.PI / 2),
-        ),
-        tire,
-      );
+      const w = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12).rotateZ(Math.PI / 2)), tire);
       w.position.set(x, 0.42, z);
       g.add(w);
     }
@@ -144,30 +93,15 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
   const teamMat = keep(new THREE.MeshLambertMaterial({ color: 0xffffff }));
   const car = (): THREE.Group => {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(1.8, 0.7, 4.4)),
-      lam(0x2d3240),
-    );
+    const body = new THREE.Mesh(keep(new THREE.BoxGeometry(1.8, 0.7, 4.4)), lam(0x2d3240));
     body.position.y = 0.65;
-    const top = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(1.6, 0.6, 2.2)),
-      glass,
-    );
+    const top = new THREE.Mesh(keep(new THREE.BoxGeometry(1.6, 0.6, 2.2)), glass);
     top.position.set(0, 1.3, 0.2);
-    const band = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(1.82, 0.14, 4.42)),
-      teamMat,
-    );
+    const band = new THREE.Mesh(keep(new THREE.BoxGeometry(1.82, 0.14, 4.42)), teamMat);
     band.position.y = 0.75;
-    const pole = new THREE.Mesh(
-      keep(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5)),
-      lam(0xdddddd),
-    );
+    const pole = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5)), lam(0xdddddd));
     pole.position.set(0.6, 2.0, -0.6);
-    const flag = new THREE.Mesh(
-      keep(new THREE.BoxGeometry(0.02, 0.4, 0.6)),
-      teamMat,
-    );
+    const flag = new THREE.Mesh(keep(new THREE.BoxGeometry(0.02, 0.4, 0.6)), teamMat);
     flag.position.set(0.6, 2.25, -0.3);
     g.add(body, top, band, pole, flag);
     for (const [x, z] of [
@@ -176,12 +110,7 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
       [-0.85, 1.4],
       [0.85, 1.4],
     ]) {
-      const w = new THREE.Mesh(
-        keep(
-          new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2),
-        ),
-        tire,
-      );
+      const w = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2)), tire);
       w.position.set(x, 0.33, z);
       g.add(w);
     }
@@ -194,13 +123,7 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
     g.visible = false;
     scene.add(g);
   }
-  const put = (
-    g: THREE.Group,
-    path: CoursePath,
-    m: number,
-    lat: number,
-    bob = 0,
-  ) => {
+  const put = (g: THREE.Group, path: CoursePath, m: number, lat: number, bob = 0) => {
     const p = pointAt(path, m, lat);
     // 車体は道の傾きに合わせる（前後の高さの差）
     const a = pointAt(path, m + 1.5, lat);
@@ -217,26 +140,13 @@ export function makeConvoy(scene: THREE.Scene, keep: Keep): Convoy {
     place(path, lead, c, now) {
       for (const g of [...bikes, tv, coach]) g.visible = false;
       if (lead) {
-        bikes.forEach((g, i) =>
-          put(
-            g,
-            path,
-            lead.m + BIKE_AHEAD_M + i * 1.5,
-            (i === 0 ? -1 : 1) * BIKE_LAT,
-            Math.sin(now / 300 + i) * 0.01,
-          ),
-        );
+        bikes.forEach((g, i) => put(g, path, lead.m + BIKE_AHEAD_M + i * 1.5, (i === 0 ? -1 : 1) * BIKE_LAT, Math.sin(now / 300 + i) * 0.01));
         put(tv, path, lead.m + TV_AHEAD_M, 0);
       }
       coachOn = !!c;
       if (c) {
         teamMat.color.set(c.color);
-        put(
-          coach,
-          path,
-          c.m - COACH_BEHIND_M,
-          Math.max(-1, Math.min(1, c.lat)) * 0.5,
-        );
+        put(coach, path, c.m - COACH_BEHIND_M, Math.max(-1, Math.min(1, c.lat)) * 0.5);
         top.copy(coach.position).setY(coach.position.y + 2.4);
       }
     },
@@ -259,13 +169,9 @@ export interface WeatherFx {
   update(cam: THREE.Vector3, dt: number, now: number): void;
 }
 
-export function makeWeatherFx(
-  scene: THREE.Scene,
-  keep: Keep,
-  sky: Weather["sky"],
-): WeatherFx | null {
-  if (sky !== "rain" && sky !== "snow") return null;
-  const rain = sky === "rain";
+export function makeWeatherFx(scene: THREE.Scene, keep: Keep, sky: Weather['sky']): WeatherFx | null {
+  if (sky !== 'rain' && sky !== 'snow') return null;
+  const rain = sky === 'rain';
   const n = rain ? RAIN_DROPS : SNOW_FLAKES;
   // 粒の元の位置（箱の中。決まった乱数。hash01 は似た文字だと似た値になり、粒が1本の線に並ぶので、ここは別の乱数）
   let seed = 0x9e3779b9;
@@ -284,7 +190,7 @@ export function makeWeatherFx(
   }
   const geo = keep(new THREE.BufferGeometry());
   const pos = new Float32Array(n * 3 * (rain ? 2 : 1));
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const obj = rain
     ? new THREE.LineSegments(
         geo,
@@ -317,16 +223,14 @@ export function makeWeatherFx(
   return {
     update(cam, dt, now) {
       fall += dt * speed;
-      const attr = geo.getAttribute("position") as THREE.BufferAttribute;
+      const attr = geo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < n; i++) {
         // カメラの動きに合わせて、箱の中でくり返す（いつもカメラのまわりに降っている）
-        const wrap = (v: number, size: number) =>
-          (((v % size) + size) % size) - size / 2;
+        const wrap = (v: number, size: number) => (((v % size) + size) % size) - size / 2;
         const sway = rain ? 0 : Math.sin(now / 900 + i) * 0.6;
         const x = cam.x + wrap(base[i * 3] - cam.x + sway, BOX_HALF * 2);
         const z = cam.z + wrap(base[i * 3 + 2] - cam.z, BOX_HALF * 2);
-        const y =
-          cam.y - 4 + ((((base[i * 3 + 1] - fall) % BOX_H) + BOX_H) % BOX_H);
+        const y = cam.y - 4 + ((((base[i * 3 + 1] - fall) % BOX_H) + BOX_H) % BOX_H);
         if (rain) {
           pos.set([x, y, z, x + 0.12, y + len, z + 0.05], i * 6);
         } else {
@@ -353,14 +257,7 @@ const BREATH_TRAIL = 0.35;
 export interface Breath {
   begin(): void;
   /** 選手の口の位置・向き・速さ（m/秒）から、少し後ろに残る白い息を置く */
-  put(
-    path: CoursePath,
-    m: number,
-    lat: number,
-    speed: number,
-    seed: string,
-    t: number,
-  ): void;
+  put(path: CoursePath, m: number, lat: number, speed: number, seed: string, t: number): void;
   end(): void;
 }
 
@@ -416,15 +313,9 @@ export function makeBreath(scene: THREE.Scene, keep: Keep): Breath {
 // ------------------------------------------------------------------ 日ざしと影
 
 /** その時刻の太陽：高さ（ラジアン）と方角（北=0、東=π/2）と、光の色の暖かさ（0〜1。朝・夕方ほど大きい） */
-export function sunAt(
-  clock: string | null,
-  simT: number,
-): { elev: number; azim: number; warm: number } {
-  const [h, mi] = (clock ?? "08:00").split(":").map(Number);
-  const hour =
-    (Number.isFinite(h) ? h : 8) +
-    (Number.isFinite(mi) ? mi : 0) / 60 +
-    simT / 3600;
+export function sunAt(clock: string | null, simT: number): { elev: number; azim: number; warm: number } {
+  const [h, mi] = (clock ?? '08:00').split(':').map(Number);
+  const hour = (Number.isFinite(h) ? h : 8) + (Number.isFinite(mi) ? mi : 0) / 60 + simT / 3600;
   // 冬の東京くらい：7時に日の出（東南東）、12時に南で高さ約32°、17時に日の入り
   const k = Math.max(0, Math.min(1, (hour - 7) / 10));
   const elev = Math.max(0.12, Math.sin(k * Math.PI) * 0.56);
@@ -447,11 +338,7 @@ export interface Shadows {
 /** 足もとの影：円を太陽の反対へ伸ばした平らな板（本物の影より軽い）。くもり・雨は薄い */
 export function makeShadows(scene: THREE.Scene, keep: Keep): Shadows {
   // 中心が足もと、前（-z）へ伸びる楕円
-  const geo = keep(
-    new THREE.CircleGeometry(0.5, 14)
-      .rotateX(-Math.PI / 2)
-      .translate(0, 0, -0.5),
-  );
+  const geo = keep(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2).translate(0, 0, -0.5));
   const mat = keep(
     new THREE.MeshBasicMaterial({
       color: 0x000000,

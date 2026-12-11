@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { installSound, setBgm } from './audio/sound';
+import type { Theme } from './audio/music';
 import { ToastHost } from './components/Toast';
 import { isAnimOffByUrl, useRoute } from './lib/router';
 import { CardsScreen } from './screens/Cards';
@@ -16,6 +18,11 @@ import { TitleScreen } from './screens/Title';
 import { WatchScreen } from './screens/Watch';
 import { useGame } from './store/gameStore';
 
+/** 画面ごとのBGM（観戦はどのモードでもレースの曲） */
+const BGM_OF: Partial<Record<string, Theme>> = { watch: 'race', success: 'success', 'success-new': 'success' };
+
+let soundInstalled = false;
+
 /** 駅伝育成ゲーム：フェーズ2（大会モード＝観戦）の画面。ハッシュで画面を切り替える */
 export function App() {
   const route = useRoute();
@@ -24,6 +31,16 @@ export function App() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 音（最初のタップで鳴らせるようにする。BGM は画面ごと）
+  useEffect(() => {
+    if (soundInstalled) return;
+    soundInstalled = true;
+    installSound();
+  }, []);
+  useEffect(() => {
+    setBgm(BGM_OF[route.name] ?? 'menu');
+  }, [route.name]);
 
   // anim=0 のときは CSS のアニメーション・遷移をすべて切る
   useEffect(() => {
