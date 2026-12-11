@@ -7,6 +7,8 @@ import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
 import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type SaveData } from '../../core/save/save';
+import { applyBundle, makeBundle, type TransferBundle, type TransferMode } from '../../core/save/transfer';
+import { encodeTransfer } from '../lib/transferCode';
 import type { AdPlacement } from '../../core/services/ad';
 import { SuccessGame, type RaceOutcome } from '../../core/success/game';
 import { ManagerGame } from '../../core/manager/game';
@@ -92,6 +94,10 @@ interface GameState {
   adoptGame(game: SuccessGame): void;
   /** 画面を再描画し、育成の途中経過を自動セーブする */
   commit(): void;
+  /** 引き継ぎコードを作る（セーブ全体と選手カードの顔） */
+  exportTransfer(): Promise<string>;
+  /** 引き継ぎの包みを読み込む。足したカードの枚数を返す */
+  importTransfer(bundle: TransferBundle, mode: TransferMode): Promise<number>;
   /** 育成を終えて選手カードを保存し、途中データを消す */
   finishGame(): ObCard | null;
   deleteCard(id: string): Promise<void>;
@@ -162,6 +168,24 @@ export const useGame = create<GameState>((set, get) => ({
     await saveRepo.save(get().save);
     await services.storage.set(LAST_SAVED_KEY, now);
     set({ hasSave: true, lastSavedAt: now });
+  },
+
+  async exportTransfer() {
+    const { save, cardFaces } = get();
+    return encodeTransfer(makeBundle(save, cardFaces, new Date().toISOString()));
+  },
+
+  async importTransfer(bundle, mode) {
+    const { save: cur, cardFaces: curFaces } = get();
+    const next = applyBundle({ save: cur, cardFaces: curFaces }, bundle, mode);
+    const now = new Date().toISOString();
+    await saveRepo.save(next.save);
+    await services.storage.set(FACES_KEY, next.cardFaces);
+    await services.storage.set(LAST_SAVED_KEY, now);
+    // 置きかえたときは、動いている育成・監督を捨てて、新しいセーブから読み直す
+    const reset = mode === 'replace' ? { game: null, manager: null, managerRace: null, successRace: null, obRaceKey: null, obTrial: false } : {};
+    set({ save: next.save, cardFaces: next.cardFaces, hasSave: true, lastSavedAt: now, rev: get().rev + 1, ...reset });
+    return next.addedCards;
   },
 
   async clearData() {

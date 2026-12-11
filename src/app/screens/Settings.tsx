@@ -9,6 +9,7 @@ import { BALANCE } from '../../core/balance';
 import { normalizeLedger, toDateKey } from '../../core/ads/ledger';
 import { useReady } from '../lib/ready';
 import { showToast, useGame, type TextSpeed } from '../store/gameStore';
+import { TransferCard } from './settings/Transfer';
 
 const AD_NAMES: Record<string, string> = {
   exp_boost: '練習・大会のあと（経験点ボーナス）',
@@ -64,6 +65,9 @@ export function SettingsScreen() {
           <Button loading={busy} onClick={doSave}>
             今すぐセーブ
           </Button>
+        </Card>
+        <Card title="引き継ぎ（PC ⇄ 携帯）">
+          <TransferCard />
         </Card>
         <Card title="育成モードの表示">
           <div className="setting-row">

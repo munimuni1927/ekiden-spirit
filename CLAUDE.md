@@ -27,7 +27,8 @@
 - フェーズ4-5（OB駅伝：選手カードでニューイヤー駅伝）：完了。仕様は docs/spec.md の 6-4、大会は src/data/races/newyear.json、実業団は src/data/corporate/、画面は src/app/screens/ObEkiden.tsx
 - フェーズ4-6（世界大会：育成モードで日本代表に選ばれ、世界学生大会・卒業後の世界選手権を走る）：完了。仕様は docs/spec.md の 6-5、大会は src/data/world/、本体は src/core/race/world.ts と success/game.ts
 - フェーズ4-7（携帯の縦・横とパソコンの画面、観戦で順位が見える、監督モードでグループごとに別の大会・記録会、自己ベストと特徴の表示）：完了。画面は docs/ui-design.md 5-18・5-19、監督は spec 6-3 の 4-7
-- 次は未定。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-8（セーブの引き継ぎ：設定で引き継ぎコードを作って、もう一方の端末で読み込む）：完了。仕様は docs/spec.md の 6-6
+- 次は 4-9（3D観戦をもっと駅伝らしく）→ 4-10（音）→ 4-11（はじめての人向けの説明）。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
