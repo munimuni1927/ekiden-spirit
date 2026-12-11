@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { editionForYear } from '../../core/race/rules';
 import { raceMenu, type RaceChoice, type RaceMenuItem } from '../../core/race/session';
 import { SELECT_TEAM_ID } from '../../core/race/season';
-import { QUALIFIERS, RACES } from '../../data';
+import { QUALIFIERS, RACES, WORLD_RACES } from '../../data';
 import { WORLD } from '../../data/world';
 import { Button } from '../components/Button';
 import { ScreenHeader } from '../components/Parts';
@@ -15,8 +15,8 @@ import { usePreparedEntry } from '../lib/sessions';
 /** 年度の選択肢（入学年度ではなく、大会を観る年度） */
 const SEASONS = [2026, 2027, 2028, 2029];
 
-/** ニューイヤー駅伝は OB駅伝モードだけで走るので、大会モードの一覧には出さない */
-const MENU = raceMenu(WORLD).filter((m) => m.choice !== 'newyear');
+/** ニューイヤー駅伝は OB駅伝モード、世界大会は育成モードで代表になったときだけ走るので、大会モードの一覧には出さない */
+const MENU = raceMenu(WORLD).filter((m) => m.choice !== 'newyear' && m.choice !== 'world-student' && m.choice !== 'world-champs');
 const EDITION_RULE: Record<RaceChoice, { baseEdition: number; baseYear: number }> = {
   izumo: RACES.izumo.editionRule,
   zennihon: RACES.zennihon.editionRule,
@@ -24,6 +24,8 @@ const EDITION_RULE: Record<RaceChoice, { baseEdition: number; baseYear: number }
   'hakone-qualifier': QUALIFIERS.hakoneQualifier.editionRule,
   'zennihon-kanto-selection': QUALIFIERS.zennihonKantoSelection.editionRule,
   newyear: RACES.newyear.editionRule,
+  'world-student': WORLD_RACES.student.editionRule,
+  'world-champs': WORLD_RACES.champs.editionRule,
 };
 
 function editionOf(item: RaceMenuItem, season: number): { edition: number; year: number } {

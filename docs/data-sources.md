@@ -104,6 +104,27 @@
 
 - すべて架空。強さ（strength）は `npx vite-node scripts/calibrate.ts newyear 6` で第70回の区間タイムと優勝タイムに合わせた
 
+## 世界学生大会（男子ハーフマラソン）
+
+ファイル：`src/data/world/student.json`（大会名は一般名。国の強さと選手は架空）
+
+- https://japanrunningnews.blogspot.com/2025/07/japan-dominates-half-marathon-world.html（確認日 2026-12-11）：2025年大会の男子ハーフ：優勝 1:02:29（大会記録）、2位 1:02:35、3位 1:02:39、4位 1:02:44
+- https://en.wikipedia.org/wiki/Athletics_at_the_2025_Summer_World_University_Games（確認日 2026-12-11）：男子ハーフの団体は日本 3:07:52、2位 3:13:56、3位 3:17:45
+- https://www.iuau.jp/jigyo/2026/30mhalf.pdf（確認日 2026-12-11）：日本学生ハーフマラソン選手権の要項。ワールドユニバーシティゲームズの日本代表選考競技会を兼ねる
+
+推測した項目：6件（出場国と強さ、毎年あること、コース、1か国3人、代表の基準、気候）
+
+## 世界選手権（男子10000m）
+
+ファイル：`src/data/world/champs.json`（大会名は一般名。国の強さと選手は架空）
+
+- https://worldathletics.org/news/report/world-championships-tokyo-25-report-mens-10000m（確認日 2026-12-11）：2025年の決勝：優勝 28:55.77、2位 28:55.83、3位 28:56.02
+- https://media.aws.iaaf.org/competitiondocuments/pdf/7190593/AT-10K-M-f----.RS6.pdf（確認日 2026-12-11）：2025年の決勝の公式記録。日本は20位 29:33.60、22位 29:41.84
+- https://worldathletics.org/news/report/wch-budapest-23-report-men-10000m（確認日 2026-12-11）：2023年の決勝：優勝 27:51.42
+- https://worldathletics.org/news/report/wch-oregon22-report-men-10000m（確認日 2026-12-11）：2022年の決勝：優勝 27:27.43
+
+推測した項目：5件（出場国と強さ、国の並べ方、代表の基準、卒業後に1回だけあること、気候）
+
 ## 上尾シティハーフマラソン（上尾ハーフ）
 
 ファイル：`src/data/meets/ageo-half.json`

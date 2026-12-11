@@ -177,6 +177,8 @@ export interface RaceRecord {
   rank: number | null;
   /** 区間賞・区間新・PB など */
   marks: string[];
+  /** 記録会の組（0 = いちばん速い組） */
+  heat?: number;
 }
 
 export interface PendingEvent {
@@ -256,6 +258,8 @@ export interface SuccessState {
   trainingCount: Partial<Record<TrainingId, number>>;
   /** 顔の絵を決めるシード（作り直せる） */
   faceSeed: string;
+  /** 世界大会の代表（キー：世界学生大会は「world-student:年目」、卒業後の世界選手権は「world-champs」） */
+  world?: Record<string, { selected: boolean; turn: number }>;
   finished: boolean;
   /** 最後にした練習とそのターン（コンボの判定用。すぐ前のターンのときだけ使う） */
   lastTraining?: TrainingId;

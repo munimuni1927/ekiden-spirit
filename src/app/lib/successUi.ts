@@ -3,7 +3,7 @@
  */
 import type { RaceChoice } from '../../core/race/session';
 import type { SuccessGame } from '../../core/success/game';
-import { meetsAt, turnDate } from '../../core/success/calendar';
+import { halfOfDateRule, meetsAt, TOTAL_TURNS, turnDate, turnInYearOf } from '../../core/success/calendar';
 import type { Ability, Condition } from '../../core/types/runner';
 import { EXP_KINDS, EXP_LABELS, type CompanionDef, type ExpKind } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
@@ -122,6 +122,8 @@ export const RACE_NAMES = (): Record<RaceChoice, string> => {
     'hakone-qualifier': w.hakoneQualifier.names.short,
     'zennihon-kanto-selection': w.zennihonKantoSelection.names.short,
     newyear: w.newyear?.names.short ?? '',
+    'world-student': w.worldStudent?.names.short ?? '',
+    'world-champs': w.worldChamps?.names.short ?? '',
   };
 };
 
@@ -137,6 +139,12 @@ export function plansAt(game: SuccessGame, turn: number): PlanItem[] {
   const choice = probe.teamRaceChoice();
   if (choice) out.push({ kind: 'race', name: RACE_NAMES()[choice] });
   const d = turnDate(turn, game.state.startYear);
+  // 世界学生大会：出られる学年の夏に「代表なら」と出しておく（選ばれなかった年は出さない）
+  const ws = SUCCESS_DATA.world.worldStudent;
+  if (!choice && ws && turn < TOTAL_TURNS && d.turnInYear === turnInYearOf(ws.dateRule.month, halfOfDateRule(ws.dateRule))) {
+    const grade = game.state.player.grade + (d.year - game.date.year);
+    if ((ws.selection.grades ?? []).includes(grade) && game.state.world?.[`world-student:${d.year}`]?.selected !== false) out.push({ kind: 'race', name: `${ws.names.short}（代表なら）` });
+  }
   if (d.month === 8) out.push({ kind: 'camp', name: '夏合宿' });
   for (const m of meetsAt(SUCCESS_DATA.meets, d)) out.push({ kind: 'meet', name: m.meet.names.short });
   return out;
@@ -144,7 +152,7 @@ export function plansAt(game: SuccessGame, turn: number): PlanItem[] {
 
 /** いちばん近い予定（今のターンを含む）。大会 > 合宿 > 記録会 の順に目立たせる */
 export function nextPlan(game: SuccessGame): { item: PlanItem; inTurns: number } | null {
-  const horizon = Math.min(24, game.turnsLeft);
+  const horizon = game.afterGraduation ? 1 : Math.min(24, game.turnsLeft);
   for (let k = 0; k < horizon; k++) {
     const list = plansAt(game, game.state.turn + k);
     const pick = list.find((p) => p.kind === 'race') ?? list.find((p) => p.kind === 'camp') ?? list.find((p) => p.kind === 'meet');

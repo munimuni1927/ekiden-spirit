@@ -1,6 +1,6 @@
 /** 育成メインの上部：カレンダー（年タグ・月・残り）と「次の予定」帯。docs/ui-design.md 4-2 */
 import { useState } from 'react';
-import type { SuccessGame } from '../../../core/success/game';
+import type { SuccessGame, WorldStatusView } from '../../../core/success/game';
 import { turnDate } from '../../../core/success/calendar';
 import { nextPlan, plansAt } from '../../lib/successUi';
 import { IconButton } from '../Button';
@@ -15,14 +15,15 @@ export function Hud({ game, onMenu, onPlan, camp }: { game: SuccessGame; onMenu(
   const turn = game.state.turn;
   const planText = plan ? (plan.inTurns === 0 ? `今回 ${plan.item.name}` : `次 ${plan.item.name} まであと${plan.inTurns}ターン`) : '予定はありません';
   const soon = plan !== null && plan.inTurns <= 1;
+  const grad = game.afterGraduation;
   return (
     <header className="hud">
       <div className="hud__row">
-        <span className={`hud__year ${d.year === 4 ? 'is-last' : ''}`}>
-          <span>{d.year}年目</span>
+        <span className={`hud__year ${d.year >= 4 ? 'is-last' : ''}`}>
+          <span>{grad ? '卒業後' : `${d.year}年目`}</span>
         </span>
         {camp && <span className="hud__camp">合宿中</span>}
-        <span className="hud__date" aria-label={`${d.month}月 ${d.half === 0 ? '前半' : '後半'}`}>
+        {!grad && <span className="hud__date" aria-label={`${d.month}月 ${d.half === 0 ? '前半' : '後半'}`}>
           <span key={`m${d.month}`} className="hud__roll hud__roll--m">
             {d.month}
           </span>
@@ -30,10 +31,8 @@ export function Hud({ game, onMenu, onPlan, camp }: { game: SuccessGame; onMenu(
           <span key={`t${turn}`} className="hud__roll hud__half">
             {d.half === 0 ? '前半' : '後半'}
           </span>
-        </span>
-        <span className="hud__left">
-          残り <b>{game.turnsLeft}</b>ターン
-        </span>
+        </span>}
+        <span className="hud__left">{grad ? '最後のレース' : <>残り <b>{game.turnsLeft}</b>ターン</>}</span>
         <IconButton label="メニュー" className="hud__menu" onClick={onMenu}>
           <IconMenu />
         </IconButton>
@@ -96,7 +95,39 @@ export function CalendarBody({ game }: { game: SuccessGame }) {
         <p className="muted">
           <IconCalendar size={16} /> 旗＝大会 ／ ストップウォッチ＝記録会 ／ テント＝合宿
         </p>
+        <WorldPanel game={game} />
       </div>
     </>
+  );
+}
+
+const WORLD_STATE: Record<WorldStatusView['state'], string> = { before: '選考前', selected: '日本代表', not: '選ばれず', closed: '終了' };
+
+/** 世界大会（日本代表）の基準。どれか 1 つを満たせば代表に選ばれる */
+function WorldPanel({ game }: { game: SuccessGame }) {
+  const list = game.worldStatus();
+  if (list.length === 0) return null;
+  return (
+    <section className="wsel" aria-label="日本代表の選考">
+      <h3 className="wsel__title">日本代表（世界大会）</h3>
+      {list.map((w) => (
+        <div key={w.choice} className={`wsel__race is-${w.state}`}>
+          <div className="wsel__head">
+            <b>{w.name}</b>
+            <span className="wsel__state">{WORLD_STATE[w.state]}</span>
+          </div>
+          {w.when && <small className="wsel__when">{w.when}</small>}
+          <small className="wsel__note">{w.note}</small>
+          <ul className="wsel__list">
+            {w.criteria.map((c) => (
+              <li key={c.label} className={c.met ? 'is-met' : ''}>
+                <span className="wsel__mark" aria-label={c.met ? '達成' : '未達成'}>{c.met ? '✓' : '・'}</span>
+                {c.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { turnDate, formatTurnDate } from '../../core/success/calendar';
+import { TOTAL_TURNS, turnDate, formatTurnDate } from '../../core/success/calendar';
 import { UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
 import { IconChevron, IconGear } from '../components/Icons';
@@ -29,7 +29,7 @@ export function ModesScreen() {
     : last
       ? { parts: partsFromSeed(last.faceSeed ?? cardFaces[last.id] ?? last.runner.id), color: UNIVERSITY_MAP.get(last.runner.universityId)?.color }
       : null;
-  const resumeText = st ? `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}` : ending ? 'つづきから 4年間の終わり' : '選手を育てて、三大駅伝を走ろう';
+  const resumeText = st ? (st.turn >= TOTAL_TURNS ? 'つづきから 卒業後（世界選手権）' : `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}`) : ending ? 'つづきから 4年間の終わり' : '選手を育てて、三大駅伝を走ろう';
 
   const start = () => navigate(st || ending ? 'success' : 'success-new');
   const mg = save.manager;

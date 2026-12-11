@@ -11,7 +11,7 @@ import { BALANCE } from '../balance';
 import { clampStat, overallOf } from '../runner/ability';
 import { Rng } from '../rng';
 import { flatTime } from '../runner/performance';
-import { RaceSession, type RaceChoice } from '../race/session';
+import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
 import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
@@ -45,7 +45,7 @@ import {
 } from '../types/success';
 import { halfOfDateRule, isCampTurn, TOTAL_TURNS, turnDate, turnInYearOf } from './calendar';
 import { EVENT_LABELS, meetOptions, runMeet, updatePb, type MeetOption, type MeetRunResult } from './meet';
-import type { EventId } from '../types/data';
+import type { EventId, WorldCriterionData, WorldRaceData } from '../types/data';
 import { runSelection, type SelectionRow } from './selection';
 
 const S = BALANCE.success;
@@ -121,7 +121,22 @@ export interface TeamRaceInfo {
   reserve?: boolean;
   /** 大学が出ない（none）とき：その理由。seeded = シード校なので予選会・選考会を走らなくてよい */
   notEntered?: { reason: string; seeded: boolean };
+  /** 世界大会（日本代表として走る） */
+  world?: boolean;
 }
+
+export interface WorldStatusView {
+  choice: 'world-student' | 'world-champs';
+  name: string;
+  event: EventId;
+  /** いつ走るか */
+  when: string;
+  note: string;
+  criteria: { label: string; met: boolean }[];
+  state: 'before' | 'selected' | 'not' | 'closed';
+}
+
+const MEDALS = ['金メダル', '銀メダル', '銅メダル'] as const;
 
 export interface RaceOutcome {
   record: RaceRecord | null;
@@ -135,7 +150,7 @@ function zeroExp(): ExpPoints {
   return { speed: 0, endurance: 0, technique: 0, mental: 0 };
 }
 
-const TEAM_RACES: Exclude<RaceChoice, 'newyear'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class SuccessGame {
   private rng: Rng;
@@ -340,6 +355,12 @@ export class SuccessGame {
     const st = this.state;
     if (st.finished || st.flags.startedTurn === st.turn) return;
     st.flags.startedTurn = st.turn;
+    // 卒業後（世界選手権だけのターン）は練習もイベントもない
+    if (this.afterGraduation) {
+      st.lineup = {};
+      this.save();
+      return;
+    }
     // 練習に来る仲間
     const lineup: Partial<Record<TrainingId, string[]>> = {};
     const pool = this.rng.shuffle([...this.activeCompanions()]);
@@ -698,6 +719,7 @@ export class SuccessGame {
       timeS: result.player.timeS,
       rank: result.player.place,
       marks,
+      heat: opt.heatIndex,
     };
     st.records.push(rec);
     st.flags.actedTurn = st.turn;
@@ -722,6 +744,8 @@ export class SuccessGame {
 
   /** このターンに開かれる大会 */
   teamRaceChoice(): RaceChoice | null {
+    const world = this.worldRaceNow();
+    if (world || this.afterGraduation) return world;
     const w = this.data.world;
     const d = this.date;
     const rule = {
@@ -736,6 +760,7 @@ export class SuccessGame {
 
   private raceNameOf(choice: RaceChoice): string {
     if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
+    if (choice === 'world-student' || choice === 'world-champs') return worldRaceOf(this.data.world, choice)?.names.short ?? '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -775,6 +800,7 @@ export class SuccessGame {
     const choice = this.teamRaceChoice();
     if (!choice) return null;
     if (this.raceSession && this.raceInfo && this.state.flags.raceTurn === this.state.turn) return { session: this.raceSession, info: this.raceInfo };
+    if (choice === 'world-student' || choice === 'world-champs') return this.prepareWorldRace(choice);
     const st = this.state;
     const d = this.date;
     const w = this.data.world;
@@ -892,7 +918,7 @@ export class SuccessGame {
 
   /** 大学が大会に出られない理由（予選会・選考会はシード校なので出ない） */
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
-    if (choice === 'newyear') return { reason: '', seeded: false };
+    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     const zennihon = this.raceNameOf('zennihon');
@@ -957,9 +983,12 @@ export class SuccessGame {
         if (teamRank === 1) st.achievements.push(`${label} 総合優勝`);
       }
     }
+    const world = session.worldData;
     if (qr) {
       const passed = qr.teams.filter((t) => t.passed).map((t) => t.teamId);
-      if (info.choice === 'hakone-qualifier') {
+      if (world) {
+        // 世界大会：予選会の通過はない
+      } else if (info.choice === 'hakone-qualifier') {
         st.season.hakoneQualifier = {
           passed,
           individuals: qr.individuals.map((r) => ({ runnerId: r.runnerId, teamId: r.teamId, name: r.name, timeS: r.timeS, place: r.place })),
@@ -971,24 +1000,33 @@ export class SuccessGame {
       const row = qr.individuals.find((r) => r.runnerId === me);
       if (row) {
         const marks: string[] = [];
-        const ev = info.choice === 'hakone-qualifier' ? 'half' : 'm10000';
+        const ev = world ? world.event : info.choice === 'hakone-qualifier' ? 'half' : 'm10000';
         if (st.player.pb[ev] === undefined || row.timeS < st.player.pb[ev]!) {
           st.player.pb = updatePb(st.player.pb, ev, row.timeS);
           marks.push('自己ベスト');
           this.applyRecords(ev, row.timeS, marks, changes);
         }
-        if (row.place === 1) marks.push('個人1位');
-        record = { turn: st.turn, raceId: info.choice, name: label, detail: info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m', timeS: row.timeS, rank: row.place, marks };
+        const medal = world && row.place <= 3 ? MEDALS[row.place - 1] : null;
+        if (medal) marks.push(medal);
+        else if (row.place === 1) marks.push('個人1位');
+        record = { turn: st.turn, raceId: info.choice, name: label, detail: world ? EVENT_LABELS[world.event] : info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m', timeS: row.timeS, rank: row.place, marks };
         this.rewardRace(row.place, qr.individuals.length, marks, changes);
-        if (row.place === 1) st.achievements.push(`${label} 個人1位`);
+        if (medal) {
+          st.achievements.push(`${label} ${medal}`);
+          this.addExp('all', BALANCE.world.medalExp, changes);
+          changes.push({ text: `${world!.names.short}で${medal}！`, good: true });
+        } else if (row.place === 1) st.achievements.push(`${label} 個人1位`);
+        // 団体（3人の合計）のメダル
+        if (world && world.format.countedTop > 1 && t?.rank && t.rank <= 3) st.achievements.push(`${label} 団体${MEDALS[t.rank - 1]}`);
       }
-      if (t?.passed && (info.participation === 'team')) st.achievements.push(`${label} 通過`);
+      if (!world && t?.passed && (info.participation === 'team')) st.achievements.push(`${label} 通過`);
     }
     if (record) {
       st.records.push(record);
       st.flags.actedTurn = st.turn;
       st.history.push({ turn: st.turn, kind: 'race', text: `${label} ${record.detail} ${record.rank ?? '-'}位` });
-      this.queueAfterRaceEvent();
+      // 卒業後（世界選手権）は大学の監督の講評などのイベントはない
+      if (!this.afterGraduation) this.queueAfterRaceEvent();
     }
     st.flags.raceDoneTurn = st.turn;
     this.raceSession = null;
@@ -1141,6 +1179,169 @@ export class SuccessGame {
     return out;
   }
 
+  // ---------------------------------------------------------------- 世界大会（日本代表）
+
+  /** 4年間が終わったあとの、世界選手権だけのターン */
+  get afterGraduation(): boolean {
+    return this.state.turn >= TOTAL_TURNS;
+  }
+
+  private worldData(choice: 'world-student' | 'world-champs'): WorldRaceData | null {
+    return worldRaceOf(this.data.world, choice);
+  }
+
+  private worldKey(choice: 'world-student' | 'world-champs', year = this.date.year): string {
+    return choice === 'world-student' ? `${choice}:${year}` : choice;
+  }
+
+  /** 世界学生大会が開かれるターン（年度の何ターン目） */
+  private worldTurnInYear(d: WorldRaceData): number {
+    return turnInYearOf(d.dateRule.month, halfOfDateRule(d.dateRule));
+  }
+
+  /** このターンに走る世界大会（代表に選ばれているときだけ） */
+  private worldRaceNow(): RaceChoice | null {
+    const st = this.state;
+    if (this.afterGraduation) return st.world?.[this.worldKey('world-champs')]?.selected ? 'world-champs' : null;
+    const d = this.worldData('world-student');
+    if (!d || this.date.turnInYear !== this.worldTurnInYear(d)) return null;
+    return st.world?.[this.worldKey('world-student')]?.selected ? 'world-student' : null;
+  }
+
+  /** 基準を 1 つずつ見る（atTurn の時点で） */
+  private criterionMet(c: WorldCriterionData, atTurn: number): boolean {
+    const st = this.state;
+    const recent = (r: RaceRecord, within: number) => r.turn <= atTurn && atTurn - r.turn <= within;
+    switch (c.kind) {
+      case 'pb':
+        return (st.player.pb[c.event] ?? Infinity) <= c.maxS;
+      case 'meetPlace':
+        return st.records.some((r) => r.raceId === c.meetId && r.heat === 0 && r.rank !== null && r.rank <= c.maxPlace && recent(r, c.withinTurns));
+      case 'sectionAward':
+        return st.records.some((r) => c.races.includes(r.raceId) && r.marks.includes('区間賞') && recent(r, c.withinTurns));
+      case 'worldPlace':
+        return st.records.some((r) => r.raceId === c.raceId && r.rank !== null && r.rank <= c.maxPlace);
+    }
+  }
+
+  /**
+   * 世界大会の代表選考の様子（予定の画面に出す）。
+   * state：before = まだ決まっていない / selected = 選ばれた / not = 選ばれなかった / closed = もう出られない
+   */
+  worldStatus(): WorldStatusView[] {
+    const st = this.state;
+    const out: WorldStatusView[] = [];
+    const ws = this.worldData('world-student');
+    if (ws) {
+      const grades = ws.selection.grades ?? [];
+      const decide = ws.selection.decideTurnInYear ?? 0;
+      const raceT = this.worldTurnInYear(ws);
+      // 次に代表を決める年（まだ出られる年）
+      let year: number | null = null;
+      for (let y = this.date.year; y <= S.years; y++) {
+        const grade = st.player.grade + (y - this.date.year);
+        if (!grades.includes(grade)) continue;
+        if (y === this.date.year && this.date.turnInYear > raceT) continue;
+        year = y;
+        break;
+      }
+      const dec = year !== null ? st.world?.[this.worldKey('world-student', year)] : undefined;
+      const when = year !== null ? `${year}年目 ${ws.dateRule.month}月（代表は${((decide >> 1) + 3) % 12 + 1}月に決まる）` : '';
+      out.push({
+        choice: 'world-student',
+        name: ws.names.short,
+        event: ws.event,
+        when,
+        note: `${grades.join('・')}年生の夏。どれか1つを満たせば代表に選ばれる`,
+        criteria: ws.selection.criteria.map((c) => ({ label: c.label, met: this.criterionMet(c, st.turn) })),
+        state: year === null ? 'closed' : dec ? (dec.selected ? 'selected' : 'not') : 'before',
+      });
+    }
+    const wc = this.worldData('world-champs');
+    if (wc) {
+      const dec = st.world?.[this.worldKey('world-champs')];
+      out.push({
+        choice: 'world-champs',
+        name: wc.names.short,
+        event: wc.event,
+        when: '4年間を終えたあと（卒業後）',
+        note: 'どれか1つを満たして卒業すれば代表に選ばれる',
+        criteria: wc.selection.criteria.map((c) => ({ label: c.label, met: this.criterionMet(c, st.turn) })),
+        state: dec ? (dec.selected ? 'selected' : 'not') : 'before',
+      });
+    }
+    return out;
+  }
+
+  /** 代表を決める日なら決める（決めたら true＝選ばれた） */
+  private decideWorld(choice: 'world-student' | 'world-champs', out: Change[]): boolean {
+    const st = this.state;
+    const d = this.worldData(choice);
+    if (!d) return false;
+    if (choice === 'world-student') {
+      if (!(d.selection.grades ?? []).includes(st.player.grade) || this.date.turnInYear !== (d.selection.decideTurnInYear ?? 0)) return false;
+    }
+    const key = this.worldKey(choice);
+    if (st.world?.[key]) return st.world[key].selected;
+    const selected = d.selection.criteria.some((c) => this.criterionMet(c, st.turn));
+    st.world = { ...(st.world ?? {}), [key]: { selected, turn: st.turn } };
+    if (selected) {
+      const text = choice === 'world-champs' ? `卒業後、${d.names.short}の日本代表に選ばれた！` : `${d.names.short}の日本代表に選ばれた！`;
+      out.unshift({ text, good: true });
+      st.history.push({ turn: st.turn, kind: 'selection', text });
+      st.achievements.push(`${d.names.short} 日本代表`);
+      this.addExp('all', BALANCE.world.selectedExp, out);
+    } else if (choice === 'world-student') {
+      st.history.push({ turn: st.turn, kind: 'info', text: `${d.names.short}の代表には選ばれなかった` });
+    }
+    return selected;
+  }
+
+  /** 世界大会の準備：日本（自分＋架空の代表）と各国の選手 */
+  private prepareWorldRace(choice: 'world-student' | 'world-champs'): { session: RaceSession; info: TeamRaceInfo } {
+    const st = this.state;
+    const w = this.data.world;
+    const data = this.worldData(choice)!;
+    const me = st.player;
+    const injured = this.injured;
+    const overrides = {
+      rosters: new Map([[data.japan.id, injured ? [] : [me]]]),
+      hakoneStandings: st.season.hakoneStandings,
+      zennihonStandings: st.season.zennihonStandings,
+      myTeamId: data.japan.id,
+    };
+    const session = new RaceSession({ world: w, choice, season: this.date.season, seed: `${st.seed}:race:${st.turn}`, overrides });
+    session.prepare();
+    session.setMyTeam(data.japan.id, true);
+    const team = session.rosters.get(data.japan.id) ?? [];
+    const selection: SelectionRow[] = team.map((r, i) => ({
+      runnerId: r.id,
+      name: r.name,
+      grade: r.grade,
+      isPlayer: r.id === me.id,
+      scoreS: 0,
+      rank: i + 1,
+      selected: true,
+      injured: false,
+      trial: 0,
+      baseRank: i + 1,
+    }));
+    const info: TeamRaceInfo = {
+      choice,
+      name: data.names.short,
+      selection,
+      slots: data.format.maxStartersPerTeam,
+      participation: injured ? 'none' : 'team',
+      myTeamId: data.japan.id,
+      world: true,
+    };
+    if (injured) info.notEntered = { reason: '怪我のため、代表を辞退した', seeded: false };
+    this.raceSession = session;
+    this.raceInfo = info;
+    st.flags.raceTurn = st.turn;
+    return { session, info };
+  }
+
   // ---------------------------------------------------------------- 次のターンへ
 
   /** 次のターンに進める。大会のターンで大会をまだ計算していなければ、ここで計算する */
@@ -1169,10 +1370,14 @@ export class SuccessGame {
     this.raceInfo = null;
     let newYear = false;
     if (st.turn >= TOTAL_TURNS) {
-      st.finished = true;
-    } else if (st.turn % S.turnsPerYear === 0) {
-      newYear = true;
-      this.newYear(changes);
+      // 4年間が終わった：世界選手権の代表に選ばれたら、卒業後に 1 ターンだけ続く
+      if (!(st.turn === TOTAL_TURNS && this.decideWorld('world-champs', changes))) st.finished = true;
+    } else {
+      if (st.turn % S.turnsPerYear === 0) {
+        newYear = true;
+        this.newYear(changes);
+      }
+      this.decideWorld('world-student', changes);
     }
     this.save();
     if (!st.finished) this.beginTurn();

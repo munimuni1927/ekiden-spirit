@@ -44,5 +44,7 @@ export function makeTeamInfo(session: RaceSession): (id: string) => TeamInfo {
 
 /** 表の見出し：ニューイヤー駅伝（実業団）は「チーム」、ほかは「大学」 */
 export function teamWord(): string {
-  return currentParams().get('race') === 'newyear' ? 'チーム' : '大学';
+  const race = currentParams().get('race') ?? '';
+  if (race.startsWith('world-')) return '国';
+  return race === 'newyear' ? 'チーム' : '大学';
 }

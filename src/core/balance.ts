@@ -521,6 +521,17 @@ export const BALANCE = {
     /** 連続で見るときの間隔（秒） */
     cooldownS: 30,
   },
+  /** 世界大会（日本代表）。国ごとの強さ（level）は大会の JSON に置く */
+  world: {
+    /** 国の 2 人目・3 人目は 1 人目より level をこれだけ下げる */
+    countrySpread: 2.5,
+    /** 架空の日本代表どうしの差（mateLevel がいちばん下の人） */
+    mateSpread: 1.5,
+    /** 代表に選ばれたときの経験点（全部の種類に） */
+    selectedExp: 20,
+    /** 世界大会でメダル（3位以内）を取ったときの経験点 */
+    medalExp: 40,
+  },
 } as const;
 
 export type Balance = typeof BALANCE;

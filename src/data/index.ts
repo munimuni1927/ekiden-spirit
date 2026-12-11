@@ -2,7 +2,7 @@
  * データ（JSON）の読み込み口。core や app はここから読む。
  * JSON の型推論は文字列リテラルを string に広げてしまうので、ここで型を付け直す。
  */
-import type { EkidenData, MeetData, QualifierData } from '../core/types/data';
+import type { EkidenData, MeetData, QualifierData, WorldRaceData } from '../core/types/data';
 import type { SpecialAbilityDef } from '../core/types/runner';
 import type { NamePool, University } from '../core/teams/generate';
 import type { CommentaryTemplates } from '../core/commentary/commentary';
@@ -14,6 +14,9 @@ import zennihonKantoSelection from './races/zennihon-kanto-selection.json';
 import izumo from './races/izumo.json';
 import newyear from './races/newyear.json';
 import corporatesJson from './corporate/teams.json';
+import worldStudentJson from './world/student.json';
+import worldChampsJson from './world/champs.json';
+import { worldTeams } from '../core/race/world';
 
 import specialsJson from './abilities/specials.json';
 import universitiesJson from './universities/fictional.json';
@@ -49,7 +52,15 @@ export const CORPORATES: University[] = (corporatesJson as unknown as { teams: U
 export const OB_TEAM: University = { id: 'ob', name: 'OB選抜', short: 'OB選抜', region: '実業団', tier: 'mid', strength: 0, color: '#ff6b1a' };
 
 /** チーム ID → 表示用の情報（大学・実業団・OBチーム） */
-export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM].map((u) => [u.id, u]));
+/** 世界大会（日本代表）：世界学生大会のハーフ、卒業後の世界選手権の 10000m */
+export const WORLD_RACES = {
+  student: worldStudentJson as unknown as WorldRaceData,
+  champs: worldChampsJson as unknown as WorldRaceData,
+};
+/** 世界大会に出る国（表示用。大学と同じ形） */
+export const WORLD_TEAMS: University[] = [...new Map([...worldTeams(WORLD_RACES.student), ...worldTeams(WORLD_RACES.champs)].map((u) => [u.id, u])).values()];
+
+export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM, ...WORLD_TEAMS].map((u) => [u.id, u]));
 
 export const NAMES: NamePool = namesJson as unknown as NamePool;
 

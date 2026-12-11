@@ -51,9 +51,11 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
     const out: { year: number; items: { text: string; crown: boolean }[] }[] = [1, 2, 3, 4].map((y) => ({ year: y, items: [] }));
     for (const r of game.state.records) {
       const y = turnDate(r.turn, game.state.startYear).year;
+      // 卒業後（世界選手権）は 5 枚目のカード
+      if (!out[y - 1]) out.push({ year: y, items: [] });
       out[y - 1].items.push({
         text: `${r.name} ${r.detail} ${r.rank ? `${r.rank}位` : ''} ${formatTime(r.timeS)}`.trim(),
-        crown: r.marks.includes('区間賞'),
+        crown: r.marks.includes('区間賞') || r.marks.includes('金メダル'),
       });
     }
     return out;
@@ -69,7 +71,7 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
           <h1 className="ending__title">4年間のふり返り</h1>
           {byYear.map((y, i) => (
             <div key={y.year} className="yearcard" style={{ '--n': i } as React.CSSProperties}>
-              <b className="yearcard__y">{y.year}年目</b>
+              <b className="yearcard__y">{y.year > 4 ? '卒業後' : `${y.year}年目`}</b>
               <ul>
                 {y.items.length === 0 && <li className="yearcard__none">記録なし</li>}
                 {y.items.map((it, k) => (

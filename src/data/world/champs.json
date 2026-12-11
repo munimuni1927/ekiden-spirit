@@ -1,0 +1,387 @@
+{
+  "kind": "qualifier",
+  "forRace": "world",
+  "ruleSets": [
+    {
+      "id": "world",
+      "editionFrom": 1,
+      "passingTeams": 0,
+      "eligibleRegion": "世界",
+      "note": "世界大会は通過がない。国の順位だけを出す"
+    }
+  ],
+  "id": "world-champs",
+  "stage": "senior",
+  "names": {
+    "official": "世界選手権 男子10000m",
+    "short": "世界選手権",
+    "organizer": "陸上競技の国際連盟（一般名で表記）"
+  },
+  "editionRule": {
+    "baseEdition": 20,
+    "baseYear": 2025
+  },
+  "dateRule": {
+    "month": 9,
+    "half": 0,
+    "rule": "夏〜初秋（2025年は9月14日に決勝）。実際は2年に1回"
+  },
+  "clockStart": "21:30",
+  "event": "m10000",
+  "venue": {
+    "name": "開催国のスタジアム",
+    "surface": "track"
+  },
+  "format": {
+    "maxEntriesPerTeam": 3,
+    "maxStartersPerTeam": 3,
+    "countedTop": 1,
+    "scoring": "sum-time"
+  },
+  "climate": {
+    "tempC": {
+      "mean": 24,
+      "sd": 3
+    },
+    "humidity": {
+      "mean": 65,
+      "sd": 12
+    },
+    "windMs": {
+      "mean": 1,
+      "sd": 0.5
+    },
+    "rainChance": 0.1,
+    "isNight": true
+  },
+  "reference": [
+    {
+      "year": 2022,
+      "individualWinnerS": 1647.43,
+      "note": "優勝 27:27.43、2位 27:27.90"
+    },
+    {
+      "year": 2023,
+      "individualWinnerS": 1671.42,
+      "note": "優勝 27:51.42、2位 27:52.60、3位 27:52.72"
+    },
+    {
+      "year": 2025,
+      "individualWinnerS": 1735.77,
+      "note": "優勝 28:55.77（暑さの中のスローペース）。日本は20位 29:33.60、22位 29:41.84"
+    }
+  ],
+  "japan": {
+    "id": "w-jpn",
+    "name": "日本",
+    "color": "#d7263d",
+    "mates": 2,
+    "mateLevel": 81,
+    "mateFrom": "実業団の代表"
+  },
+  "countries": [
+    {
+      "id": "w-ken",
+      "name": "ケニア",
+      "color": "#1d7a3a",
+      "level": 94,
+      "runners": 3,
+      "names": "ea"
+    },
+    {
+      "id": "w-eth",
+      "name": "エチオピア",
+      "color": "#078930",
+      "level": 94,
+      "runners": 3,
+      "names": "et"
+    },
+    {
+      "id": "w-uga",
+      "name": "ウガンダ",
+      "color": "#f2c200",
+      "level": 93,
+      "runners": 3,
+      "names": "ug"
+    },
+    {
+      "id": "w-eri",
+      "name": "エリトリア",
+      "color": "#4189dd",
+      "level": 90,
+      "runners": 1,
+      "names": "et"
+    },
+    {
+      "id": "w-usa",
+      "name": "アメリカ",
+      "color": "#3c3b6e",
+      "level": 90,
+      "runners": 2,
+      "names": "en"
+    },
+    {
+      "id": "w-fra",
+      "name": "フランス",
+      "color": "#0055a4",
+      "level": 89,
+      "runners": 1,
+      "names": "fr"
+    },
+    {
+      "id": "w-swe",
+      "name": "スウェーデン",
+      "color": "#006aa7",
+      "level": 89,
+      "runners": 1,
+      "names": "de"
+    },
+    {
+      "id": "w-gbr",
+      "name": "イギリス",
+      "color": "#012169",
+      "level": 88,
+      "runners": 1,
+      "names": "en"
+    },
+    {
+      "id": "w-esp",
+      "name": "スペイン",
+      "color": "#aa151b",
+      "level": 88,
+      "runners": 1,
+      "names": "es"
+    },
+    {
+      "id": "w-can",
+      "name": "カナダ",
+      "color": "#d52b1e",
+      "level": 87,
+      "runners": 1,
+      "names": "en"
+    },
+    {
+      "id": "w-aus",
+      "name": "オーストラリア",
+      "color": "#00843d",
+      "level": 87,
+      "runners": 1,
+      "names": "en"
+    },
+    {
+      "id": "w-ger",
+      "name": "ドイツ",
+      "color": "#555555",
+      "level": 86,
+      "runners": 1,
+      "names": "de"
+    },
+    {
+      "id": "w-bel",
+      "name": "ベルギー",
+      "color": "#c8a400",
+      "level": 86,
+      "runners": 1,
+      "names": "fr"
+    }
+  ],
+  "namePools": {
+    "ea": {
+      "surnames": [
+        "キベット",
+        "ロノ",
+        "ケモイ",
+        "ランガト",
+        "ムタイ",
+        "コエチ",
+        "ビウォット",
+        "サング"
+      ],
+      "givenNames": [
+        "ダニエル",
+        "サムソン",
+        "ジョセフ",
+        "ベナード",
+        "コリンズ",
+        "ヴィクター",
+        "ギデオン",
+        "アモス"
+      ]
+    },
+    "et": {
+      "surnames": [
+        "ゲブレ",
+        "テスファイ",
+        "ギルマ",
+        "デミセ",
+        "アレム",
+        "タデセ",
+        "ワケネ",
+        "メコネン"
+      ],
+      "givenNames": [
+        "ヨハネス",
+        "ダウィト",
+        "テフェラ",
+        "ビルハヌ",
+        "ハゴス",
+        "ネガシ",
+        "ゼラレム",
+        "ソロモン"
+      ]
+    },
+    "ug": {
+      "surnames": [
+        "オティム",
+        "チェボイ",
+        "キロンボ",
+        "ムワンガ",
+        "オケロ",
+        "セビ",
+        "ナブワ"
+      ],
+      "givenNames": [
+        "ロナルド",
+        "ジョエル",
+        "スティーブン",
+        "ドリック",
+        "アイザック",
+        "フレッド",
+        "ジュリアス"
+      ]
+    },
+    "en": {
+      "surnames": [
+        "ハリス",
+        "ベネット",
+        "クーパー",
+        "モリス",
+        "リード",
+        "ウォード",
+        "ブルックス",
+        "ペイン"
+      ],
+      "givenNames": [
+        "ライアン",
+        "ジェイク",
+        "ネイサン",
+        "ルーク",
+        "オーウェン",
+        "カイル",
+        "トビー",
+        "ギャレット"
+      ]
+    },
+    "es": {
+      "surnames": [
+        "ガルシア",
+        "モレノ",
+        "ロペス",
+        "ルイス",
+        "ナバロ",
+        "ベガ",
+        "オルテガ"
+      ],
+      "givenNames": [
+        "パブロ",
+        "ハビエル",
+        "ディエゴ",
+        "アドリアン",
+        "マテオ",
+        "イケル",
+        "ラウル"
+      ]
+    },
+    "fr": {
+      "surnames": [
+        "ルロワ",
+        "ベルナール",
+        "モロー",
+        "フォンテーヌ",
+        "ガルニエ",
+        "ルフェーブル",
+        "ブラン"
+      ],
+      "givenNames": [
+        "ルカ",
+        "テオ",
+        "アントワーヌ",
+        "バティスト",
+        "ユーゴ",
+        "クレマン",
+        "マキシム"
+      ]
+    },
+    "de": {
+      "surnames": [
+        "ベルガー",
+        "ハルトマン",
+        "リンドクヴィスト",
+        "ニールセン",
+        "ブラント",
+        "ストロム",
+        "コヴァルスキ"
+      ],
+      "givenNames": [
+        "ヨナス",
+        "エリック",
+        "フェリックス",
+        "ラッセ",
+        "ニクラス",
+        "オスカー",
+        "ヤクブ"
+      ]
+    }
+  },
+  "selection": {
+    "criteria": [
+      {
+        "kind": "pb",
+        "event": "m10000",
+        "maxS": 1650,
+        "label": "10000mの自己ベストが 27:30.0 以内"
+      },
+      {
+        "kind": "pb",
+        "event": "m5000",
+        "maxS": 790,
+        "label": "5000mの自己ベストが 13:10.0 以内"
+      },
+      {
+        "kind": "worldPlace",
+        "raceId": "world-student",
+        "maxPlace": 1,
+        "label": "世界学生大会で優勝"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://worldathletics.org/news/report/world-championships-tokyo-25-report-mens-10000m",
+      "checkedAt": "2026-12-11",
+      "note": "2025年の男子10000m決勝（9月14日）：優勝 28:55.77、2位 28:55.83、3位 28:56.02"
+    },
+    {
+      "url": "https://media.aws.iaaf.org/competitiondocuments/pdf/7190593/AT-10K-M-f----.RS6.pdf",
+      "checkedAt": "2026-12-11",
+      "note": "2025年の男子10000m決勝の公式記録。日本は20位 29:33.60、22位 29:41.84"
+    },
+    {
+      "url": "https://worldathletics.org/news/report/wch-budapest-23-report-men-10000m",
+      "checkedAt": "2026-12-11",
+      "note": "2023年の男子10000m決勝：優勝 27:51.42、2位 27:52.60、3位 27:52.72"
+    },
+    {
+      "url": "https://worldathletics.org/news/report/wch-oregon22-report-men-10000m",
+      "checkedAt": "2026-12-11",
+      "note": "2022年の男子10000m決勝：優勝 27:27.43、2位 27:27.90"
+    }
+  ],
+  "estimated": [
+    "countries / level: 決勝に出る国と強さはゲーム用に決めた（24人）。2022・2023年の優勝タイム（27分30秒〜50秒ごろ）に合うように scripts/calibrate-world.ts で合わせた",
+    "format: 1か国3人まで。国の順位はいちばん上の選手の順位で並べる（ゲーム用）",
+    "selection: 代表の基準はゲーム用（実際の参加標準記録は 27:00.00 で、世界ランキングでも選ばれる）",
+    "dateRule: 実際は2年に1回。ゲームでは4年間を終えたあと、選ばれたら1回だけ走る",
+    "climate: 夜の決勝・初秋の平年並みとして決めた"
+  ]
+}

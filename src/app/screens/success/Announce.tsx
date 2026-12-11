@@ -38,6 +38,11 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
   };
   const selUpsets = sel.filter((r) => r.tag && !r.isPlayer).map((r) => ({ name: `${r.name}（${r.grade}年）`, label: r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag as 'gekokujo' | 'bakuteki'] }));
   if (info.notEntered && info.participation === 'none') return { rows: [], reserves: [], upsets: [] };
+  if (info.world) {
+    // 世界大会：日本代表（自分のほかは架空の代表。学年は出さない）
+    const rows = sel.map((r, i) => ({ label: `${i + 1}`, runnerId: r.runnerId, name: r.name, grade: r.isPlayer ? r.grade : null, isPlayer: r.isPlayer }));
+    return { rows, reserves: [], upsets: [] };
+  }
   if (session.ekidenData && session.myOrder().length > 0) {
     // 駅伝の区間：選考レースで区間に入った（下剋上）・大抜擢
     const oc = info.orderChanges;
@@ -149,7 +154,9 @@ export function Announce({
   const myTag = info.selection.find((r) => r.isPlayer)?.tag;
   const oc = info.orderChanges;
   const me = game.state.player.id;
-  const outroText = out
+  const outroText = info.world && !out
+    ? `${first}、日の丸を背負って走ってこい。相手は世界だ。`
+    : out
     ? out.seeded
       ? 'うちはシード校だ。本番に向けて、しっかり力をためておけ。'
       : '悔しいが、これが今の力だ。この悔しさを次にぶつけろ。'
@@ -179,7 +186,7 @@ export function Announce({
     <div className={`announce ${shake ? 'is-shake' : ''}`}>
       <header className="announce__head">
         <b>{gameName}</b>
-        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : info.reserve && phase === 'outro' ? '補欠' : 'メンバー発表'}</span>
+        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : info.reserve && phase === 'outro' ? '補欠' : info.world ? '日本代表' : 'メンバー発表'}</span>
         {phase === 'reveal' && shown >= 1 && (
           <Button className="btn--small announce__all" onClick={showAll}>
             すべて表示

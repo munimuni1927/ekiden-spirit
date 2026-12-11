@@ -1,0 +1,499 @@
+{
+  "kind": "qualifier",
+  "forRace": "world",
+  "ruleSets": [
+    {
+      "id": "world",
+      "editionFrom": 1,
+      "passingTeams": 0,
+      "eligibleRegion": "世界",
+      "note": "世界大会は通過がない。国の順位だけを出す"
+    }
+  ],
+  "id": "world-student",
+  "stage": "student",
+  "names": {
+    "official": "世界学生競技大会 男子ハーフマラソン",
+    "short": "世界学生大会",
+    "organizer": "大学スポーツの国際連盟（一般名で表記）"
+  },
+  "editionRule": {
+    "baseEdition": 32,
+    "baseYear": 2025
+  },
+  "dateRule": {
+    "month": 7,
+    "half": 1,
+    "rule": "7月下旬（2025年はハーフマラソンが7月27日）。実際は2年に1回"
+  },
+  "clockStart": "08:00",
+  "event": "half",
+  "venue": {
+    "name": "開催都市の公道コース",
+    "surface": "road"
+  },
+  "course": {
+    "distanceKm": 21.0975,
+    "elevation": [
+      {
+        "km": 0,
+        "altitude": 40
+      },
+      {
+        "km": 5,
+        "altitude": 46
+      },
+      {
+        "km": 10.5,
+        "altitude": 40
+      },
+      {
+        "km": 16,
+        "altitude": 46
+      },
+      {
+        "km": 21.0975,
+        "altitude": 40
+      }
+    ],
+    "elevationEstimated": true,
+    "description": "大会ごとに開催都市が変わるため、ゆるい起伏の公道コースとして扱う"
+  },
+  "format": {
+    "maxEntriesPerTeam": 3,
+    "maxStartersPerTeam": 3,
+    "countedTop": 3,
+    "scoring": "sum-time"
+  },
+  "climate": {
+    "tempC": {
+      "mean": 21,
+      "sd": 3
+    },
+    "humidity": {
+      "mean": 65,
+      "sd": 12
+    },
+    "windMs": {
+      "mean": 2.5,
+      "sd": 1
+    },
+    "rainChance": 0.2,
+    "isNight": false
+  },
+  "reference": [
+    {
+      "year": 2025,
+      "individualWinnerS": 3749,
+      "topTeamTotalS": 11272,
+      "note": "優勝 1:02:29（大会記録）。団体は日本が3人合計 3:07:52 で金、2位の国は 3:13:56、3位は 3:17:45"
+    }
+  ],
+  "japan": {
+    "id": "w-jpn",
+    "name": "日本",
+    "color": "#d7263d",
+    "mates": 2,
+    "mateLevel": 81,
+    "mateFrom": "ほかの大学の代表"
+  },
+  "countries": [
+    {
+      "id": "w-tur",
+      "name": "トルコ",
+      "color": "#c8102e",
+      "level": 78,
+      "runners": 2,
+      "names": "tr"
+    },
+    {
+      "id": "w-ken",
+      "name": "ケニア",
+      "color": "#1d7a3a",
+      "level": 77,
+      "runners": 3,
+      "names": "ea"
+    },
+    {
+      "id": "w-uga",
+      "name": "ウガンダ",
+      "color": "#f2c200",
+      "level": 76,
+      "runners": 2,
+      "names": "ug"
+    },
+    {
+      "id": "w-chn",
+      "name": "中国",
+      "color": "#de2910",
+      "level": 75,
+      "runners": 3,
+      "names": "zh"
+    },
+    {
+      "id": "w-rsa",
+      "name": "南アフリカ",
+      "color": "#007a4d",
+      "level": 74,
+      "runners": 2,
+      "names": "en"
+    },
+    {
+      "id": "w-mex",
+      "name": "メキシコ",
+      "color": "#006847",
+      "level": 74,
+      "runners": 3,
+      "names": "es"
+    },
+    {
+      "id": "w-kor",
+      "name": "韓国",
+      "color": "#0047a0",
+      "level": 73,
+      "runners": 3,
+      "names": "ko"
+    },
+    {
+      "id": "w-usa",
+      "name": "アメリカ",
+      "color": "#3c3b6e",
+      "level": 73,
+      "runners": 3,
+      "names": "en"
+    },
+    {
+      "id": "w-fra",
+      "name": "フランス",
+      "color": "#0055a4",
+      "level": 73,
+      "runners": 3,
+      "names": "fr"
+    },
+    {
+      "id": "w-ita",
+      "name": "イタリア",
+      "color": "#009246",
+      "level": 73,
+      "runners": 3,
+      "names": "it"
+    },
+    {
+      "id": "w-esp",
+      "name": "スペイン",
+      "color": "#aa151b",
+      "level": 72,
+      "runners": 3,
+      "names": "es"
+    },
+    {
+      "id": "w-ger",
+      "name": "ドイツ",
+      "color": "#555555",
+      "level": 72,
+      "runners": 3,
+      "names": "de"
+    },
+    {
+      "id": "w-pol",
+      "name": "ポーランド",
+      "color": "#dc143c",
+      "level": 71,
+      "runners": 2,
+      "names": "de"
+    },
+    {
+      "id": "w-ind",
+      "name": "インド",
+      "color": "#ff9933",
+      "level": 71,
+      "runners": 3,
+      "names": "in"
+    }
+  ],
+  "namePools": {
+    "ea": {
+      "surnames": [
+        "キベット",
+        "ロノ",
+        "ケモイ",
+        "ランガト",
+        "ムタイ",
+        "コエチ",
+        "ビウォット",
+        "サング"
+      ],
+      "givenNames": [
+        "ダニエル",
+        "サムソン",
+        "ジョセフ",
+        "ベナード",
+        "コリンズ",
+        "ヴィクター",
+        "ギデオン",
+        "アモス"
+      ]
+    },
+    "ug": {
+      "surnames": [
+        "オティム",
+        "チェボイ",
+        "キロンボ",
+        "ムワンガ",
+        "オケロ",
+        "セビ",
+        "ナブワ"
+      ],
+      "givenNames": [
+        "ロナルド",
+        "ジョエル",
+        "スティーブン",
+        "ドリック",
+        "アイザック",
+        "フレッド",
+        "ジュリアス"
+      ]
+    },
+    "tr": {
+      "surnames": [
+        "ユルマズ",
+        "カヤ",
+        "デミル",
+        "シャヒン",
+        "チェリク",
+        "アイドゥン",
+        "オズテュルク"
+      ],
+      "givenNames": [
+        "メフメト",
+        "エムレ",
+        "ブラク",
+        "オヌル",
+        "ハカン",
+        "ケレム",
+        "ムラト"
+      ]
+    },
+    "zh": {
+      "familyFirst": true,
+      "surnames": [
+        "ワン",
+        "リー",
+        "チャン",
+        "リウ",
+        "チェン",
+        "ヤン",
+        "ジャオ"
+      ],
+      "givenNames": [
+        "ハオ",
+        "ウェイ",
+        "ジエ",
+        "レイ",
+        "ポン",
+        "ユー",
+        "ミン"
+      ]
+    },
+    "ko": {
+      "familyFirst": true,
+      "surnames": [
+        "キム",
+        "イ",
+        "パク",
+        "チェ",
+        "チョン",
+        "カン",
+        "ユン"
+      ],
+      "givenNames": [
+        "ミンジュン",
+        "ソンホ",
+        "ジフン",
+        "ドンヒョン",
+        "テヤン",
+        "ヒョヌ",
+        "ジュウォン"
+      ]
+    },
+    "en": {
+      "surnames": [
+        "ハリス",
+        "ベネット",
+        "クーパー",
+        "モリス",
+        "リード",
+        "ウォード",
+        "ブルックス",
+        "ペイン"
+      ],
+      "givenNames": [
+        "ライアン",
+        "ジェイク",
+        "ネイサン",
+        "ルーク",
+        "オーウェン",
+        "カイル",
+        "トビー",
+        "ギャレット"
+      ]
+    },
+    "es": {
+      "surnames": [
+        "ガルシア",
+        "モレノ",
+        "ロペス",
+        "ルイス",
+        "ナバロ",
+        "ベガ",
+        "オルテガ"
+      ],
+      "givenNames": [
+        "パブロ",
+        "ハビエル",
+        "ディエゴ",
+        "アドリアン",
+        "マテオ",
+        "イケル",
+        "ラウル"
+      ]
+    },
+    "fr": {
+      "surnames": [
+        "ルロワ",
+        "ベルナール",
+        "モロー",
+        "フォンテーヌ",
+        "ガルニエ",
+        "ルフェーブル",
+        "ブラン"
+      ],
+      "givenNames": [
+        "ルカ",
+        "テオ",
+        "アントワーヌ",
+        "バティスト",
+        "ユーゴ",
+        "クレマン",
+        "マキシム"
+      ]
+    },
+    "it": {
+      "surnames": [
+        "リッチ",
+        "コロンボ",
+        "マリーニ",
+        "ガッロ",
+        "コンティ",
+        "ヴィターリ"
+      ],
+      "givenNames": [
+        "マッテオ",
+        "ロレンツォ",
+        "ダヴィデ",
+        "ジャコモ",
+        "ピエトロ",
+        "エリア"
+      ]
+    },
+    "de": {
+      "surnames": [
+        "ベルガー",
+        "ハルトマン",
+        "リンドクヴィスト",
+        "ニールセン",
+        "ブラント",
+        "ストロム",
+        "コヴァルスキ"
+      ],
+      "givenNames": [
+        "ヨナス",
+        "エリック",
+        "フェリックス",
+        "ラッセ",
+        "ニクラス",
+        "オスカー",
+        "ヤクブ"
+      ]
+    },
+    "in": {
+      "surnames": [
+        "シャルマ",
+        "クマール",
+        "シン",
+        "ヤダフ",
+        "パテル"
+      ],
+      "givenNames": [
+        "アルジュン",
+        "ラフル",
+        "ヴィクラム",
+        "ロハン",
+        "カラン"
+      ]
+    }
+  },
+  "selection": {
+    "grades": [
+      3,
+      4
+    ],
+    "decideTurnInYear": 4,
+    "criteria": [
+      {
+        "kind": "meetPlace",
+        "meetId": "gakusei-half",
+        "maxPlace": 3,
+        "withinTurns": 24,
+        "label": "学生ハーフ（この1年）で3位以内"
+      },
+      {
+        "kind": "pb",
+        "event": "half",
+        "maxS": 3690,
+        "label": "ハーフの自己ベストが 1:01:30 以内"
+      },
+      {
+        "kind": "pb",
+        "event": "m10000",
+        "maxS": 1680,
+        "label": "10000mの自己ベストが 28:00.0 以内"
+      },
+      {
+        "kind": "sectionAward",
+        "races": [
+          "izumo",
+          "zennihon",
+          "hakone"
+        ],
+        "withinTurns": 24,
+        "label": "三大駅伝（この1年）で区間賞"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://japanrunningnews.blogspot.com/2025/07/japan-dominates-half-marathon-world.html",
+      "checkedAt": "2026-12-11",
+      "note": "2025年大会の男子ハーフ：優勝 1:02:29（大会記録）、2位 1:02:35、3位 1:02:39、4位 1:02:44。上位を日本の学生が占めた"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Athletics_at_the_2025_Summer_World_University_Games",
+      "checkedAt": "2026-12-11",
+      "note": "2025年大会の陸上競技。男子ハーフの団体は日本 3:07:52、2位 3:13:56、3位 3:17:45"
+    },
+    {
+      "url": "https://www.iuau.jp/jigyo/2026/30mhalf.pdf",
+      "checkedAt": "2026-12-11",
+      "note": "日本学生ハーフマラソン選手権の要項。ワールドユニバーシティゲームズの日本代表選考競技会を兼ねる"
+    }
+  ],
+  "estimated": [
+    "countries / level: 出場国と強さはゲーム用に決めた（実際の出場国・人数は大会ごとに違う）。2025年の上位のタイムに合うように scripts/calibrate-world.ts で合わせた",
+    "dateRule: 実際は2年に1回（奇数年）。ゲームでは3年・4年の夏に毎年ある",
+    "course: 開催都市ごとにコースが違うため、ゆるい起伏の公道コースにした",
+    "format: 1か国3人・3人の合計で団体順位（実際のエントリー人数の上限は確かめていない）",
+    "selection: 代表の選び方はゲーム用の基準（実際は日本学生ハーフなどの結果から学連が選ぶ）",
+    "climate: 7月下旬の朝のヨーロッパの都市の平年並みとして決めた"
+  ]
+}

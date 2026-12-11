@@ -242,6 +242,53 @@ export interface QualifierData {
   estimated: string[];
 }
 
+// ---------------------------------------------------------------- 世界大会（日本代表）
+
+/** 世界大会に出る国（チームとして扱う）。選手は架空の名前で毎回作る */
+export interface WorldCountryData {
+  id: string;
+  name: string;
+  color: string;
+  /** 選手の能力の平均（0〜100）。調整は scripts/calibrate-world.ts で実際のタイムに合わせる */
+  level: number;
+  /** 出る人数 */
+  runners: number;
+  /** 名前を取る名前の組（namePools のキー） */
+  names: string;
+}
+
+/** 代表に選ばれる基準（どれか 1 つを満たせば選ばれる） */
+export type WorldCriterionData =
+  | { kind: 'pb'; event: EventId; maxS: number; label: string }
+  /** 記録会のいちばん速い組で maxPlace 着以内（決める日から withinTurns ターン以内） */
+  | { kind: 'meetPlace'; meetId: string; maxPlace: number; withinTurns: number; label: string }
+  /** 大会の区間賞（withinTurns ターン以内） */
+  | { kind: 'sectionAward'; races: string[]; withinTurns: number; label: string }
+  /** 別の世界大会で maxPlace 位以内 */
+  | { kind: 'worldPlace'; raceId: string; maxPlace: number; label: string };
+
+/**
+ * 世界大会（世界学生大会のハーフ・世界選手権の 10000m）。予選会と同じ一斉スタートの形で、国をチームとして走る。
+ * 大会名は一般名にする（実在の大会のロゴや愛称は使わない）
+ */
+export interface WorldRaceData extends QualifierData {
+  stage: 'student' | 'senior';
+  /** 号砲の時刻（観戦の時計） */
+  clockStart: string;
+  /** 日本チーム。自分のほかに mates 人の架空の日本代表が走る */
+  japan: { id: string; name: string; color: string; mates: number; mateLevel: number; mateFrom: string };
+  countries: WorldCountryData[];
+  /** 架空の名前の組。familyFirst = 姓を先に書く（中国・韓国など）。ほかは「名・姓」 */
+  namePools: Record<string, { surnames: string[]; givenNames: string[]; familyFirst?: boolean }>;
+  selection: {
+    /** 在学中の大会：出られる学年。なし＝卒業後 */
+    grades?: number[];
+    /** 代表を決めるターン（年度の何ターン目。0 = 4月前半）。卒業後の大会は 4 年間が終わったとき */
+    decideTurnInYear?: number;
+    criteria: WorldCriterionData[];
+  };
+}
+
 // ---------------------------------------------------------------- 記録会
 
 export interface MeetHeatData {

@@ -225,7 +225,14 @@ export function ResultScreen() {
             <span className="winner__time">{qualTop.totalS !== null ? formatTime(qualTop.totalS) : ''}</span>
           </div>
         )}
-        {myQual && (
+        {myQual && session.worldData && (
+          // 世界大会：通過はない。団体（3人の合計）か国別の順位とメダル
+          <p className={`my-verdict ${myQual.rank !== null && myQual.rank <= 3 ? 'is-ok' : ''}`}>
+            {info(myTeamId!).name}は {session.worldData.format.countedTop > 1 ? '団体' : '国別'} {myQual.rank ?? '－'}位
+            {myQual.rank !== null && myQual.rank <= 3 && session.worldData.format.countedTop > 1 ? ` ${['金', '銀', '銅'][myQual.rank - 1]}メダル！` : ''}
+          </p>
+        )}
+        {myQual && !session.worldData && (
           <p className={`my-verdict ${myQual.passed ? 'is-ok' : 'is-ng'}`}>
             {info(myTeamId!).name}は {myQual.rank ?? '－'}位 {myQual.passed ? '通過！' : '通過ならず'}
           </p>

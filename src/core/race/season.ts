@@ -5,7 +5,7 @@
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { generateRoster, rollCondition, toParticipant, type NamePool, type University } from '../teams/generate';
-import type { EkidenData, QualifierData } from '../types/data';
+import type { EkidenData, QualifierData,  WorldRaceData } from '../types/data';
 import type { EkidenResult, SimParticipant } from '../types/race';
 import type { Runner, SpecialAbilityDef } from '../types/runner';
 import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
@@ -38,6 +38,9 @@ export interface WorldData {
   newyear?: EkidenData;
   /** 架空の実業団チーム（ニューイヤー駅伝の出場チーム） */
   corporates?: University[];
+  /** 世界大会（日本代表）。育成モードで代表に選ばれたときだけ走る */
+  worldStudent?: WorldRaceData;
+  worldChamps?: WorldRaceData;
 }
 
 export type Rosters = Map<string, Runner[]>;

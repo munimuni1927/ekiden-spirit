@@ -9,7 +9,7 @@ import { BALANCE } from '../balance';
 import { clampStat, overallOf } from '../runner/ability';
 import { flatTime } from '../runner/performance';
 import { Rng } from '../rng';
-import { RaceSession, type RaceChoice } from '../race/session';
+import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { initialHakoneStandings, resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
 import { isAvailable } from '../race/order';
@@ -104,7 +104,7 @@ export interface ManagerRaceInfo {
   myTeamId: string;
 }
 
-const TEAM_RACES: Exclude<RaceChoice, 'newyear'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class ManagerGame {
   private rng: Rng;
@@ -653,6 +653,7 @@ export class ManagerGame {
 
   raceNameOf(choice: RaceChoice): string {
     if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
+    if (choice === 'world-student' || choice === 'world-champs') return worldRaceOf(this.data.world, choice)?.names.short ?? '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -749,7 +750,7 @@ export class ManagerGame {
   }
 
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
-    if (choice === 'newyear') return { reason: '', seeded: false };
+    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     switch (choice) {

@@ -1034,6 +1034,21 @@ html:has(.app[data-screen='cards']) {
 .cal__m { font-size: var(--fs-sm); font-weight: var(--fw-black); }
 .cal__item { display: flex; align-items: center; gap: 2px; font-size: var(--fs-2xs); font-weight: var(--fw-bold); line-height: 1.2; }
 .cal__item--race { color: var(--c-brand); }
+/* 日本代表（世界大会）の選考基準 */
+.wsel { display: flex; flex-direction: column; gap: var(--sp-2); }
+.wsel__title { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-black); }
+.wsel__race { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3); background: var(--c-surface-2); border-radius: var(--r-sm); min-width: 0; }
+.wsel__race.is-selected { background: var(--c-up-soft); border: var(--bw-thick) solid var(--c-up); }
+.wsel__race.is-closed, .wsel__race.is-not { opacity: 0.7; }
+.wsel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.wsel__head b { font-weight: var(--fw-black); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsel__state { flex: none; font-size: var(--fs-2xs); font-weight: var(--fw-black); padding: 0 var(--sp-2); border: 1px solid var(--c-ink); background: var(--c-surface); white-space: nowrap; }
+.wsel__race.is-selected .wsel__state { background: var(--c-up); color: var(--c-on-ink); border-color: var(--c-up); }
+.wsel__when, .wsel__note { color: var(--c-ink-2); font-size: var(--fs-2xs); line-height: 1.3; }
+.wsel__list { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.wsel__list li { display: flex; gap: var(--sp-1); font-size: var(--fs-xs); line-height: 1.3; }
+.wsel__list li.is-met { color: var(--c-up); font-weight: var(--fw-bold); }
+.wsel__mark { flex: none; width: 1em; text-align: center; font-weight: var(--fw-black); }
 .mates { display: flex; flex-direction: column; gap: var(--sp-3); }
 .mate { display: flex; align-items: center; gap: var(--sp-3); }
 .mate__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -1590,7 +1605,7 @@ html:has(.app[data-screen='cards']) {
 .prerace__orderlist { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); }
 .prerace__orderlist li { display: grid; grid-template-columns: 3em 1fr auto; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); background: var(--c-surface); }
 .prerace__orderlist li.is-me { background: var(--c-myteam-soft); font-weight: var(--fw-black); }
-.prerace__foot { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: auto; padding-left: var(--sp-4); padding-right: var(--sp-4); }
+.prerace__foot { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: auto; margin-left: 0; margin-right: 0; padding-left: var(--sp-4); padding-right: var(--sp-4); }
 
 /* 大会のあと：あなたの走り */
 .runcard {
