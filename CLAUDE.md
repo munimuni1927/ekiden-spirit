@@ -22,7 +22,8 @@
 - フェーズ4-2（大会で自分の選手を操作・絆リレー）：完了。仕様は docs/spec.md の 6-2、数値は balance.ts の control
 - フェーズ4-3（3D観戦）：完了。デザインは docs/ui-design.md 5-12、描画は src/app/three/
 - フェーズ4-4a（監督モードの土台：部員・グループ練習・記録会・大会）：完了。仕様は docs/spec.md の 6-3、本体は src/core/manager/、画面は src/app/screens/Manager*.tsx
-- 次は 4-4b（スカウト・評判・予算・年ごとの目標・年度のふり返り）。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-4b（評判・予算・年の目標・夏合宿・スカウト・年度のふり返り）：完了。数値は balance.ts の manager
+- 次は 4-4c（個別の声かけイベント・指示の回数制限など）。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）

@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/core/balance';
 import { ManagerGame } from '../src/core/manager/game';
 import type { ManagerState } from '../src/core/types/manager';
-import { MEETS } from '../src/data/index';
-import { WORLD } from '../src/data/world';
+import { MANAGER_DATA } from '../src/data/manager';
 
-const DATA = { world: WORLD, meets: MEETS };
+const DATA = MANAGER_DATA;
 const newGame = (seed = 'm1', years: number | null = 10) => ManagerGame.create(DATA, { universityId: 'kikyo', startYear: 2027, seed, years });
 
 describe('監督モード', () => {
@@ -51,5 +50,32 @@ describe('監督モード', () => {
     for (let i = 0; i < 30 && !g.state.finished; i++) g.advance();
     expect(g.state.finished).toBe(true);
     expect(g.state.turn).toBe(BALANCE.success.turnsPerYear);
+  });
+
+  it('夏合宿・スカウト・年度のふり返り：予算を使い、勧誘した選手の一部が春に入部し、目標の判定が残る', { timeout: 120_000 }, () => {
+    const g = newGame('scout');
+    expect(g.state.goal.text.length).toBeGreaterThan(0);
+    const budget0 = g.state.budget;
+    while (!g.campOpen) g.advance();
+    const camp = g.campOptions()[0];
+    g.chooseCamp(camp.def.id);
+    expect(g.state.budget).toBe(budget0 - BALANCE.manager.campCost);
+    expect(g.campOpen).toBe(false);
+    while (!g.scoutOpen) g.advance();
+    const list = g.scoutList();
+    expect(list).toHaveLength(BALANCE.manager.scoutCandidates);
+    const before = g.state.budget;
+    for (const c of list.slice(0, 6)) expect(g.toggleScout(c.id)).toBe(true);
+    expect(g.state.budget).toBe(before - 6 * BALANCE.manager.scoutCost);
+    while (g.date.year === 1) g.advance();
+    const review = g.state.pendingReview!;
+    expect(review.year).toBe(1);
+    expect(typeof review.goal.achieved).toBe('boolean');
+    const scouted = review.freshmen.filter((x) => x.stars !== null).length;
+    expect(scouted).toBe(g.state.reviews[0].freshmen.filter((x) => x.stars !== null).length);
+    expect(review.freshmen).toHaveLength(Math.max(BALANCE.manager.freshmenPerYear, scouted));
+    expect(g.state.scouts).toHaveLength(0);
+    g.closeReview();
+    expect(g.state.pendingReview).toBeNull();
   });
 });

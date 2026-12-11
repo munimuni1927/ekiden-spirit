@@ -13,16 +13,27 @@ import { RaceSession, type RaceChoice } from '../race/session';
 import { initialHakoneStandings, resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
 import { isAvailable } from '../race/order';
-import { generateRoster, type University } from '../teams/generate';
-import { halfOfDateRule, meetsAt, turnDate, turnInYearOf } from '../success/calendar';
+import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
+import { halfOfDateRule, isCampTurn, meetsAt, turnDate, turnInYearOf } from '../success/calendar';
 import { EVENT_KM, EVENT_LABELS, updatePb } from '../success/meet';
 import { runSelection } from '../success/selection';
 import type { EventId, MeetData } from '../types/data';
-import type { TurnDate } from '../types/success';
+import type { CampDef, TurnDate } from '../types/success';
 import type { Ability, Runner } from '../types/runner';
 import { ABILITY_KEYS, GROWTH_TYPES } from '../types/runner';
 import { EXP_KINDS, TRAINING_LABELS, type TrainingId } from '../types/success';
-import { GROUP_IDS, GROUP_LABELS, MANAGER_VERSION, type GroupId, type ManagedRunner, type ManagerRaceResult, type ManagerState } from '../types/manager';
+import {
+  GROUP_IDS,
+  GROUP_LABELS,
+  MANAGER_VERSION,
+  type GroupId,
+  type ManagedRunner,
+  type ManagerGoal,
+  type ManagerRaceResult,
+  type ManagerState,
+  type ScoutCandidate,
+  type YearReview,
+} from '../types/manager';
 
 const M = BALANCE.manager;
 const S = BALANCE.success;
@@ -30,6 +41,8 @@ const S = BALANCE.success;
 export interface ManagerData {
   world: WorldData;
   meets: readonly MeetData[];
+  /** 夏合宿の合宿地（育成モードと同じデータ） */
+  camps: readonly CampDef[];
 }
 
 /** 画面に出す「何がどれだけ変わったか」 */
@@ -116,14 +129,202 @@ export class ManagerGame {
       meetDoneTurn: -1,
       finished: false,
       log: [],
+      reputation: univ.strength,
+      budget: M.budgetBase + M.budgetPerRep * univ.strength,
+      goal: { kind: 'qualify', text: '' },
+      camp: null,
+      scouts: [],
+      recruits: [],
+      reviews: [],
+      pendingReview: null,
     };
     const g = new ManagerGame(state, data);
     g.autoGroups();
+    state.goal = g.makeGoal();
     return g;
   }
 
   static load(data: ManagerData, state: ManagerState): ManagerGame {
-    return new ManagerGame(state, data);
+    // 4-4a のセーブ（評判・予算などが無い）も続けられるように
+    const univ = data.world.universities.find((u) => u.id === state.universityId);
+    const rep = univ?.strength ?? 50;
+    state.reputation ??= rep;
+    state.budget ??= M.budgetBase + M.budgetPerRep * rep;
+    state.camp ??= null;
+    state.scouts ??= [];
+    state.recruits ??= [];
+    state.reviews ??= [];
+    state.pendingReview ??= null;
+    const g = new ManagerGame(state, data);
+    state.goal ??= g.makeGoal();
+    return g;
+  }
+
+  // ---------------------------------------------------------------- 評判・目標
+
+  /** 評判の段階（表示用） */
+  get reputationLabel(): string {
+    const r = this.state.reputation;
+    return r >= 85 ? '全国屈指の名門' : r >= 70 ? '強豪' : r >= 55 ? '有力校' : r >= 40 ? '中堅' : '無名';
+  }
+
+  /** 前年の箱根の順位（シード校でなければ null） */
+  private hakoneSeedRank(): number | null {
+    const w = this.data.world;
+    const rs = resolveRuleSet(w.hakone.ruleSets, this.date.season - w.hakone.editionRule.baseYear + w.hakone.editionRule.baseEdition);
+    const i = this.state.season.hakoneStandings.indexOf(this.state.universityId);
+    return i >= 0 && i < rs.field.seeds ? i + 1 : null;
+  }
+
+  /** 年の目標を決める（前年の箱根の順位から） */
+  private makeGoal(): ManagerGoal {
+    const r = this.hakoneSeedRank();
+    const h = this.raceNameOf('hakone');
+    if (r === null) return { kind: 'qualify', text: `${this.raceNameOf('hakone-qualifier')}を通過する` };
+    if (r > 5) return { kind: 'seed', text: `${h}でシード権（10位以内）を取る` };
+    if (r > 1) return { kind: 'top3', text: `${h}で3位以内` };
+    return { kind: 'win', text: `${h}で総合優勝` };
+  }
+
+  /** その年の結果で目標を達成したか */
+  private goalAchieved(goal: ManagerGoal, results: readonly ManagerRaceResult[]): boolean {
+    const hakone = results.find((r) => r.choice === 'hakone');
+    const rank = hakone?.entered ? hakone.rank : null;
+    switch (goal.kind) {
+      case 'qualify':
+        return results.some((r) => r.choice === 'hakone-qualifier' && r.passed) || rank !== null;
+      case 'seed':
+        return rank !== null && rank <= 10;
+      case 'top3':
+        return rank !== null && rank <= 3;
+      case 'win':
+        return rank === 1;
+    }
+  }
+
+  private addReputation(d: number): void {
+    this.state.reputation = Math.max(0, Math.min(100, Math.round((this.state.reputation + d) * 10) / 10));
+  }
+
+  // ---------------------------------------------------------------- 夏合宿
+
+  /** 合宿地を選べるか（7・8月で、その年まだ選んでいない） */
+  get campOpen(): boolean {
+    const d = this.date;
+    return (d.month === 7 || d.month === 8) && this.state.camp?.year !== d.year;
+  }
+
+  campOptions(): { def: CampDef; cost: number; canPay: boolean }[] {
+    if (!this.campOpen) return [];
+    return this.data.camps.map((def) => ({ def, cost: M.campCost, canPay: this.state.budget >= M.campCost }));
+  }
+
+  /** 夏合宿の合宿地を決める（予算を使う） */
+  chooseCamp(id: string): void {
+    const opt = this.campOptions().find((o) => o.def.id === id);
+    if (!opt || !opt.canPay) throw new Error('この合宿地は選べません');
+    this.state.budget -= opt.cost;
+    this.state.camp = { id, year: this.date.year };
+    this.log(`夏合宿は${opt.def.name}に決定（${opt.cost}万円）`, true);
+  }
+
+  /** この年の合宿地（決まっていれば） */
+  get camp(): CampDef | null {
+    const c = this.state.camp;
+    return c && c.year === this.date.year ? (this.data.camps.find((x) => x.id === c.id) ?? null) : null;
+  }
+
+  // ---------------------------------------------------------------- スカウト
+
+  /** スカウトの候補が見られる期間か */
+  get scoutOpen(): boolean {
+    const t = this.date.turnInYear;
+    return t >= M.scoutFrom && t <= M.scoutTo;
+  }
+
+  /** 来てくれる見込み */
+  private scoutChance(stars: number): number {
+    const p = M.scoutChanceBase - M.scoutChancePerStar * stars + M.scoutChancePerRep * (this.state.reputation - 50);
+    return Math.max(M.scoutChanceMin, Math.min(M.scoutChanceMax, p));
+  }
+
+  /** その年の候補（はじめて開いたときに作る） */
+  scoutList(): ScoutCandidate[] {
+    const st = this.state;
+    if (!this.scoutOpen && st.scouts.length === 0) return [];
+    const year = this.date.year;
+    if (st.scouts.length === 0 || !st.scouts[0].id.includes(`-s${year}-`)) {
+      const rng = Rng.fromSeed(`${st.seed}:scout:${year}`);
+      const w = this.data.world;
+      const T = BALANCE.teams;
+      const used = new Set(st.members.map((m) => m.runner.name));
+      const out: ScoutCandidate[] = [];
+      for (let i = 0; i < M.scoutCandidates; i++) {
+        const stars = rng.weighted([1, 2, 3, 4, 5], (x) => [1, 3, 4, 3, 1.2][x - 1]);
+        const mean = T.abilityBase + T.abilityPerStrength * M.scoutStrength + T.gradeSpread[0] + (stars - 3) * M.scoutStarStep;
+        const ability = generateAbility(rng, mean);
+        const runner: Runner = withGrowth(
+          {
+            id: `${st.universityId}-s${year}-${i + 1}`,
+            name: generateName(rng, w.names, used),
+            universityId: st.universityId,
+            grade: 1,
+            ability,
+            specials: [],
+            condition: 0,
+            fatigue: 0,
+            pb: estimatePbs(rng, ability),
+          },
+          st.seed,
+        );
+        delete runner.pb.half;
+        // 見せる★は、できあがった能力から決めなおす（★と能力が食いちがわないように）
+        const shown = Math.max(1, Math.min(5, 3 + Math.round((overallOf(ability) - (mean - (stars - 3) * M.scoutStarStep)) / M.scoutStarStep)));
+        out.push({ id: runner.id, runner, stars: shown, chance: 0, asked: false });
+      }
+      st.scouts = out.sort((a, b) => b.stars - a.stars || overallOf(b.runner.ability) - overallOf(a.runner.ability));
+    }
+    for (const c of st.scouts) if (!c.result) c.chance = Math.round(this.scoutChance(c.stars) * 100) / 100;
+    return st.scouts;
+  }
+
+  get scoutAsked(): number {
+    return this.state.scouts.filter((c) => c.asked).length;
+  }
+
+  /** 勧誘する（予算を使う）。もう一度呼ぶと取りやめ（返金） */
+  toggleScout(id: string): boolean {
+    const c = this.scoutList().find((x) => x.id === id);
+    if (!c || c.result || !this.scoutOpen) return false;
+    if (c.asked) {
+      c.asked = false;
+      this.state.budget += M.scoutCost;
+      return true;
+    }
+    if (this.scoutAsked >= M.scoutMaxAsk || this.state.budget < M.scoutCost) return false;
+    c.asked = true;
+    this.state.budget -= M.scoutCost;
+    return true;
+  }
+
+  /** 2月：勧誘した候補の返事が出る */
+  private decideScouts(out: ManagerChange[]): void {
+    const st = this.state;
+    const rng = Rng.fromSeed(`${st.seed}:scoutdecide:${this.date.year}`);
+    const joined: string[] = [];
+    for (const c of st.scouts) {
+      if (!c.asked || c.result) continue;
+      c.result = rng.chance(this.scoutChance(c.stars)) ? 'joined' : 'declined';
+      if (c.result === 'joined') {
+        st.recruits.push(c.runner);
+        joined.push(`${c.runner.name}（★${c.stars}）`);
+      }
+    }
+    if (st.scouts.some((c) => c.asked)) {
+      const text = joined.length ? `スカウト：${listNames(joined)}が入部を決めた！` : 'スカウト：今年は入部を決めた選手がいなかった';
+      out.push({ text, good: joined.length > 0 });
+      this.log(text, joined.length > 0);
+    }
   }
 
   private save(): void {
@@ -428,6 +629,10 @@ export class ManagerGame {
       const rankText = result.passed !== undefined ? `${result.rank ?? '-'}位で${result.passed ? '通過！' : '敗退'}` : `総合${result.rank ?? '-'}位`;
       this.log(`${info.name} ${rankText}`, result.passed ?? (result.rank !== null && result.rank <= 10));
     } else this.log(`${info.name}：出場なし`);
+    if (info.participation === 'team') {
+      if (result.passed !== undefined) this.addReputation(result.passed ? M.repPass : M.repFail);
+      else if (result.rank !== null) this.addReputation(result.rank === 1 ? M.repWin : result.rank <= 3 ? M.repTop3 : result.rank <= 10 ? M.repTop10 : M.repOutside);
+    }
     st.results.push(result);
     st.raceDoneTurn = st.turn;
     this.raceSession = null;
@@ -452,6 +657,7 @@ export class ManagerGame {
     }
     const meetGroup = st.meetDoneTurn === st.turn ? st.meetGroup : undefined;
     const raced = this.raceChoice() !== null;
+    const campNow = isCampTurn(this.date) ? this.camp : null;
     const ups: string[] = [];
     const hurt: string[] = [];
     for (const m of st.members) {
@@ -475,7 +681,9 @@ export class ManagerGame {
         hurt.push(r.name);
       }
       const def = S.trainings[t];
+      const camp = campNow && t !== 'rest' ? campNow : null;
       const mul =
+        (camp ? (camp.trainingMul[t] ?? S.campMulDefault) : 1) *
         M.expToAbility *
         (S.growthExpMul[r.growth ?? 'normal'][r.grade - 1] ?? 1) *
         (S.conditionTrainMul[r.condition] ?? 1) *
@@ -501,7 +709,7 @@ export class ManagerGame {
         }
       }
       if (up) ups.push(r.name);
-      m.stamina = Math.max(0, Math.min(S.staminaMax, m.stamina + def.stamina));
+      m.stamina = Math.max(0, Math.min(S.staminaMax, m.stamina + (camp && def.stamina < 0 ? def.stamina * camp.staminaMul : def.stamina)));
       // 調子の波
       if (t === 'rest' && this.rng.chance(S.conditionUpChanceRest)) r.condition = Math.min(2, r.condition + 1) as Runner['condition'];
       else if (m.stamina < S.tiredLine && this.rng.chance(S.conditionDownChanceTired)) r.condition = Math.max(-2, r.condition - 1) as Runner['condition'];
@@ -513,11 +721,14 @@ export class ManagerGame {
       this.log(`怪我：${listNames(hurt)}`);
     }
     st.turn++;
+    if (this.date.turnInYear === M.scoutDecide) this.decideScouts(changes);
     this.raceSession = null;
     this.raceInfo = null;
     let newYear = false;
-    if (st.years !== null && st.turn >= st.years * S.turnsPerYear) st.finished = true;
-    else if (st.turn % S.turnsPerYear === 0) {
+    if (st.years !== null && st.turn >= st.years * S.turnsPerYear) {
+      st.finished = true;
+      this.closeYear(this.date.year - 1, [], []);
+    } else if (st.turn % S.turnsPerYear === 0) {
       newYear = true;
       this.newYear(changes);
     }
@@ -532,16 +743,67 @@ export class ManagerGame {
     const graduates = st.members.filter((m) => m.runner.grade >= 4);
     st.members = st.members.filter((m) => m.runner.grade < 4);
     for (const m of st.members) m.runner = { ...m.runner, grade: (m.runner.grade + 1) as Runner['grade'] };
-    const fresh = generateRoster(univ, `${st.seed}:mfresh:${year}`, this.data.world.names, this.data.world.specials, M.freshmenPerYear * 4)
+    // 新入生：スカウトで来た選手と、足りない人数は一般入部（大学の1年生の平均より少し弱い）
+    const recruits = st.recruits.map((r) => ({ ...r, universityId: univ.id }));
+    const stars = new Map(st.scouts.map((c) => [c.id, c.stars]));
+    const walkOns = generateRoster(univ, `${st.seed}:mfresh:${year}`, this.data.world.names, this.data.world.specials, M.freshmenPerYear * 4)
       .filter((r) => r.grade === 1)
-      .slice(0, M.freshmenPerYear)
-      .map((r, i) => withGrowth({ ...r, id: `${univ.id}-m${year}-${i + 1}` }, st.seed));
-    // 同じ名前の部員がいたら、新入生のほうの名前を変えずに ID だけで区別する（名前の重なりはまれ）
+      .slice(0, Math.max(0, M.freshmenPerYear - recruits.length))
+      .map((r, i) => {
+        const a = { ...r.ability };
+        for (const k of ABILITY_KEYS) a[k] = clampStat(a[k] - M.walkOnPenalty);
+        return withGrowth({ ...r, ability: a, id: `${univ.id}-m${year}-${i + 1}` }, st.seed);
+      });
+    const fresh = [...recruits, ...walkOns];
     st.members.push(...fresh.map((r) => ({ runner: r, group: 'C' as GroupId, stamina: S.staminaMax, bank: {} })));
+    this.closeYear(
+      year - 1,
+      graduates.map((m) => m.runner.name),
+      fresh.map((r) => ({ name: r.name, stars: stars.get(r.id) ?? null })),
+    );
+    st.recruits = [];
+    st.scouts = [];
     st.season.zksPassed = undefined;
     st.season.hakoneQualifier = undefined;
+    // 予算と次の目標
+    const income = M.budgetBase + M.budgetPerRep * st.reputation;
+    st.budget = Math.round(Math.min(st.budget + income, income * M.budgetCapYears));
+    st.goal = this.makeGoal();
     out.push({ text: `${year}年目の春。${graduates.length}人が卒業し、${fresh.length}人の新入生が入部した`, good: true });
-    this.log(`${year}年目：卒業${graduates.length}人・新入生${fresh.length}人`);
+    this.log(`${year}年目：卒業${graduates.length}人・新入生${fresh.length}人（スカウト${recruits.length}人）`);
+  }
+
+  /** 年度を閉じる：目標の判定・評判・ふり返りを残す */
+  private closeYear(year: number, graduates: string[], freshmen: YearReview['freshmen']): void {
+    const st = this.state;
+    const results = st.results.filter((r) => r.year === year);
+    const repFrom = st.reputation;
+    const goal = { ...st.goal, achieved: this.goalAchieved(st.goal, results) };
+    const hakone = results.find((r) => r.choice === 'hakone' && r.entered && r.rank !== null);
+    const target = hakone ? 100 - M.repPerRank * hakone.rank! : M.repNoHakone;
+    this.addReputation((target - st.reputation) * M.repPull);
+    if (goal.achieved) {
+      this.addReputation(M.goalRep);
+      st.budget += M.goalBudget;
+    } else this.addReputation(M.goalFailRep);
+    const review: YearReview = {
+      year,
+      goal,
+      results,
+      repFrom: Math.round(repFrom),
+      repTo: Math.round(st.reputation),
+      budget: Math.round(Math.min(st.budget + M.budgetBase + M.budgetPerRep * st.reputation, (M.budgetBase + M.budgetPerRep * st.reputation) * M.budgetCapYears)),
+      graduates,
+      freshmen,
+    };
+    st.reviews.push(review);
+    st.pendingReview = review;
+    this.log(`${year}年目の目標「${goal.text}」${goal.achieved ? '達成！' : 'は届かなかった'}`, goal.achieved);
+  }
+
+  /** ふり返りを見た */
+  closeReview(): void {
+    this.state.pendingReview = null;
   }
 
   private log(text: string, good?: boolean): void {

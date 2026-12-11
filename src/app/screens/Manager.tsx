@@ -1,6 +1,6 @@
 /**
  * 監督モードの画面（docs/spec.md 6-3）。監督室（グループごとの練習・記録会・次の大会）、部員一覧、
- * 大会の登録メンバー、大会の結果、終わりのまとめ。
+ * 大会の登録メンバー、大会の結果、夏合宿・スカウト・年度のふり返り（4-4b）、終わりのまとめ。
  * 大会の観戦・オーダー・結果は、大会モードの画面（order / watch / result）をそのまま使う。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import type { RaceSession } from '../../core/race/session';
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import { formatTurnDate } from '../../core/success/calendar';
-import { GROUP_IDS, GROUP_LABELS, type GroupId } from '../../core/types/manager';
+import { GROUP_IDS, GROUP_LABELS, type GroupId, type YearReview } from '../../core/types/manager';
 import { CONDITION_LABELS } from '../../core/types/runner';
 import { TRAINING_IDS, TRAINING_LABELS } from '../../core/types/success';
 import { UNIVERSITY_MAP } from '../../data';
@@ -22,7 +22,7 @@ import { currentParams, navigate } from '../lib/router';
 import { registerEntry, sessionKey } from '../lib/sessions';
 import { showToast, useGame } from '../store/gameStore';
 
-type View = 'home' | 'roster' | 'race' | 'raceresult';
+type View = 'home' | 'roster' | 'race' | 'raceresult' | 'scout';
 
 export function ManagerScreen() {
   const loaded = useGame((s) => s.loaded);
@@ -44,6 +44,7 @@ function ManagerMain({ game }: { game: ManagerGame }) {
   const [race, setRace] = useState<{ session: RaceSession; info: ManagerRaceInfo } | null>(null);
   const [meetRows, setMeetRows] = useState<{ title: string; rows: ManagerMeetRow[] } | null>(null);
   useReady(!loading);
+  const review = game.state.finished ? null : game.state.pendingReview;
 
   const withLoading = useCallback((msg: string, fn: () => void) => {
     setLoading(msg);
@@ -86,6 +87,7 @@ function ManagerMain({ game }: { game: ManagerGame }) {
   let body;
   if (game.state.finished) body = <Ending game={game} />;
   else if (view === 'roster') body = <Roster game={game} onBack={() => setView('home')} onChange={commit} />;
+  else if (view === 'scout') body = <Scout game={game} onBack={() => setView('home')} onChange={commit} />;
   else if (view === 'race' && race)
     body = (
       <RaceEntry
@@ -110,6 +112,7 @@ function ManagerMain({ game }: { game: ManagerGame }) {
       <Home
         game={game}
         onRoster={() => setView('roster')}
+        onScout={() => setView('scout')}
         onRace={toRace}
         onAdvance={advance}
         onMeet={(key, group) => {
@@ -135,6 +138,18 @@ function ManagerMain({ game }: { game: ManagerGame }) {
           <b>{loading}</b>
         </div>
       )}
+      {review && view === 'home' && (
+        <Modal
+          open
+          onClose={() => {
+            game.closeReview();
+            commit();
+          }}
+          title={`${review.year}年目のふり返り`}
+        >
+          <ReviewBody review={review} />
+        </Modal>
+      )}
       <Modal open={!!meetRows} onClose={() => setMeetRows(null)} title="記録会の結果">
         {meetRows && <MeetTable title={meetRows.title} rows={meetRows.rows} />}
       </Modal>
@@ -147,6 +162,7 @@ function ManagerMain({ game }: { game: ManagerGame }) {
 function Home({
   game,
   onRoster,
+  onScout,
   onRace,
   onAdvance,
   onMeet,
@@ -154,6 +170,7 @@ function Home({
 }: {
   game: ManagerGame;
   onRoster(): void;
+  onScout(): void;
   onRace(): void;
   onAdvance(): void;
   onMeet(key: string, group: GroupId): void;
@@ -167,7 +184,12 @@ function Home({
   const meets = game.meetOptions();
   const [meetKey, setMeetKey] = useState<string | null>(null);
   const [editing, setEditing] = useState<GroupId | null>(null);
+  const [campPick, setCampPick] = useState(false);
   const left = game.yearsLeft;
+  const st = game.state;
+  const camp = game.camp;
+  const campOpen = !raceNow && game.campOpen;
+  const scoutOpen = !raceNow && game.scoutOpen;
   const logs = game.state.log.slice(-4).reverse();
 
   return (
@@ -182,6 +204,20 @@ function Home({
           </span>
         }
       />
+      <div className="mg-status">
+        <span className="mg-status__goal">
+          <small>今年の目標</small>
+          <b>{st.goal.text}</b>
+        </span>
+        <span>
+          <small>評判</small>
+          <b>{game.reputationLabel}</b>
+        </span>
+        <span>
+          <small>予算</small>
+          <b>{st.budget.toLocaleString()}万</b>
+        </span>
+      </div>
       <div className={`mg-next ${raceNow ? 'is-now' : ''}`}>
         {next ? (
           <>
@@ -216,6 +252,29 @@ function Home({
             </button>
           ))}
         </section>
+      )}
+
+      {(campOpen || scoutOpen || (camp && d.month === 8 && !raceNow)) && (
+        <div className="mg-events">
+          {campOpen && (
+            <button type="button" className="mg-event" onClick={() => setCampPick(true)}>
+              <b>夏合宿の場所を決める</b>
+              <small>8月の練習がよく伸びる（{BALANCE.manager.campCost}万円）</small>
+            </button>
+          )}
+          {!campOpen && camp && d.month === 8 && !raceNow && (
+            <div className="mg-event is-done">
+              <b>夏合宿中：{camp.name}</b>
+              <small>練習の伸びが大きい</small>
+            </div>
+          )}
+          {scoutOpen && (
+            <button type="button" className="mg-event mg-event--scout" onClick={onScout}>
+              <b>スカウト（勧誘 {game.scoutAsked}/{BALANCE.manager.scoutMaxAsk}）</b>
+              <small>高校生を誘う。返事は2月</small>
+            </button>
+          )}
+        </div>
       )}
 
       {!raceNow && meets.length > 0 && (
@@ -264,6 +323,29 @@ function Home({
         )}
       </div>
 
+      <Modal open={campPick} onClose={() => setCampPick(false)} title="夏合宿の場所">
+        <div className="mg-trains">
+          {game.campOptions().map(({ def, cost, canPay }) => (
+            <button
+              key={def.id}
+              type="button"
+              className="mg-train mg-train--camp"
+              disabled={!canPay}
+              onClick={() => {
+                game.chooseCamp(def.id);
+                onChange();
+                setCampPick(false);
+              }}
+            >
+              <b>{def.name}</b>
+              <small>
+                {campNote(def.trainingMul)}・{cost}万円{canPay ? '' : '（予算が足りない）'}
+              </small>
+            </button>
+          ))}
+        </div>
+      </Modal>
+
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing ? `${editing}（${GROUP_LABELS[editing]}）の練習` : ''}>
         {editing && (
           <div className="mg-trains">
@@ -291,6 +373,108 @@ function Home({
           </div>
         )}
       </Modal>
+    </div>
+  );
+}
+
+/** 合宿地の得意な練習 */
+function campNote(mul: Partial<Record<string, number>>): string {
+  const good = Object.entries(mul)
+    .filter(([, v]) => (v ?? 0) >= 1.5)
+    .map(([k]) => TRAINING_LABELS[k as keyof typeof TRAINING_LABELS]);
+  return good.length ? `${good.join('・')}がよく伸びる` : 'どの練習もほどよく伸び、疲れにくい';
+}
+
+// ---------------------------------------------------------------- スカウト
+
+function Scout({ game, onBack, onChange }: { game: ManagerGame; onBack(): void; onChange(): void }) {
+  const [, setTick] = useState(0);
+  const list = game.scoutList();
+  const M = BALANCE.manager;
+  const full = game.scoutAsked >= M.scoutMaxAsk;
+  return (
+    <div className="sx-screen mg-scout">
+      <SxHeader title="スカウト" onBack={onBack} sub={<span className="mg-date">{`勧誘 ${game.scoutAsked}/${M.scoutMaxAsk}人・予算 ${game.state.budget.toLocaleString()}万`}</span>} />
+      <p className="mg-note">1人 {M.scoutCost}万円。返事は2月に出て、来てくれた選手は4月に入部します（足りない人数は一般入部）。評判が高いほど来てくれやすい</p>
+      <ul className="mg-list">
+        {list.map((c) => {
+          const r = c.runner;
+          const canAsk = c.asked || (!full && game.state.budget >= M.scoutCost);
+          return (
+            <li key={c.id} className={`mg-row ${c.asked ? 'is-asked' : ''}`}>
+              <span className="mg-row__who">
+                <b>
+                  {r.name} <span className="mg-stars" aria-label={`有望さ ${c.stars}`}>{'★'.repeat(c.stars)}</span>
+                </b>
+                <small>
+                  総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
+                  {r.pb.m5000 ? ` 5千 ${formatTime(r.pb.m5000)}` : ''}
+                </small>
+                <small>来てくれる見込み：{chanceLabel(c.chance)}</small>
+              </span>
+              <Button
+                className={`btn--small mg-ask ${c.asked ? 'is-on' : ''}`}
+                variant={c.asked ? 'ghost' : 'primary'}
+                disabled={!canAsk}
+                aria-pressed={c.asked}
+                onClick={() => {
+                  if (game.toggleScout(c.id)) {
+                    onChange();
+                    setTick((x) => x + 1);
+                  }
+                }}
+              >
+                {c.asked ? '勧誘中' : '勧誘する'}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function chanceLabel(p: number): string {
+  return p >= 0.7 ? '高い' : p >= 0.45 ? 'ふつう' : p >= 0.25 ? '低い' : 'とても低い';
+}
+
+// ---------------------------------------------------------------- 年度のふり返り
+
+function ReviewBody({ review }: { review: YearReview }) {
+  const races = review.results.filter((r) => r.entered);
+  const repDiff = review.repTo - review.repFrom;
+  return (
+    <div className="mg-review">
+      <div className={`mg-review__goal ${review.goal.achieved ? 'is-good' : ''}`}>
+        <small>目標「{review.goal.text}」</small>
+        <b>{review.goal.achieved ? '達成！' : '届かず'}</b>
+      </div>
+      <ul className="mg-years">
+        {races.length ? (
+          races.map((r, i) => (
+            <li key={i}>
+              <b>{r.name.replace(/大学駅伝|駅伝/g, '')}</b>
+              {r.passed !== undefined ? (r.passed ? '通過' : '敗退') : `${r.rank}位`}
+            </li>
+          ))
+        ) : (
+          <li>大会に出られなかった</li>
+        )}
+      </ul>
+      <p className="mg-review__nums">
+        評判 {review.repFrom} → <b>{review.repTo}</b>（{repDiff >= 0 ? '+' : ''}
+        {repDiff}）・来年の予算 <b>{review.budget.toLocaleString()}万</b>
+      </p>
+      {review.graduates.length > 0 && <p className="mg-review__nums">卒業 {review.graduates.length}人：{review.graduates.slice(0, 4).join('、')}{review.graduates.length > 4 ? ` ほか${review.graduates.length - 4}人` : ''}</p>}
+      {review.freshmen.length > 0 && (
+        <p className="mg-review__nums">
+          新入生 {review.freshmen.length}人：
+          {review.freshmen
+            .filter((x) => x.stars !== null)
+            .map((x) => `${x.name}${'★'.repeat(x.stars!)}`)
+            .join('、') || 'スカウトで来た選手はいない'}
+        </p>
+      )}
     </div>
   );
 }
@@ -506,17 +690,21 @@ function Ending({ game }: { game: ManagerGame }) {
   const byYear = new Map<number, typeof game.state.results>();
   for (const r of game.state.results) byYear.set(r.year, [...(byYear.get(r.year) ?? []), r]);
   const wins = game.state.results.filter((r) => r.entered && r.rank === 1 && r.passed === undefined).length;
+  const goals = new Map(game.state.reviews.map((r) => [r.year, !!r.goal.achieved]));
   return (
     <div className="sx-screen mg-ending">
       <SxHeader title="監督生活のまとめ" />
       <div className="mg-result__head is-good">
         <b>{game.state.years}年間おつかれさまでした</b>
-        <small>三大駅伝の優勝 {wins}回</small>
+        <small>
+          三大駅伝の優勝 {wins}回・目標達成 {[...goals.values()].filter(Boolean).length}/{goals.size}年・評判 {game.reputationLabel}
+        </small>
       </div>
       <ul className="mg-years">
         {[...byYear.entries()].map(([y, rs]) => (
           <li key={y}>
             <b>{y}年目</b>
+            {goals.get(y) !== undefined && <span className={`mg-goalmark ${goals.get(y) ? 'is-good' : ''}`}>{goals.get(y) ? '目標達成' : '未達'}</span>}
             {rs
               .filter((r) => r.entered)
               .map((r) => `${r.name.replace(/大学駅伝|駅伝/g, '')} ${r.passed !== undefined ? (r.passed ? '通過' : '敗退') : `${r.rank}位`}`)

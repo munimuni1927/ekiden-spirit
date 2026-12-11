@@ -76,7 +76,7 @@
 }
 .mg-chip.is-on { background: var(--c-brand); color: var(--c-on-brand); }
 
-.mg-log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--c-ink-2); }
+.mg-log { flex: 1 1 0; min-height: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--c-ink-2); }
 .mg-log li { padding: 2px var(--sp-2); border-left: 3px solid var(--c-line); }
 .mg-log li.is-good { border-left-color: var(--c-up); color: var(--c-ink); }
 
@@ -166,3 +166,45 @@
   .mg-meet { gap: var(--sp-1); }
   .mg-meet > small, .mg-log { display: none; }
 }
+
+/* 監督室は画面の高さに合わせ、あまった高さに「最近のできごと」を入る分だけ出す */
+.mg-home { height: 100dvh; }
+.mg-home > * { flex: none; }
+.mg-home > .mg-log { flex: 1 1 0; }
+
+/* 4-4b：目標・評判・予算、夏合宿とスカウト、ふり返り */
+.mg-status { display: grid; grid-template-columns: 1fr auto auto; gap: var(--sp-1) var(--sp-3); align-items: end; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-md); background: var(--c-surface-2); }
+.mg-status > span { display: flex; flex-direction: column; min-width: 0; }
+.mg-status small { font-size: var(--fs-xs); color: var(--c-ink-2); }
+.mg-status b { font-size: var(--fs-sm); white-space: nowrap; }
+.mg-status__goal b { white-space: normal; line-height: 1.3; }
+.mg-events { display: flex; flex-direction: column; gap: var(--sp-1); }
+.mg-event { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--sp-2) var(--sp-3); border: 2px solid var(--c-ink); border-radius: var(--r-md); background: var(--c-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 3px 3px 0 var(--c-ink); border-left: 8px solid var(--c-seed); }
+.mg-event--scout { border-left-color: var(--c-brand); }
+.mg-event.is-done { cursor: default; box-shadow: none; }
+.mg-event b { font-size: var(--fs-body); }
+.mg-event small { font-size: var(--fs-xs); color: var(--c-ink-2); }
+.mg-note { margin: 0; font-size: var(--fs-xs); color: var(--c-ink-2); }
+.mg-stars { color: #e0a400; font-size: var(--fs-xs); letter-spacing: -1px; }
+.mg-row.is-asked { background: var(--c-brand-soft); border-color: var(--c-brand); }
+.mg-ask { flex: none; white-space: nowrap; min-width: 6.5em; }
+.mg-scout { padding-bottom: var(--sp-4); }
+.mg-review { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mg-review__goal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2); border-radius: var(--r-md); background: var(--c-bc); color: var(--c-on-bc); text-align: center; }
+.mg-review__goal b { font-size: var(--fs-h2); }
+.mg-review__goal.is-good b { color: var(--c-myteam); }
+.mg-review__nums { margin: 0; font-size: var(--fs-sm); }
+.mg-goalmark { margin-right: var(--sp-2); padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); background: rgba(0, 0, 0, 0.08); }
+.mg-goalmark.is-good { background: var(--c-seed); color: #fff; }
+@media (max-height: 760px) {
+  .mg-group { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .mg-event small, .mg-meet > small { display: none; }
+}
+@media (max-height: 640px) {
+  .mg-status { padding: 2px var(--sp-3); }
+  .mg-status small, .mg-meet > .band-title { display: none; }
+  .mg-event { padding: var(--sp-1) var(--sp-3); }
+  .mg-event small, .mg-meet > small { display: none; }
+}
+.mg-train--camp { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.mg-train--camp small { text-align: left; }

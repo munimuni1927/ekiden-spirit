@@ -37,6 +37,41 @@ export interface ManagerRaceResult {
   highlights: string[];
 }
 
+/** スカウトの候補（高校生） */
+export interface ScoutCandidate {
+  id: string;
+  runner: Runner;
+  /** 有望さ 1〜5 */
+  stars: number;
+  /** 来てくれる見込み（0〜1。大学の評判で変わる） */
+  chance: number;
+  /** 勧誘した */
+  asked: boolean;
+  /** 返事（2月に出る） */
+  result?: 'joined' | 'declined';
+}
+
+/** その年の目標 */
+export interface ManagerGoal {
+  kind: 'qualify' | 'seed' | 'top3' | 'win';
+  text: string;
+  achieved?: boolean;
+}
+
+/** 年度のふり返り */
+export interface YearReview {
+  year: number;
+  goal: ManagerGoal;
+  results: ManagerRaceResult[];
+  repFrom: number;
+  repTo: number;
+  /** 次の年の予算（万円） */
+  budget: number;
+  graduates: string[];
+  /** 新入生（stars はスカウトで来た選手の有望さ。一般入部は null） */
+  freshmen: { name: string; stars: number | null }[];
+}
+
 export interface ManagerLog {
   turn: number;
   text: string;
@@ -66,4 +101,19 @@ export interface ManagerState {
   meetGroup?: GroupId;
   finished: boolean;
   log: ManagerLog[];
+  /** 大学の評判 0〜100（成績で上下し、スカウトと予算に効く） */
+  reputation: number;
+  /** 予算（万円）。毎年4月に入る。合宿とスカウトに使う */
+  budget: number;
+  /** その年の目標 */
+  goal: ManagerGoal;
+  /** その年の夏合宿（合宿地 ID と何年目か） */
+  camp: { id: string; year: number } | null;
+  /** その年のスカウトの候補 */
+  scouts: ScoutCandidate[];
+  /** 春に入部する選手（スカウトで来てくれた） */
+  recruits: Runner[];
+  reviews: YearReview[];
+  /** まだ見ていないふり返り */
+  pendingReview: YearReview | null;
 }

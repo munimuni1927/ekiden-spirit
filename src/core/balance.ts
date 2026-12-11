@@ -252,6 +252,46 @@ export const BALANCE = {
     meetSd: 0.012,
     meetCondition: 0.004,
     meetStamina: 15,
+    /** 評判 0〜100：はじめは大学の強さと同じ。大会ごとに少し上下し、年度末に「箱根の順位から決まる値」へ repPull の割合だけ近づく */
+    repWin: 2,
+    repTop3: 1,
+    repTop10: 0.5,
+    repOutside: -0.5,
+    repPass: 0.5,
+    repFail: -2,
+    /** 箱根の順位 r から決まる評判 = 100 - repPerRank × r。出られなかった年は repNoHakone */
+    repPull: 0.3,
+    repPerRank: 3.5,
+    repNoHakone: 30,
+    /** 年の目標を達成した／できなかったときの評判と、達成したときの予算の上乗せ（万円） */
+    goalRep: 3,
+    goalFailRep: -3,
+    goalBudget: 200,
+    /** 予算（万円）= budgetBase + budgetPerRep × 評判。毎年4月に入る（使い切らなかったぶんは持ちこす） */
+    budgetBase: 300,
+    budgetPerRep: 6,
+    /** 持ちこせる予算の上限（1年に入る額の何年分） */
+    budgetCapYears: 2,
+    /** 夏合宿の費用（万円）。合宿の月（8月）は練習の伸びが合宿地の倍率になる */
+    campCost: 250,
+    /** スカウト：候補が出る期間（その年の何ターン目から何ターン目まで。10 = 9月前半）、返事が出るターン（20 = 2月前半）、候補の人数、勧誘できる人数、1人の費用（万円） */
+    scoutFrom: 10,
+    scoutTo: 19,
+    scoutDecide: 20,
+    scoutCandidates: 12,
+    scoutMaxAsk: 8,
+    scoutCost: 40,
+    /** 候補の能力：強さ scoutStrength の大学の1年生と同じ平均に、有望さ（★3 が基準）1つにつき scoutStarStep を足す */
+    scoutStrength: 72,
+    scoutStarStep: 4,
+    /** 来てくれる見込み = scoutChanceBase - scoutChancePerStar × ★ + scoutChancePerRep × (評判 - 50)。scoutChanceMin〜Max */
+    scoutChanceBase: 0.95,
+    scoutChancePerStar: 0.14,
+    scoutChancePerRep: 0.012,
+    scoutChanceMin: 0.05,
+    scoutChanceMax: 0.95,
+    /** スカウトで足りない人数は一般入部で埋める。その能力は大学の1年生の平均よりこれだけ低い */
+    walkOnPenalty: 3,
   },
   success: {
     /** 1年のターン数（1ターン＝半月。4月前半が 0） */
