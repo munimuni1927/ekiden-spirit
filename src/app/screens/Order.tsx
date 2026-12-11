@@ -7,7 +7,7 @@ import { Button, IconButton } from '../components/Button';
 import { ElevationChart } from '../components/ElevationChart';
 import { IconInfo } from '../components/Icons';
 import { Modal } from '../components/Modal';
-import { AbilityList, RankBadge, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
+import { AbilityList, RankBadge, RunnerFacts, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
 import { SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
 import { CondMeter } from '../components/success/Gauges';
 import { FaceBox } from '../components/success/Widgets';
@@ -153,6 +153,7 @@ export function OrderScreen() {
             </span>
           ))}
         </div>
+        <RunnerFacts className="leg-card__pb" runner={{ ability: r.ability, pb: r.pb, specials: [] }} focusKm={course ? course.distanceM / 1000 : undefined} />
         <div className="leg-card__specials">
           <SpecialChips ids={r.specials} max={2} onTap={chipTap} onMore={() => setMoreOf(r)} />
         </div>

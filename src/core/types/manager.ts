@@ -132,9 +132,14 @@ export interface ManagerState {
   results: ManagerRaceResult[];
   /** 大会・記録会を済ませたターン */
   raceDoneTurn: number;
+  /** meetsDone が どのターンのものか */
   meetDoneTurn: number;
-  /** 記録会に出たグループ（そのターンは練習しない） */
+  /** 古いセーブの形（1ターンに1グループだけ）。読み込むと meetsDone に移す */
   meetGroup?: GroupId;
+  /** このターンに記録会に出たグループ → 出た記録会（そのターンは練習しない）。グループごとに別の記録会に出せる */
+  meetsDone?: Partial<Record<GroupId, string>>;
+  /** このターンの大会を走った部員（大会のあと、残りのグループを記録会に出すときに除く） */
+  raceRan?: string[];
   finished: boolean;
   log: ManagerLog[];
   /** 大学の評判 0〜100（成績で上下し、スカウトと予算に効く） */

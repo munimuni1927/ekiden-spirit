@@ -2121,3 +2121,46 @@ div.obcard { cursor: default; }
   .sx-home .pred__go { min-height: 32px; padding: 0 var(--sp-3); }
   .sx-home .pred__mates { display: none; }
 }
+/* 発表ボード：名前の右に、その区間の距離に近い自己ベストと特徴を1つ。名前は1行に収める */
+.board__facts { flex: none; margin-left: auto; }
+.board__row.is-open .board__who { min-width: 0; }
+.board__who > b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board__who > small { flex: none; white-space: nowrap; }
+@media (max-width: 400px) {
+  .board__who { gap: var(--sp-1); padding: 0 var(--sp-2); }
+  .board__facts .rfacts__tags { display: none; }
+}
+
+/* 行動の欄：ふだんは包みが無いのと同じ並び */
+.sx-act { display: contents; }
+@media (min-width: 1024px) { .sx-act > * { grid-column: 1; } }
+@media (max-width: 1023px) { .sx-act > * { flex-shrink: 0; } }
+
+/* ===== スマホの横向き：左に舞台と状態、右に練習のコマ（どちらも画面に収め、はみ出す分は列の中でスクロール） ===== */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+  .app[data-screen='success'] .app__screen { max-width: none; }
+  .sx-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    overflow: hidden;
+    --cmd-h: 64px;
+  }
+  .sx-home > .hud { grid-column: 1; grid-row: 1; }
+  .sx-home > .stage { grid-column: 1; grid-row: 2; max-height: none; min-height: 0; }
+  .sx-home > .status { grid-column: 1; grid-row: 3; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3) var(--sp-2); }
+  .sx-home > .gnav { grid-column: 1; grid-row: 4; }
+  .sx-home > .sx-act {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    border-left: var(--bw) solid var(--c-ink);
+  }
+  .sx-home .cmds { gap: var(--sp-1) var(--sp-2); }
+  .sx-home .stage__ad .ad-btn__title { display: none; }
+  .sx-home .stage__ad .ad-btn { min-height: 36px; white-space: nowrap; }
+}
+.announce__upsets { margin-bottom: var(--sp-4); }

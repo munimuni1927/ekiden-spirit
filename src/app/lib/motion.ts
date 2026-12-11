@@ -26,6 +26,12 @@ export function useIsWide(): boolean {
   return useSyncExternalStore(subscribeMq(WIDE), () => matchMedia(WIDE).matches, () => false);
 }
 
+/** 横並びの画面（PC、または携帯を横にしたとき）。観戦は左に3D、右に順位 */
+export const SIDE = '(min-width: 900px), (orientation: landscape) and (max-height: 600px)';
+export function useIsSide(): boolean {
+  return useSyncExternalStore(subscribeMq(SIDE), () => matchMedia(SIDE).matches, () => false);
+}
+
 /** CSS 変数（トークン）の値を読む */
 export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();

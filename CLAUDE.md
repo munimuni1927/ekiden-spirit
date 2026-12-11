@@ -26,6 +26,7 @@
 - フェーズ4-4c（声かけ・相談イベント・信頼で決まるレース中の指示の回数）：完了。相談の文は src/data/manager/talks.json
 - フェーズ4-5（OB駅伝：選手カードでニューイヤー駅伝）：完了。仕様は docs/spec.md の 6-4、大会は src/data/races/newyear.json、実業団は src/data/corporate/、画面は src/app/screens/ObEkiden.tsx
 - フェーズ4-6（世界大会：育成モードで日本代表に選ばれ、世界学生大会・卒業後の世界選手権を走る）：完了。仕様は docs/spec.md の 6-5、大会は src/data/world/、本体は src/core/race/world.ts と success/game.ts
+- フェーズ4-7（携帯の縦・横とパソコンの画面、観戦で順位が見える、監督モードでグループごとに別の大会・記録会、自己ベストと特徴の表示）：完了。画面は docs/ui-design.md 5-18・5-19、監督は spec 6-3 の 4-7
 - 次は未定。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成

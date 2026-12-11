@@ -5,6 +5,7 @@ import { formatTime } from '../../../core/runner/performance';
 import type { SuccessGame, TeamRaceInfo } from '../../../core/success/game';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
+import { RunnerFacts } from '../../components/Parts';
 import { FaceBox } from '../../components/success/Widgets';
 import { TextWindow } from '../../components/success/TextWindow';
 import { animOff, cssMs, useReducedMotion } from '../../lib/motion';
@@ -22,6 +23,8 @@ interface Row {
   isPlayer: boolean;
   /** 下剋上・大抜擢 */
   tag?: 'gekokujo' | 'bakuteki';
+  /** 自己ベストを見る距離（km） */
+  km?: number;
 }
 
 const TAG_LABEL = { gekokujo: '下剋上', bakuteki: '大抜擢' } as const;
@@ -60,6 +63,7 @@ function boardRows(game: SuccessGame, session: RaceSession, info: TeamRaceInfo):
     const rows: Row[] = order.map((id, i) => ({
       label: courses[i]?.label ?? `${i + 1}区`,
       sub: courses[i] ? `${Math.round(courses[i].distanceM / 100) / 10}km` : undefined,
+      km: courses[i] ? courses[i].distanceM / 1000 : undefined,
       runnerId: id,
       name: nameOf(id),
       grade: gradeOf(id),
@@ -94,6 +98,9 @@ export function Announce({
   onTrain(): void;
 }) {
   const { rows, reserves, upsets } = useMemo(() => boardRows(game, session, info), [game, session, info]);
+  const runnerOf = (id: string | null) => (id ? session.runner(id) : undefined);
+  // 予選会・選考会・世界大会は1人あたりの距離（自己ベストの種目を決める）
+  const defaultKm = info.choice === 'zennihon-kanto-selection' || info.choice === 'world-champs' ? 10 : 21.0975;
   const reduced = useReducedMotion();
   const fastFx = useGame((s) => s.ui.fastFx);
   const instant = animOff() || reduced;
@@ -228,6 +235,7 @@ export function Announce({
                     <b>{r.name}</b>
                     {r.grade && <small>{r.grade}年</small>}
                     {r.isPlayer && <span className="my-chip">MY</span>}
+                    {runnerOf(r.runnerId) && <RunnerFacts compact className="board__facts" runner={runnerOf(r.runnerId)!} focusKm={r.km ?? defaultKm} />}
                     {r.tag && <span className={`upset-chip upset-chip--${r.tag}`}>{TAG_LABEL[r.tag]}</span>}
                   </>
                 ) : (

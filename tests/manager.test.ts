@@ -139,4 +139,51 @@ describe('監督モード', () => {
     expect(v.directive(me, 'push')).toBe(true);
     expect(v.directive(me, 'push')).toBe(false);
   });
+
+  it('記録会：同じターンにグループごとに別の記録会に出せ、同じグループは2回出せない', () => {
+    const g = newGame('meet2');
+    while (g.meetOptions().length < 2 && g.state.turn < 24) g.advance();
+    const opts = g.meetOptions();
+    expect(opts.length).toBeGreaterThanOrEqual(2);
+    const a = g.runMeet(opts[0].key, 'A');
+    const b = g.runMeet(opts[1].key, 'B');
+    expect(a.length).toBeGreaterThan(0);
+    expect(b.length).toBeGreaterThan(0);
+    expect(g.meetsDone()).toEqual({ A: opts[0].key, B: opts[1].key });
+    expect(g.meetGroupsOpen()).toEqual(['C']);
+    expect(() => g.runMeet(opts[0].key, 'A')).toThrow();
+    expect(g.meetLabel(opts[0].key)).toBe(opts[0].label);
+    // 記録会に出たグループは練習しない（能力が変わらない）
+    const aIds = new Set(a.map((r) => r.runnerId));
+    const before = g.state.members.filter((m) => aIds.has(m.runner.id)).map((m) => m.runner.ability.speed);
+    g.advance();
+    expect(g.state.members.filter((m) => aIds.has(m.runner.id)).map((m) => m.runner.ability.speed)).toEqual(before);
+    expect(g.meetsDone()).toEqual({});
+  });
+
+  it('大会：グループを選んで登録でき、大会のあとは走らなかった部員だけ記録会に出せる', { timeout: 120_000 }, () => {
+    // 強い大学で出雲（記録会と同じ週）まで進める
+    const g = ManagerGame.create(DATA, { universityId: 'soukyu', startYear: 2027, seed: 'grp', years: 10 });
+    while (g.raceChoice() !== 'izumo') {
+      if (g.raceChoice()) g.finishRace();
+      g.advance();
+    }
+    const choice = g.raceChoice()!;
+    expect(g.meetOptions()).toHaveLength(0); // 大会の前は出せない
+    const slots = g.entrySpec(choice).slots;
+    const fromB = g.autoEntry(choice, ['B']);
+    expect(fromB).toHaveLength(slots);
+    const groupOf = (id: string) => g.state.members.find((m) => m.runner.id === id)!.group;
+    const bCount = g.state.members.filter((m) => m.group === 'B' && !m.runner.injury).length;
+    expect(fromB.filter((id) => groupOf(id) === 'B')).toHaveLength(Math.min(bCount, slots));
+    g.prepareRace(fromB);
+    g.finishRace();
+    const ran = new Set(g.state.raceRan);
+    expect(ran.size).toBeGreaterThan(0);
+    const opts = g.meetOptions();
+    expect(opts.length).toBeGreaterThan(0);
+    const rows = g.meetGroupsOpen().flatMap((grp) => g.runMeet(opts[0].key, grp));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.some((r) => ran.has(r.runnerId))).toBe(false);
+  });
 });

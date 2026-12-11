@@ -1412,6 +1412,7 @@ ol {
   padding: var(--sp-2) var(--sp-4) 0;
 }
 .watch__scroll {
+  position: relative; /* 読み上げ用の隠し文字（absolute）が外にはみ出してページを伸ばさないように */
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -2543,9 +2544,6 @@ ol {
 .watch[data-view="3d"] .course {
   height: clamp(200px, 34dvh, 300px);
 }
-.watch--wide[data-view="3d"] .course {
-  height: clamp(280px, 46dvh, 460px);
-}
 .race3d__hl {
   position: absolute;
   left: var(--sp-2);
@@ -2742,3 +2740,102 @@ ol {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ===== 観戦の横並び（PC・携帯を横にしたとき）：左に3D・コース図と再生の操作、右に指示・順位 ===== */
+@media (orientation: landscape) and (max-height: 600px) {
+  .app[data-screen='watch'] .app__screen { max-width: none; }
+}
+.watch--side {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.watch--side .watch__panel {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.watch--side .course,
+.watch--side[data-view="3d"] .course {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.watch--side .watch__body {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: var(--sp-2) var(--sp-3);
+}
+.watch--side .watch__scroll { border-radius: var(--r-md); }
+.watch--side .controls { grid-column: 1; grid-row: 2; }
+/* 携帯の横向き：高さが足りないので、実況の帯は省き（実況のタブで読める）、指示の欄を詰める */
+@media (orientation: landscape) and (max-height: 600px) {
+  .watch--side .ticker { display: none; }
+  .watch--side .course-strip { height: 36px; }
+  .watch--side .course-strip .tabs { height: 28px; }
+  .watch--side .watch__body .tabs { height: 36px; }
+  .watch--side .directive { min-height: 0; gap: var(--sp-1); }
+  .watch--side .directive__btn { min-height: 36px; }
+}
+
+/* ===== 観戦（携帯の縦・背の低い画面）：順位の表が見える高さを残す ===== */
+@media (orientation: portrait) and (max-height: 760px) {
+  .watch .ticker { display: none; }
+  .watch[data-view="3d"] .course { height: clamp(150px, 27dvh, 300px); }
+  .watch .course-strip { height: 36px; }
+  .watch .course-strip .tabs { height: 28px; }
+  .watch__body { gap: var(--sp-1); }
+  .watch__body .tabs { height: 36px; }
+  .directive { min-height: 0; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); }
+  .directive__btn { min-height: 36px; }
+}
+
+/* ===== 選手の目安（自己ベスト・特徴）：RunnerFacts ===== */
+.rfacts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+}
+.rfacts__pb {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-2);
+  font-family: var(--font-num);
+  color: var(--c-ink-2);
+}
+.rfacts__pb > span { white-space: nowrap; }
+.rfacts__pb small {
+  margin-right: 2px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xs);
+}
+.rfacts__pb .is-focus {
+  color: var(--c-ink);
+  font-weight: var(--fw-black);
+}
+.rfacts__none { color: var(--c-ink-2); }
+.rfacts__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+.rfacts__tags > span {
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.rfacts__trait { background: var(--c-surface-2); color: var(--c-ink); }
+.rfacts__sp--gold { background: var(--c-sp-gold-bg); color: var(--c-sp-gold-fg); border-color: var(--c-sp-gold-bd) !important; }
+.rfacts__sp--blue { background: var(--c-sp-blue-bg); color: var(--c-sp-blue-fg); border-color: var(--c-sp-blue-bd) !important; }
+.rfacts__sp--red { background: var(--c-sp-red-bg); color: var(--c-sp-red-fg); border-color: var(--c-sp-red-bd) !important; }
+.rfacts__more { color: var(--c-ink-2); }
+.rfacts--compact { flex-direction: row; align-items: center; gap: var(--sp-1); flex-wrap: nowrap; }
+.rfacts--compact .rfacts__pb, .rfacts--compact .rfacts__tags { flex-wrap: nowrap; }

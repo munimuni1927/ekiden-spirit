@@ -16,6 +16,7 @@ import { TRAINING_IDS, TRAINING_LABELS } from '../../core/types/success';
 import { UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
+import { RunnerFacts } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
@@ -182,7 +183,16 @@ function Home({
   const raceNow = !!game.raceChoice() && !game.raceDone;
   const groups = game.groups();
   const meets = game.meetOptions();
-  const [meetKey, setMeetKey] = useState<string | null>(null);
+  const [meetKeyRaw, setMeetKey] = useState<string | null>(null);
+  const meetKey = meets.some((m) => m.key === meetKeyRaw) ? meetKeyRaw : null;
+  const meetOpt = meets.find((m) => m.key === meetKey);
+  const meetsDone = Object.entries(game.meetsDone()) as [GroupId, string][];
+  /** グループのいちばん速い持ちタイム（選んだ記録会の種目） */
+  const groupBest = (g: GroupId) => {
+    if (!meetOpt) return null;
+    const ts = st.members.filter((m) => m.group === g && m.runner.pb[meetOpt.event] !== undefined).map((m) => m.runner.pb[meetOpt.event]!);
+    return ts.length ? Math.min(...ts) : null;
+  };
   const [editing, setEditing] = useState<GroupId | null>(null);
   const [campPick, setCampPick] = useState(false);
   const left = game.yearsLeft;
@@ -286,9 +296,18 @@ function Home({
         </div>
       )}
 
-      {!raceNow && meets.length > 0 && (
+      {!raceNow && (meets.length > 0 || meetsDone.length > 0) && (
         <section className="mg-meet" aria-label="記録会">
           <h2 className="band-title">今週の記録会</h2>
+          {meetsDone.length > 0 && (
+            <p className="mg-meet__done">
+              {meetsDone.map(([g, key]) => (
+                <span key={g}>
+                  {g}：{game.meetLabel(key) || '出場済み'}
+                </span>
+              ))}
+            </p>
+          )}
           <div className="mg-chips">
             {meets.map((m) => (
               <button key={m.key} type="button" className={`mg-chip ${meetKey === m.key ? 'is-on' : ''}`} aria-pressed={meetKey === m.key} onClick={() => setMeetKey(m.key)}>
@@ -297,15 +316,21 @@ function Home({
             ))}
           </div>
           {meetKey && (
-            <div className="mg-chips">
-              {GROUP_IDS.map((g) => (
-                <Button key={g} className="btn--small" onClick={() => onMeet(meetKey, g)}>
-                  {g}（{GROUP_LABELS[g]}）を出す
-                </Button>
-              ))}
+            <div className="mg-meetgos">
+              {game.meetGroupsOpen().map((g) => {
+                const best = groupBest(g);
+                return (
+                  <button key={g} type="button" className="mg-meetgo" onClick={() => onMeet(meetKey, g)} aria-label={`${g}グループ（${GROUP_LABELS[g]}）を出す`}>
+                    <b>
+                      {g}を出す<small>{game.meetCount(g)}人</small>
+                    </b>
+                    <small>{best !== null ? `最速 ${formatTime(best)}` : '記録なし'}</small>
+                  </button>
+                );
+              })}
             </div>
           )}
-          <small className="muted">出たグループは、このターンは練習しません</small>
+          {meets.length > 0 && <small className="muted">グループごとに別の記録会に出せます。出たグループは、このターンは練習しません</small>}
         </section>
       )}
 
@@ -582,11 +607,8 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
                 <small>
                   {r.grade}年 総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
                 </small>
-                <small>
-                  {r.injury ? `怪我 あと${r.injury.weeksLeft}ターン` : `体力${Math.round(m.stamina)} ${CONDITION_LABELS[r.condition]}`}
-                  {r.pb.m10000 ? ` 1万 ${formatTime(r.pb.m10000)}` : ''}
-                  {r.pb.half ? ` ハーフ ${formatTime(r.pb.half)}` : ''}
-                </small>
+                <small>{r.injury ? `怪我 あと${r.injury.weeksLeft}ターン` : `体力${Math.round(m.stamina)} ${CONDITION_LABELS[r.condition]}`}</small>
+                <RunnerFacts runner={r} />
               </button>
               <span className="mg-seg" role="radiogroup" aria-label={`${r.name}のグループ`}>
                 {GROUP_IDS.map((g) => (
@@ -668,6 +690,7 @@ function RaceEntry({
   onSkip(): void;
 }) {
   const info = race.info;
+  const focusKm = game.entrySpec(info.choice).km;
   const [ids, setIds] = useState<string[]>(info.entry);
   const list = useMemo(() => [...game.roster()].sort((a, b) => Number(ids.includes(b.runner.id)) - Number(ids.includes(a.runner.id)) || overallOf(b.runner.ability) - overallOf(a.runner.ability)), [game, ids]);
   if (info.participation === 'none' && info.notEntered) {
@@ -690,9 +713,19 @@ function RaceEntry({
   }
   const toggle = (id: string) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length < info.slots ? [...x, id] : x));
   const full = ids.length === info.slots;
+  const groupOf = (id: string) => game.state.members.find((x) => x.runner.id === id)?.group;
+  const PRESETS: { label: string; groups?: GroupId[] }[] = [{ label: 'おすすめ' }, { label: 'A中心', groups: ['A'] }, { label: 'B中心', groups: ['B'] }, { label: 'C中心', groups: ['C'] }, { label: 'B・C', groups: ['B', 'C'] }];
   return (
     <div className="sx-screen mg-race">
       <SxHeader title={`${info.name} 登録メンバー`} onBack={onBack} sub={<span className="mg-count">{`${ids.length} / ${info.slots}人`}</span>} />
+      <div className="mg-chips mg-preset" role="group" aria-label="グループでまとめて選ぶ">
+        {PRESETS.map((p) => (
+          <button key={p.label} type="button" className="mg-chip" onClick={() => setIds(game.autoEntry(info.choice, p.groups))}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <small className="muted mg-preset__note">グループを押すと、そのグループから速い順に選びます（足りない分はほかから）。大会のあと、走らなかったグループは記録会に出せます</small>
       <ul className="mg-list">
         {list.map((m) => {
           const r = m.runner;
@@ -706,12 +739,14 @@ function RaceEntry({
                 </span>
                 <span className="mg-row__who">
                   <b>
+                    <span className="mg-grp">{groupOf(r.id)}</span>
                     <span className="mg-row__name">{r.name}</span>
                     <TrustBadge trust={game.state.members.find((x) => x.runner.id === r.id)?.trust ?? 0} />
                   </b>
                   <small>
                     {r.grade}年 総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)} {hurt ? '怪我' : CONDITION_LABELS[r.condition]}
                   </small>
+                  <RunnerFacts runner={r} focusKm={focusKm} />
                 </span>
               </button>
             </li>

@@ -165,10 +165,12 @@
   .mg-chip { min-height: 36px; font-size: var(--fs-xs); }
   .mg-meet { gap: var(--sp-1); }
   .mg-meet > small, .mg-log { display: none; }
+  .mg-meetgo { min-height: 36px; }
+  .mg-meet .band-title { display: none; }
 }
 
 /* 監督室は画面の高さに合わせ、あまった高さに「最近のできごと」を入る分だけ出す */
-.mg-home { height: 100dvh; }
+.mg-home { flex: none; height: 100dvh; min-height: 0; overflow-y: auto; }
 .mg-home > * { flex: none; }
 .mg-home > .mg-log { flex: 1 1 0; }
 
@@ -245,4 +247,35 @@
   .mode-card { height: 80px; padding-top: var(--sp-2); padding-bottom: var(--sp-2); gap: 2px; }
   .mode-card__name { font-size: var(--fs-sm); }
   .mode-card__sub { font-size: var(--fs-xs); }
+}
+
+/* 記録会：グループごとに別の記録会へ（出たグループの一覧・グループの最速タイム） */
+.mg-meet__done { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--c-ink-2); }
+.mg-meetgos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.mg-meetgo {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-height: var(--tap); padding: 2px var(--sp-1);
+  border: var(--bw) solid var(--c-ink); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-ink); box-shadow: 0 3px 0 var(--c-ink);
+  line-height: 1.25; cursor: pointer;
+}
+.mg-meetgo:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c-ink); }
+.mg-meetgo b { font-size: var(--fs-sm); font-weight: 900; white-space: nowrap; }
+.mg-meetgo b small { margin-left: 2px; font-size: var(--fs-2xs); font-weight: 700; }
+.mg-meetgo > small { font-size: var(--fs-2xs); font-family: var(--font-num); color: var(--c-ink-2); white-space: nowrap; }
+.mg-preset { flex-wrap: wrap; overflow: visible; }
+.mg-preset .mg-chip { min-height: 32px; font-size: var(--fs-xs); }
+.mg-preset__note { font-size: var(--fs-2xs); line-height: 1.4; }
+.mg-grp { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; margin-right: 4px; border-radius: 4px; background: var(--c-ink); color: var(--c-on-ink); font-size: var(--fs-2xs); font-weight: 900; }
+/* 監督室が画面より高いとき：下のボタンは画面の下に残す */
+.mg-home > .mg-actions { position: sticky; bottom: 0; z-index: 2; padding: var(--sp-2) 0; background: var(--c-paper); }
+
+/* PC・スマホの横向き：部員の一覧と登録メンバーは2列に並べて、広い画面を使う */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
+  .app[data-screen='manager'] .app__screen { max-width: var(--app-wide); }
+  .mg-race .mg-list, .mg-roster .mg-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+  .mg-race .mg-list > li { display: flex; }
+  .mg-race .mg-list > li > .mg-row { flex: 1; }
+  /* 監督室・ほかの画面は読みやすい幅のまま真ん中に */
+  .mg-home, .mg-result, .mg-ending, .mg-scout { width: 100%; max-width: 560px; margin: 0 auto; }
 }

@@ -212,129 +212,132 @@ export function Home(p: HomeProps) {
         <ExpWallet exp={st.exp} />
       </section>
 
-      {/* 行動済みなのに結果の表示が無いとき（読み込み直した・ほかの画面から戻った）でも先へ進めるようにする */}
-      {phase === 'idle' && game.acted && (
-        <section className="result-panel">
-          <TextWindow small text="このターンの行動は終わりました。" label="行動済み" />
-          <Button variant="primary" className="result-panel__next" onClick={() => p.afterAction()}>
-            つぎへ！
-          </Button>
-        </section>
-      )}
+      {/* 行動の欄（練習のコマ・予想・結果）。ふだんは並びに影響しない（display: contents）。スマホの横向きでは右の列になる */}
+      <div className="sx-act">
+        {/* 行動済みなのに結果の表示が無いとき（読み込み直した・ほかの画面から戻った）でも先へ進めるようにする */}
+        {phase === 'idle' && game.acted && (
+          <section className="result-panel">
+            <TextWindow small text="このターンの行動は終わりました。" label="行動済み" />
+            <Button variant="primary" className="result-panel__next" onClick={() => p.afterAction()}>
+              つぎへ！
+            </Button>
+          </section>
+        )}
 
-      {phase === 'idle' && !game.acted && raceWeek && (
-        <section className="race-week">
-          <div className="race-week__card">
-            <IconFlag size={28} />
-            <div>
-              <small>今週は</small>
-              <b>{RACE_NAMES()[p.raceChoice!]}</b>
+        {phase === 'idle' && !game.acted && raceWeek && (
+          <section className="race-week">
+            <div className="race-week__card">
+              <IconFlag size={28} />
+              <div>
+                <small>今週は</small>
+                <b>{RACE_NAMES()[p.raceChoice!]}</b>
+              </div>
             </div>
-          </div>
-          <Button variant="primary" onClick={p.onRace} loading={p.loading}>
-            大会へ！
-          </Button>
-        </section>
-      )}
+            <Button variant="primary" onClick={p.onRace} loading={p.loading}>
+              大会へ！
+            </Button>
+          </section>
+        )}
 
-      {phase === 'idle' && !game.acted && !raceWeek && (
-        <>
-          {racePassive && (
-            <div className="race-pass">
-              <span>今回の{RACE_NAMES()[p.raceChoice!]}はメンバー外です</span>
-              <Button className="btn--small" onClick={p.onSpectate}>
-                応援に行く（観戦）
-              </Button>
-            </div>
-          )}
-          <div className="pred" id="pred-band" aria-live="polite">
-            {preview ? (
-              <>
-                <div className="pred__row">
-                  <b className="pred__name">{preview.label}</b>
-                  {preview.combo && <span className="pred__combo">コンボのチャンス「{preview.combo.name}」</span>}
-                  <span className="pred__exp">
-                    {EXP_KINDS.filter((k) => preview.exp[k] > 0).map((k) => (
-                      <span key={k} className={`pred__x pred__x--${k}`}>
-                        {EXP_SHORT[k]}+{preview.exp[k]}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="pred__st">体力 {preview.staminaDelta > 0 ? '+' : '−'}{Math.abs(preview.staminaDelta)}</span>
-                  {preview.injuryPct > 0 && riskOf(preview.injuryPct) !== 'none' && (
-                    <span className="pred__inj">
-                      <IconWarn level={riskOf(preview.injuryPct) as 'mid' | 'high'} size={14} />怪我 {preview.injuryPct}%
-                    </span>
-                  )}
-                  <Button className="btn--small pred__go" onClick={() => run(preview.id)} disabled={!!game.trainingBlocked(preview.id)}>
-                    決定
-                  </Button>
-                </div>
-                {preview.companions.length > 0 && (
-                  <div className="pred__mates">{preview.companions.map((c) => game.companionDef(c)?.name.split(' ')[0]).join('・')}と一緒　友情ボーナス</div>
-                )}
-              </>
-            ) : sel === 'meet' ? (
-              <div className="pred__row">
-                <b className="pred__name">記録会</b>
-                <span className="pred__st">出る記録会を選びます</span>
-                <Button className="btn--small pred__go" onClick={p.onMeet}>
-                  選ぶ
+        {phase === 'idle' && !game.acted && !raceWeek && (
+          <>
+            {racePassive && (
+              <div className="race-pass">
+                <span>今回の{RACE_NAMES()[p.raceChoice!]}はメンバー外です</span>
+                <Button className="btn--small" onClick={p.onSpectate}>
+                  応援に行く（観戦）
                 </Button>
               </div>
-            ) : (
-              <div className="pred__hint">練習を選ぼう（同じボタンをもう一度タップで決定）</div>
             )}
-          </div>
-          <div className="cmds" role="group" aria-label="練習">
-            {TRAINING_IDS.map((id) => (
-              <TrainButton
-                key={id}
-                game={game}
-                id={id}
-                pv={previews.get(id)!}
-                selected={sel === id}
-                blocked={game.trainingBlocked(id)}
-                onTap={() => tapCommand(id)}
-              />
-            ))}
-            <MeetButton selected={sel === 'meet'} reason={meetNone} onTap={() => tapCommand('meet')} />
-          </div>
-        </>
-      )}
+            <div className="pred" id="pred-band" aria-live="polite">
+              {preview ? (
+                <>
+                  <div className="pred__row">
+                    <b className="pred__name">{preview.label}</b>
+                    {preview.combo && <span className="pred__combo">コンボのチャンス「{preview.combo.name}」</span>}
+                    <span className="pred__exp">
+                      {EXP_KINDS.filter((k) => preview.exp[k] > 0).map((k) => (
+                        <span key={k} className={`pred__x pred__x--${k}`}>
+                          {EXP_SHORT[k]}+{preview.exp[k]}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="pred__st">体力 {preview.staminaDelta > 0 ? '+' : '−'}{Math.abs(preview.staminaDelta)}</span>
+                    {preview.injuryPct > 0 && riskOf(preview.injuryPct) !== 'none' && (
+                      <span className="pred__inj">
+                        <IconWarn level={riskOf(preview.injuryPct) as 'mid' | 'high'} size={14} />怪我 {preview.injuryPct}%
+                      </span>
+                    )}
+                    <Button className="btn--small pred__go" onClick={() => run(preview.id)} disabled={!!game.trainingBlocked(preview.id)}>
+                      決定
+                    </Button>
+                  </div>
+                  {preview.companions.length > 0 && (
+                    <div className="pred__mates">{preview.companions.map((c) => game.companionDef(c)?.name.split(' ')[0]).join('・')}と一緒　友情ボーナス</div>
+                  )}
+                </>
+              ) : sel === 'meet' ? (
+                <div className="pred__row">
+                  <b className="pred__name">記録会</b>
+                  <span className="pred__st">出る記録会を選びます</span>
+                  <Button className="btn--small pred__go" onClick={p.onMeet}>
+                    選ぶ
+                  </Button>
+                </div>
+              ) : (
+                <div className="pred__hint">練習を選ぼう（同じボタンをもう一度タップで決定）</div>
+              )}
+            </div>
+            <div className="cmds" role="group" aria-label="練習">
+              {TRAINING_IDS.map((id) => (
+                <TrainButton
+                  key={id}
+                  game={game}
+                  id={id}
+                  pv={previews.get(id)!}
+                  selected={sel === id}
+                  blocked={game.trainingBlocked(id)}
+                  onTap={() => tapCommand(id)}
+                />
+              ))}
+              <MeetButton selected={sel === 'meet'} reason={meetNone} onTap={() => tapCommand('meet')} />
+            </div>
+          </>
+        )}
 
-      {phase === 'running' && <div className="running-note" role="status">トレーニング中…</div>}
+        {phase === 'running' && <div className="running-note" role="status">トレーニング中…</div>}
 
-      {phase === 'result' && outcome && (
-        <section className="result-panel">
-          <TextWindow
-            small
-            text={
-              outcome.injuredTurns > 0
-                ? '足に痛みが……'
-                : outcome.combo
-                  ? `コンボ「${outcome.combo.name}」発動！ ${outcome.combo.note ?? ''}`
-                  : outcome.id === 'rest'
-                    ? 'ゆっくり休んだ！'
-                    : `${TRAINING_LABELS[outcome.id]}をした！`
-            }
-            label="練習の結果"
-          />
-          <ChangeChips changes={outcome.changes} />
-          <AdBox
-            placement="exp_boost"
-            ctx={{ inRace: false, inEvent: false }}
-            onReward={() => {
-              const ch = game.grantAdReward('exp_boost');
-              commit();
-              showToast(ch.map((c) => c.text).join(' ／ '));
-            }}
-          />
-          <Button variant="primary" className="result-panel__next" onClick={() => p.afterAction()}>
-            つぎへ！
-          </Button>
-        </section>
-      )}
+        {phase === 'result' && outcome && (
+          <section className="result-panel">
+            <TextWindow
+              small
+              text={
+                outcome.injuredTurns > 0
+                  ? '足に痛みが……'
+                  : outcome.combo
+                    ? `コンボ「${outcome.combo.name}」発動！ ${outcome.combo.note ?? ''}`
+                    : outcome.id === 'rest'
+                      ? 'ゆっくり休んだ！'
+                      : `${TRAINING_LABELS[outcome.id]}をした！`
+              }
+              label="練習の結果"
+            />
+            <ChangeChips changes={outcome.changes} />
+            <AdBox
+              placement="exp_boost"
+              ctx={{ inRace: false, inEvent: false }}
+              onReward={() => {
+                const ch = game.grantAdReward('exp_boost');
+                commit();
+                showToast(ch.map((c) => c.text).join(' ／ '));
+              }}
+            />
+            <Button variant="primary" className="result-panel__next" onClick={() => p.afterAction()}>
+              つぎへ！
+            </Button>
+          </section>
+        )}
+      </div>
 
       <nav className="gnav" aria-label="メニュー">
         <button type="button" className="gnav__btn" onClick={p.onAbility} disabled={phase !== 'idle'}>

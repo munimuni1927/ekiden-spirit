@@ -9,6 +9,9 @@ import type { TeamInfo } from '../lib/teams';
 import { IconButton } from './Button';
 import { ConditionArrow, IconBack } from './Icons';
 import { navigate, type RouteName } from '../lib/router';
+import { formatTime } from '../../core/runner/performance';
+import { pbEventNear, traitsOf, type PbEvent } from '../../core/runner/traits';
+import type { Runner } from '../../core/types/runner';
 
 /** ランクバッジ（平行四辺形。S は黒地に金文字と金の三角） */
 export function RankBadge({ value, rank, size = 'sm' }: { value?: number; rank?: Rank; size?: 'sm' | 'lg' | 'xl' }) {
@@ -169,5 +172,68 @@ export function ScreenHeader({ title, back, right, sub }: { title: string; back?
       </div>
       {sub && <div className="screen-header__sub">{sub}</div>}
     </header>
+  );
+}
+
+const PB_SHORT: Record<PbEvent, string> = { m5000: '5千', m10000: '1万', half: 'ハーフ' };
+const PB_ORDER: readonly PbEvent[] = ['m5000', 'm10000', 'half'];
+
+/**
+ * 選手を選ぶときの目安：自己ベスト（大会の距離に近い種目を先頭・太字）と特徴（得意な能力・特殊能力）。
+ * ボタンの中にも置けるよう、押せる部品は入れない
+ */
+export function RunnerFacts({
+  runner,
+  focusKm,
+  maxSpecials = 2,
+  compact = false,
+  className = '',
+}: {
+  runner: Pick<Runner, 'ability' | 'pb' | 'specials'>;
+  focusKm?: number;
+  maxSpecials?: number;
+  /** 1行に詰める：自己ベストは大会の距離に近い1種目、特徴は1つ */
+  compact?: boolean;
+  className?: string;
+}) {
+  const focus = focusKm ? pbEventNear(focusKm) : null;
+  const events = focus ? [focus, ...PB_ORDER.filter((e) => e !== focus)] : PB_ORDER;
+  const pbs = events.filter((e) => runner.pb[e] !== undefined).slice(0, compact ? 1 : 3);
+  const traits = traitsOf(runner.ability).slice(0, compact ? 1 : 3);
+  const sps = compact ? [] : sortSpecials(runner.specials);
+  const shown = sps.slice(0, maxSpecials);
+  return (
+    <span className={`rfacts ${compact ? 'rfacts--compact' : ''} ${className}`}>
+      <span className="rfacts__pb">
+        {pbs.length === 0 ? (
+          <span className="rfacts__none">{focus ? `${PB_SHORT[focus]} 記録なし` : '記録なし'}</span>
+        ) : (
+          pbs.map((e) => (
+            <span key={e} className={e === focus ? 'is-focus' : ''}>
+              <small>{PB_SHORT[e]}</small>
+              {formatTime(runner.pb[e]!)}
+            </span>
+          ))
+        )}
+      </span>
+      {(traits.length > 0 || shown.length > 0) && (
+        <span className="rfacts__tags">
+          {traits.map((t) => (
+            <span key={t} className="rfacts__trait">
+              {t}
+            </span>
+          ))}
+          {shown.map((id) => {
+            const d = SPECIALS_MAP.get(id);
+            return d ? (
+              <span key={id} className={`rfacts__sp rfacts__sp--${d.color}`}>
+                {d.name}
+              </span>
+            ) : null;
+          })}
+          {sps.length > shown.length && <span className="rfacts__more">+{sps.length - shown.length}</span>}
+        </span>
+      )}
+    </span>
   );
 }

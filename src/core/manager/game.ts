@@ -587,20 +587,54 @@ export class ManagerGame {
 
   /** このターンに出られる記録会（大会のターン・もう出たターンは無し） */
   meetOptions(): ManagerMeetOption[] {
-    if (this.state.meetDoneTurn === this.state.turn || this.raceChoice()) return [];
+    // 大会の週は、大会が済んでから（走らなかった部員を記録会に出せる）
+    if (this.raceChoice() && !this.raceDone) return [];
+    if (this.meetGroupsOpen().length === 0) return [];
     return meetsAt(this.data.meets, this.date).flatMap(({ meet, index }) =>
       meet.events.map((ev) => ({ key: `${meet.id}:${index}:${ev}`, name: meet.names.short, event: ev, label: `${meet.names.short} ${EVENT_LABELS[ev]}` })),
     );
   }
 
-  /** そのグループ（怪我人のぞく）を記録会に出す。出た選手はこのターンの練習のかわり */
+  /** 記録会の key（大会id:回:種目）から表示名 */
+  meetLabel(key: string): string {
+    const [id, , ev] = key.split(':');
+    const meet = this.data.meets.find((m) => m.id === id);
+    return meet && ev in EVENT_LABELS ? `${meet.names.short} ${EVENT_LABELS[ev as EventId]}` : '';
+  }
+
+  /** このターンに記録会に出たグループ → 記録会の key */
+  meetsDone(): Partial<Record<GroupId, string>> {
+    const st = this.state;
+    if (st.meetDoneTurn !== st.turn) return {};
+    return st.meetsDone ?? (st.meetGroup ? { [st.meetGroup]: '' } : {});
+  }
+
+  /** 記録会に出られる部員か（怪我・このターンの大会を走った部員はのぞく） */
+  private canMeet(m: ManagedRunner): boolean {
+    if (!isAvailable(m.runner)) return false;
+    return !(this.raceDone && (this.state.raceRan ?? []).includes(m.runner.id));
+  }
+
+  /** まだ記録会に出していて、出られる部員がいるグループ */
+  meetGroupsOpen(): GroupId[] {
+    const done = this.meetsDone();
+    return GROUP_IDS.filter((g) => !(g in done) && this.state.members.some((m) => m.group === g && this.canMeet(m)));
+  }
+
+  /** そのグループの、記録会に出られる人数 */
+  meetCount(group: GroupId): number {
+    return this.state.members.filter((m) => m.group === group && this.canMeet(m)).length;
+  }
+
+  /** そのグループ（怪我人・大会を走った部員はのぞく）を記録会に出す。出た選手はこのターンの練習のかわり。グループごとに別の記録会に出せる */
   runMeet(key: string, group: GroupId): ManagerMeetRow[] {
     const opt = this.meetOptions().find((o) => o.key === key);
     if (!opt) throw new Error('この記録会には出られません');
+    if (!this.meetGroupsOpen().includes(group)) throw new Error('このグループはもう記録会に出ました');
     const km = EVENT_KM[opt.event];
     const rows: ManagerMeetRow[] = [];
     for (const m of this.state.members) {
-      if (m.group !== group || !isAvailable(m.runner)) continue;
+      if (m.group !== group || !this.canMeet(m)) continue;
       const r = m.runner;
       const tired = m.stamina < M.tiredLine ? 0.01 : 0;
       const timeS = flatTime(r.ability, km) * (1 + this.rng.normal(0, M.meetSd) - r.condition * M.meetCondition + tired);
@@ -610,8 +644,10 @@ export class ManagerGame {
       rows.push({ runnerId: r.id, name: r.name, grade: r.grade, timeS: Math.round(timeS * 100) / 100, pb: before === undefined || timeS < before });
     }
     rows.sort((a, b) => a.timeS - b.timeS);
-    this.state.meetDoneTurn = this.state.turn;
-    this.state.meetGroup = group;
+    const st = this.state;
+    st.meetsDone = { ...this.meetsDone(), [group]: key };
+    st.meetDoneTurn = st.turn;
+    delete st.meetGroup;
     const pbs = rows.filter((r) => r.pb).length;
     this.log(`${opt.label}に${GROUP_LABELS[group]}グループ${rows.length}人が出場。自己ベスト${pbs}人`, pbs > 0);
     this.save();
@@ -681,17 +717,28 @@ export class ManagerGame {
     return { km, slots: rs.entry.teamEntryMax };
   }
 
-  /** 登録メンバーのおすすめ（その距離の予想タイム順。怪我人はのぞく） */
-  autoEntry(choice: RaceChoice): string[] {
+  /**
+   * 登録メンバーのおすすめ（その距離の予想タイム順。怪我人はのぞく）。
+   * groups を渡すと、そのグループの部員から先に選び、足りなければほかの部員で埋める
+   */
+  autoEntry(choice: RaceChoice, groups?: readonly GroupId[]): string[] {
     const spec = this.entrySpec(choice);
-    return runSelection(
-      this.state.members.map((m) => m.runner),
-      spec.km,
-      spec.slots,
-      50,
-    )
-      .filter((r) => r.selected)
-      .map((r) => r.runnerId);
+    const pick = (ms: readonly ManagedRunner[], n: number) =>
+      n <= 0 || ms.length === 0
+        ? []
+        : runSelection(
+            ms.map((m) => m.runner),
+            spec.km,
+            Math.min(n, ms.length),
+            50,
+          )
+            .filter((r) => r.selected)
+            .map((r) => r.runnerId);
+    if (!groups || groups.length === 0) return pick(this.state.members, spec.slots);
+    const inGroups = this.state.members.filter((m) => groups.includes(m.group) && isAvailable(m.runner));
+    const first = pick(inGroups, spec.slots);
+    const rest = this.state.members.filter((m) => !first.includes(m.runner.id) && isAvailable(m.runner));
+    return [...first, ...pick(rest, spec.slots - first.length)];
   }
 
   /**
@@ -830,6 +877,8 @@ export class ManagerGame {
     }
     st.results.push(result);
     st.raceDoneTurn = st.turn;
+    // 走った部員（駅伝は区間を走った人だけ。補欠は記録会に出せる）
+    st.raceRan = info.participation !== 'team' ? [] : ek ? ek.days.flatMap((x) => x.sections.map((sec) => sec.runnerId)).filter((id) => mine.has(id)) : [...info.entry];
     this.raceSession = null;
     this.raceInfo = null;
     this.save();
@@ -850,7 +899,7 @@ export class ManagerGame {
       const r = this.finishRace();
       changes.push({ text: r.entered ? `${r.name}：${r.passed !== undefined ? (r.passed ? '通過' : '敗退') : `${r.rank ?? '-'}位`}` : `${r.name}：出場なし` });
     }
-    const meetGroup = st.meetDoneTurn === st.turn ? st.meetGroup : undefined;
+    const meetGroups = this.meetsDone();
     const raced = this.raceChoice() !== null;
     const campNow = isCampTurn(this.date) ? this.camp : null;
     const ups: string[] = [];
@@ -864,7 +913,7 @@ export class ManagerGame {
         continue;
       }
       // 大会の週と、記録会に出たグループは練習しない（少し回復）
-      if (raced || m.group === meetGroup) {
+      if (raced || m.group in meetGroups) {
         m.stamina = Math.min(S.staminaMax, m.stamina + M.restRecover);
         continue;
       }

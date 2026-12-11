@@ -12,7 +12,7 @@ import { partsFromSeed } from '../lib/face';
 import { companionParts, playerParts } from '../lib/successUi';
 import { useGame } from '../store/gameStore';
 import { LEG_KIND_LABEL, legKind } from '../lib/course';
-import { useIsWide, useReducedMotion } from '../lib/motion';
+import { useIsSide, useReducedMotion } from '../lib/motion';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate, raceParams } from '../lib/router';
 import { usePreparedEntry, hasNextDay } from '../lib/sessions';
@@ -54,7 +54,8 @@ export function WatchScreen() {
     controlRunnerId: fromSuccess ? sGame!.state.player.id : null,
   });
   const session = entry.session;
-  const wide = useIsWide();
+  // PC・携帯の横向きは、左に3D（コース）、右に指示と順位
+  const side = useIsSide();
   const reduced = useReducedMotion();
   // 3D が観戦のメイン（URL の view=far|near|3d で最初の表示を選べる。スクショ用）
   const [view, setView] = useState<CourseView>(() => {
@@ -96,8 +97,7 @@ export function WatchScreen() {
         { id: 'indiv', label: '個人' },
         { id: 'feed', label: '実況' },
       ];
-  const wideTabs = tabs.filter((t) => t.id !== 'feed' && t.id !== 'rank');
-  const available = wide ? wideTabs : tabs;
+  const available = tabs;
   const noBoardYet = kind === 'heats' && (snap?.board?.rows.length ?? 0) === 0;
   const tab: Tab = tabRaw && available.some((t) => t.id === tabRaw) ? tabRaw : noBoardYet && available.some((t) => t.id === 'indiv') ? 'indiv' : (available[0]?.id ?? 'rank');
 
@@ -203,10 +203,10 @@ export function WatchScreen() {
     ));
 
   return (
-    <div className={`watch ${wide ? 'watch--wide' : ''}`} data-kind={kind} data-view={view}>
+    <div className={`watch ${side ? 'watch--side' : ''}`} data-kind={kind} data-view={view}>
       <div className="watch__panel">
         <Telop viewer={viewer} t={snap?.t ?? 0} />
-        {!wide && <Ticker item={snap?.feed[0]} onOpen={() => setTab('feed')} />}
+        <Ticker item={snap?.feed[0]} onOpen={() => setTab('feed')} />
         <div className="course">
           {view === '3d' && viewer && info ? (
             <Suspense fallback={<div className="race3d race3d--loading">3Dを準備中…</div>}>
@@ -232,7 +232,7 @@ export function WatchScreen() {
               teamInfo={ready ? info : null}
               markers={markers}
               countedTop={countedTop}
-              wide={wide}
+              wide={side}
               view={view === '3d' ? 'far' : view}
               noRipple={reduced}
               ariaLabel={ariaLabel}
@@ -286,32 +286,13 @@ export function WatchScreen() {
         </div>
       </div>
 
-      {wide ? (
-        <div className="watch__body watch__body--wide">
-          <div className="watch__col watch__col--left">
-            {isEkiden ? (
-              <div className="watch__scroll">{rankTable}</div>
-            ) : (
-              <>
-                <Tabs<Tab> label="順位の種類" options={wideTabs} value={tab} onChange={setTab} />
-                <div className="watch__scroll">{panelFor(tab)}</div>
-              </>
-            )}
-          </div>
-          <div className="watch__col watch__col--right">
-            {band}
-            <div className="watch__scroll">{feedPanel}</div>
-          </div>
+      <div className="watch__body">
+        {band}
+        <Tabs<Tab> label="表示の切り替え" options={tabs} value={tab} onChange={setTab} />
+        <div className="watch__scroll" role="tabpanel">
+          {panelFor(tab)}
         </div>
-      ) : (
-        <div className="watch__body">
-          {band}
-          <Tabs<Tab> label="表示の切り替え" options={tabs} value={tab} onChange={setTab} />
-          <div className="watch__scroll" role="tabpanel">
-            {panelFor(tab)}
-          </div>
-        </div>
-      )}
+      </div>
 
       <Controls
         playing={R.playing}
