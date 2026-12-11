@@ -194,7 +194,8 @@ export function AdBox({
       <button type="button" className="ad-btn" onClick={() => setAsk(true)}>
         <span className="ad-btn__tag">▶広告</span>
         <span className="ad-btn__text">
-          {info.title} {info.reward}
+          <span className="ad-btn__title">{info.title} </span>
+          {info.reward}
         </span>
       </button>
       <span className="ad-box__left">今日あと {left}回</span>

@@ -2070,3 +2070,54 @@ div.obcard { cursor: default; }
 }
 .announce__res b { color: var(--c-myteam); }
 .announce__res small { color: var(--c-on-bc-2); }
+
+/* 育成メイン（スマホ）：1画面に収める。舞台（選手の絵）が残りの高さに合わせて縮み、絵もそれに合わせて小さくなる */
+@media (max-width: 1023px) {
+  .sx-home { flex: none; height: 100dvh; min-height: 0; overflow-y: auto; }
+  .sx-home > * { flex-shrink: 0; }
+  .sx-home > .stage {
+    flex: 1 1 var(--stage-h);
+    height: auto;
+    min-height: 88px;
+    max-height: var(--stage-h);
+    container-type: size;
+  }
+  .sx-home > .stage .stage__bust {
+    --bust: min(var(--face-xl), calc(100cqh - 44px));
+    width: var(--bust);
+    height: var(--bust);
+    margin-left: calc(var(--bust) / -2);
+  }
+}
+/* 背の低いスマホ：練習のコマと状態の欄を少し詰める */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .sx-home { --cmd-h: 76px; }
+  .sx-home .cmds { padding-bottom: var(--sp-2); }
+}
+@media (max-width: 1023px) and (max-height: 640px) {
+  .sx-home { --cmd-h: 66px; }
+  .sx-home .cmds { gap: var(--sp-1) var(--sp-2); }
+  .sx-home .status { gap: var(--sp-1); padding: var(--sp-1) var(--sp-4) var(--sp-2); }
+  .sx-home .race-week { gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
+  .sx-home .race-week__card { padding: var(--sp-3) var(--sp-4); }
+}
+/* 舞台がとても低いとき（高さ640px以下）：名前の札と広告の札を低くして、選手の顔がその上に見えるようにする */
+@media (max-width: 1023px) and (max-height: 640px) {
+  .sx-home > .stage .stage__bust { --bust: min(var(--face-xl), calc(100cqh - 38px)); bottom: 34px; }
+  .sx-home .stage__name { padding: 2px var(--sp-3); }
+  /* 広告の札は「▶広告 体力 +30 回復」の1行だけにする */
+  .sx-home .stage__ad { max-width: none; }
+  .sx-home .stage__ad .ad-btn__title { display: none; }
+  .sx-home .stage__ad .ad-btn { min-height: 36px; white-space: nowrap; }
+}
+/* 幅の狭いスマホ：練習のコマの名前を1行に収める・名前の札は学年と大学を省く */
+@media (max-width: 360px) {
+  .sx-home .cmd__label { font-size: min(var(--fs-sm), 3.4vw); white-space: nowrap; letter-spacing: -0.02em; }
+  .sx-home .stage__name small { display: none; }
+  /* 練習を選んだときの予想：2行に収める（一緒に練習する仲間はコマの上の顔でわかるので省く） */
+  .sx-home .pred__row, .sx-home .pred__name { font-size: var(--fs-xs); }
+  .sx-home .pred__row { gap: 2px var(--sp-1); }
+  .sx-home .pred__exp { gap: var(--sp-1); }
+  .sx-home .pred__go { min-height: 32px; padding: 0 var(--sp-3); }
+  .sx-home .pred__mates { display: none; }
+}
