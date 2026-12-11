@@ -107,7 +107,9 @@ interface GameState {
   setManagerRace(link: ManagerRaceLink | null): void;
   /** OB駅伝の観戦中の大会（結果画面で戦績に残すため） */
   obRaceKey: string | null;
-  setObRaceKey(key: string | null): void;
+  /** OB駅伝のお試し（見本のチーム）のときは戦績に残さない */
+  obTrial: boolean;
+  setObRaceKey(key: string | null, trial?: boolean): void;
   /** OB駅伝の結果を戦績に残す（同じ大会は1回だけ） */
   recordObResult(key: string, rank: number, timeS: number): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
@@ -136,6 +138,7 @@ export const useGame = create<GameState>((set, get) => ({
   manager: null,
   managerRace: null,
   obRaceKey: null,
+  obTrial: false,
 
   async load() {
     const save = await saveRepo.load();
@@ -272,8 +275,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ managerRace: link });
   },
 
-  setObRaceKey(key) {
-    set({ obRaceKey: key });
+  setObRaceKey(key, trial = false) {
+    set({ obRaceKey: key, obTrial: !!key && trial });
   },
 
   recordObResult(key, rank, timeS) {

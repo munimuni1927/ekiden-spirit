@@ -146,11 +146,12 @@ export function ResultScreen() {
   // OB駅伝から来たとき：結果を戦績に残す
   const obKey = useGame((st) => st.obRaceKey);
   const fromOb = !!obKey && obKey === entry.key;
+  const obTrial = useGame((st) => st.obTrial);
   useEffect(() => {
-    if (!fromOb || !ekiden || !myTeamId) return;
+    if (!fromOb || obTrial || !ekiden || !myTeamId) return;
     const mine = ekiden.overall.find((t) => t.teamId === myTeamId);
     if (mine && mine.rank !== null && mine.rank !== undefined) useGame.getState().recordObResult(entry.key, mine.rank, mine.timeS);
-  }, [fromOb, ekiden, myTeamId, entry.key]);
+  }, [fromOb, obTrial, ekiden, myTeamId, entry.key]);
 
   if (!finished || !info) {
     return (
