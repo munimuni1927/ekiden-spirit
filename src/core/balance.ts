@@ -292,6 +292,28 @@ export const BALANCE = {
     scoutChanceMax: 0.95,
     /** スカウトで足りない人数は一般入部で埋める。その能力は大学の1年生の平均よりこれだけ低い */
     walkOnPenalty: 3,
+    /** 信頼 0〜100：はじめの値、毎ターン下がる量と下限 */
+    trustStart: 40,
+    trustDecay: 0.5,
+    trustFloor: 20,
+    /** レース中の指示の数：信頼が trustDirective[0] 未満なら1回、[1] 未満なら2回、それ以上は区間ごとの上限（3回） */
+    trustDirective: [35, 70],
+    /** 1ターンに声をかけられる人数（1人に1回まで） */
+    talksPerTurn: 2,
+    /** 励ます：調子が上がる見込み = talkCheerChance + talkChancePerTrust × 信頼。信頼 +talkCheerTrust */
+    talkCheerChance: 0.35,
+    talkCheerTrust: 3,
+    /** 話を聞く：信頼 +talkListenTrust。体力も少し戻る */
+    talkListenTrust: 8,
+    talkListenStamina: 5,
+    /** コツを教える：特殊能力（青）を覚える見込み = talkHintChance + talkChancePerTrust × 信頼。失敗しても信頼 +talkHintTrust */
+    talkHintChance: 0.05,
+    talkHintTrust: 2,
+    talkChancePerTrust: 0.005,
+    /** 相談イベント：1ターンに出る確率、答えずに進めたときの信頼の減り、選択肢の成功の見込みに足す（信頼 × これ） */
+    consultChance: 0.35,
+    consultIgnoreTrust: -5,
+    consultChancePerTrust: 0.004,
   },
   success: {
     /** 1年のターン数（1ターン＝半月。4月前半が 0） */

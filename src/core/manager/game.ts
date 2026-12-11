@@ -32,6 +32,9 @@ import {
   type ManagerRaceResult,
   type ManagerState,
   type ScoutCandidate,
+  type TalkEffect,
+  type TalkEventDef,
+  type TalkKind,
   type YearReview,
 } from '../types/manager';
 
@@ -43,6 +46,15 @@ export interface ManagerData {
   meets: readonly MeetData[];
   /** 夏合宿の合宿地（育成モードと同じデータ） */
   camps: readonly CampDef[];
+  /** 部員の相談イベント */
+  talks: readonly TalkEventDef[];
+}
+
+/** 声かけの選択肢（画面用） */
+export interface TalkOption {
+  kind: TalkKind;
+  label: string;
+  note: string;
 }
 
 /** 画面に出す「何がどれだけ変わったか」 */
@@ -121,7 +133,7 @@ export class ManagerGame {
       universityId: univ.id,
       years: opts.years,
       turn: 0,
-      members: roster.map((r) => ({ runner: r, group: 'C', stamina: S.staminaMax, bank: {} })),
+      members: roster.map((r) => ({ runner: r, group: 'C', stamina: S.staminaMax, bank: {}, trust: M.trustStart })),
       plan: { A: 'pace', B: 'jog', C: 'jog' },
       season: { hakoneStandings: initial, zennihonStandings: initial },
       results: [],
@@ -137,6 +149,8 @@ export class ManagerGame {
       recruits: [],
       reviews: [],
       pendingReview: null,
+      talked: { turn: -1, ids: [] },
+      consult: null,
     };
     const g = new ManagerGame(state, data);
     g.autoGroups();
@@ -155,6 +169,9 @@ export class ManagerGame {
     state.recruits ??= [];
     state.reviews ??= [];
     state.pendingReview ??= null;
+    state.talked ??= { turn: -1, ids: [] };
+    state.consult ??= null;
+    for (const m of state.members) m.trust ??= M.trustStart;
     const g = new ManagerGame(state, data);
     state.goal ??= g.makeGoal();
     return g;
@@ -204,6 +221,180 @@ export class ManagerGame {
 
   private addReputation(d: number): void {
     this.state.reputation = Math.max(0, Math.min(100, Math.round((this.state.reputation + d) * 10) / 10));
+  }
+
+  // ---------------------------------------------------------------- 声かけ・相談・信頼
+
+  /** このターンにあと何人に声をかけられるか */
+  get talksLeft(): number {
+    const t = this.state.talked;
+    return M.talksPerTurn - (t.turn === this.state.turn ? t.ids.length : 0);
+  }
+
+  canTalk(runnerId: string): boolean {
+    const t = this.state.talked;
+    return this.talksLeft > 0 && !(t.turn === this.state.turn && t.ids.includes(runnerId)) && this.state.members.some((m) => m.runner.id === runnerId);
+  }
+
+  private member(runnerId: string): ManagedRunner {
+    const m = this.state.members.find((x) => x.runner.id === runnerId);
+    if (!m) throw new Error(`unknown member ${runnerId}`);
+    return m;
+  }
+
+  private pct(p: number): number {
+    return Math.round(Math.max(0, Math.min(0.95, p)) * 100);
+  }
+
+  /** 声かけの選択肢と見込み */
+  talkOptions(runnerId: string): TalkOption[] {
+    const m = this.member(runnerId);
+    const cheer = this.pct(M.talkCheerChance + M.talkChancePerTrust * m.trust);
+    const hint = this.pct(M.talkHintChance + M.talkChancePerTrust * m.trust);
+    return [
+      { kind: 'cheer', label: '励ます', note: m.runner.condition >= 2 ? '調子は最高。信頼が少し上がる' : `調子が上がる見込み ${cheer}%・信頼+${M.talkCheerTrust}` },
+      { kind: 'listen', label: '話を聞く', note: `信頼+${M.talkListenTrust}・体力+${M.talkListenStamina}` },
+      { kind: 'hint', label: 'コツを教える', note: this.hintPool(m).length ? `特殊能力を覚える見込み ${hint}%` : '教えられるコツがない' },
+    ];
+  }
+
+  private hintPool(m: ManagedRunner): string[] {
+    return this.data.world.specials.filter((s) => s.color === 'blue' && !m.runner.specials.includes(s.id)).map((s) => s.id);
+  }
+
+  /** 声をかける（1ターンに talksPerTurn 人まで、1人1回） */
+  talk(runnerId: string, kind: TalkKind): { text: string; good: boolean } {
+    if (!this.canTalk(runnerId)) throw new Error('声をかけられません');
+    const st = this.state;
+    const m = this.member(runnerId);
+    const r = m.runner;
+    if (st.talked.turn !== st.turn) st.talked = { turn: st.turn, ids: [] };
+    st.talked.ids.push(runnerId);
+    let text: string;
+    let good = true;
+    if (kind === 'cheer') {
+      this.addTrust(m, M.talkCheerTrust);
+      if (r.condition < 2 && this.rng.chance(M.talkCheerChance + M.talkChancePerTrust * m.trust)) {
+        r.condition = (r.condition + 1) as Runner['condition'];
+        text = `${r.name}を励ました。調子が上がった！`;
+      } else {
+        text = `${r.name}を励ました。${r.condition >= 2 ? '気合い十分だ' : '調子は変わらなかった'}`;
+        good = r.condition >= 2;
+      }
+    } else if (kind === 'listen') {
+      this.addTrust(m, M.talkListenTrust);
+      m.stamina = Math.min(S.staminaMax, m.stamina + M.talkListenStamina);
+      text = `${r.name}の話をじっくり聞いた。信頼が深まった`;
+    } else {
+      this.addTrust(m, M.talkHintTrust);
+      const pool = this.hintPool(m);
+      if (pool.length && this.rng.chance(M.talkHintChance + M.talkChancePerTrust * m.trust)) {
+        const id = this.rng.pick(pool);
+        r.specials = [...r.specials, id];
+        const name = this.data.world.specials.find((s) => s.id === id)?.name ?? id;
+        text = `${r.name}にコツを教えた。「${name}」を覚えた！`;
+        this.log(`${r.name}が「${name}」を覚えた`, true);
+      } else {
+        text = `${r.name}にコツを教えた。まだ身についていないようだ`;
+        good = false;
+      }
+    }
+    this.save();
+    return { text, good };
+  }
+
+  private addTrust(m: ManagedRunner, d: number): void {
+    m.trust = Math.max(0, Math.min(100, Math.round((m.trust + d) * 10) / 10));
+  }
+
+  /** このターンの相談（まだ答えていなければ） */
+  get consult(): { def: TalkEventDef; member: ManagedRunner; text: string } | null {
+    const c = this.state.consult;
+    if (!c || c.turn !== this.state.turn) return null;
+    const def = this.data.talks.find((x) => x.id === c.eventId);
+    const member = this.state.members.find((x) => x.runner.id === c.runnerId);
+    if (!def || !member) return null;
+    return { def, member, text: def.text.replace(/\{name\}/g, member.runner.name) };
+  }
+
+  /** 相談の選択肢の成功の見込み（%）。必ず成功なら null */
+  consultChance(choice: number): number | null {
+    const c = this.consult;
+    const ch = c?.def.choices[choice];
+    if (!c || !ch || ch.chance === undefined) return null;
+    return this.pct(ch.chance + M.consultChancePerTrust * (c.member.trust - M.trustStart));
+  }
+
+  /** 相談に答える */
+  answerConsult(choice: number): { text: string; good: boolean } {
+    const c = this.consult;
+    const ch = c?.def.choices[choice];
+    if (!c || !ch) throw new Error('相談はありません');
+    const p = this.consultChance(choice);
+    const ok = p === null || this.rng.chance(p / 100);
+    const eff = ok || !ch.ng ? ch.ok : ch.ng;
+    const text = this.applyTalk(c.member, eff);
+    this.state.consult = null;
+    this.log(text, ok);
+    this.save();
+    return { text, good: ok };
+  }
+
+  private applyTalk(m: ManagedRunner, e: TalkEffect): string {
+    const r = m.runner;
+    if (e.trust) this.addTrust(m, e.trust);
+    if (e.condition) r.condition = Math.max(-2, Math.min(2, r.condition + e.condition)) as Runner['condition'];
+    if (e.stamina) m.stamina = Math.max(0, Math.min(S.staminaMax, m.stamina + e.stamina));
+    if (e.ability) {
+      const a = { ...r.ability };
+      for (const [k, v] of Object.entries(e.ability)) a[k as keyof Ability] = clampStat(a[k as keyof Ability] + (v ?? 0));
+      r.ability = a;
+    }
+    if (e.injury && r.injury) {
+      r.injury.weeksLeft -= e.injury;
+      if (r.injury.weeksLeft <= 0) delete r.injury;
+    }
+    return e.text.replace(/\{name\}/g, r.name);
+  }
+
+  /** 次のターンの相談を決める（条件に合う部員から） */
+  private rollConsult(): void {
+    const st = this.state;
+    st.consult = null;
+    if (st.finished || this.raceChoice() || !this.rng.chance(M.consultChance)) return;
+    const ok = (when: TalkEventDef['when'], m: ManagedRunner): boolean => {
+      const r = m.runner;
+      switch (when) {
+        case 'any':
+          return !r.injury;
+        case 'lowCondition':
+          return !r.injury && r.condition < 0;
+        case 'tired':
+          return !r.injury && m.stamina < M.tiredLine;
+        case 'injured':
+          return !!r.injury;
+        case 'freshman':
+          return r.grade === 1 && this.date.month >= 4 && this.date.month <= 7;
+        case 'senior':
+          return r.grade === 4 && !r.injury;
+        case 'groupC':
+          return m.group === 'C' && !r.injury;
+      }
+    };
+    const pairs: { def: TalkEventDef; m: ManagedRunner }[] = [];
+    for (const def of this.data.talks) for (const m of st.members) if (ok(def.when, m)) pairs.push({ def, m });
+    if (!pairs.length) return;
+    // 条件のしぼられたイベント（any 以外）を出やすく
+    const p = this.rng.weighted(pairs, (x) => (x.def.when === 'any' ? 1 : 3));
+    st.consult = { turn: st.turn, eventId: p.def.id, runnerId: p.m.runner.id };
+  }
+
+  /** レース中にこの部員へ出せる指示の数（信頼で決まる）。部員でなければ null */
+  directivesFor(runnerId: string): number | null {
+    const m = this.state.members.find((x) => x.runner.id === runnerId);
+    if (!m) return null;
+    const [a, b] = M.trustDirective;
+    return m.trust < a ? 1 : m.trust < b ? 2 : BALANCE.sim.directivesPerSection;
   }
 
   // ---------------------------------------------------------------- 夏合宿
@@ -546,6 +737,7 @@ export class ManagerGame {
       myTeamId: st.universityId,
     };
     if (!inField) info.notEntered = this.notEnteredReason(choice);
+    session.directiveLimit = (id) => this.directivesFor(id);
     this.raceSession = session;
     this.raceInfo = info;
     return { session, info };
@@ -720,6 +912,14 @@ export class ManagerGame {
       changes.push({ text: `怪我：${listNames(hurt)}` });
       this.log(`怪我：${listNames(hurt)}`);
     }
+    // 相談に答えなかった／信頼は少しずつ下がる
+    const ign = this.consult;
+    if (ign) {
+      this.addTrust(ign.member, M.consultIgnoreTrust);
+      changes.push({ text: `${ign.member.runner.name}の相談に乗れなかった（信頼が下がった）` });
+    }
+    st.consult = null;
+    for (const m of st.members) if (m.trust > M.trustFloor) m.trust = Math.max(M.trustFloor, Math.round((m.trust - M.trustDecay) * 10) / 10);
     st.turn++;
     if (this.date.turnInYear === M.scoutDecide) this.decideScouts(changes);
     this.raceSession = null;
@@ -732,6 +932,7 @@ export class ManagerGame {
       newYear = true;
       this.newYear(changes);
     }
+    this.rollConsult();
     this.save();
     return { changes, newYear, finished: st.finished };
   }
@@ -755,7 +956,7 @@ export class ManagerGame {
         return withGrowth({ ...r, ability: a, id: `${univ.id}-m${year}-${i + 1}` }, st.seed);
       });
     const fresh = [...recruits, ...walkOns];
-    st.members.push(...fresh.map((r) => ({ runner: r, group: 'C' as GroupId, stamina: S.staminaMax, bank: {} })));
+    st.members.push(...fresh.map((r) => ({ runner: r, group: 'C' as GroupId, stamina: S.staminaMax, bank: {}, trust: M.trustStart })));
     this.closeYear(
       year - 1,
       graduates.map((m) => m.runner.name),

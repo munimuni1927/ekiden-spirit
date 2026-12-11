@@ -1,6 +1,6 @@
 /**
  * 監督モードの画面（docs/spec.md 6-3）。監督室（グループごとの練習・記録会・次の大会）、部員一覧、
- * 大会の登録メンバー、大会の結果、夏合宿・スカウト・年度のふり返り（4-4b）、終わりのまとめ。
+ * 大会の登録メンバー、大会の結果、夏合宿・スカウト・年度のふり返り（4-4b）、声かけ・相談・信頼（4-4c）、終わりのまとめ。
  * 大会の観戦・オーダー・結果は、大会モードの画面（order / watch / result）をそのまま使う。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -190,6 +190,8 @@ function Home({
   const camp = game.camp;
   const campOpen = !raceNow && game.campOpen;
   const scoutOpen = !raceNow && game.scoutOpen;
+  const consult = game.consult;
+  const [consultOpen, setConsultOpen] = useState(false);
   const logs = game.state.log.slice(-4).reverse();
 
   return (
@@ -254,6 +256,13 @@ function Home({
         </section>
       )}
 
+      {consult && (
+        <button type="button" className="mg-event mg-event--talk" onClick={() => setConsultOpen(true)}>
+          <b>相談：{consult.member.runner.name}が来ている</b>
+          <small>答えずに進むと信頼が下がる</small>
+        </button>
+      )}
+
       {(campOpen || scoutOpen || (camp && d.month === 8 && !raceNow)) && (
         <div className="mg-events">
           {campOpen && (
@@ -311,7 +320,7 @@ function Home({
       )}
 
       <div className="mg-actions">
-        <Button onClick={onRoster}>部員を見る</Button>
+        <Button onClick={onRoster}>部員・声かけ</Button>
         {raceNow ? (
           <Button variant="primary" onClick={onRace}>
             大会へ！
@@ -322,6 +331,38 @@ function Home({
           </Button>
         )}
       </div>
+
+      <Modal open={consultOpen && !!consult} onClose={() => setConsultOpen(false)} title="部員の相談">
+        {consult && (
+          <div className="mg-consult">
+            <p className="mg-consult__text">{consult.text}</p>
+            <small className="muted">
+              {consult.member.runner.grade}年・{GROUP_LABELS[consult.member.group]}・信頼{Math.round(consult.member.trust)}
+            </small>
+            <div className="mg-trains">
+              {consult.def.choices.map((c, i) => {
+                const p = game.consultChance(i);
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className="mg-train mg-train--camp"
+                    onClick={() => {
+                      const r = game.answerConsult(i);
+                      onChange();
+                      setConsultOpen(false);
+                      showToast(r.text);
+                    }}
+                  >
+                    <b>{c.label}</b>
+                    <small>{p === null ? '' : `うまくいく見込み ${p}%`}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={campPick} onClose={() => setCampPick(false)} title="夏合宿の場所">
         <div className="mg-trains">
@@ -507,7 +548,9 @@ function trainingNote(t: string): string {
 
 function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void; onChange(): void }) {
   const [, setTick] = useState(0);
+  const [talkTo, setTalkTo] = useState<string | null>(null);
   const list = game.roster();
+  const talkMember = talkTo ? list.find((m) => m.runner.id === talkTo) : undefined;
   const change = (id: string, g: GroupId) => {
     game.setGroup(id, g);
     onChange();
@@ -515,7 +558,7 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
   };
   return (
     <div className="sx-screen mg-roster">
-      <SxHeader title={`部員 ${list.length}人`} onBack={onBack} />
+      <SxHeader title={`部員 ${list.length}人`} onBack={onBack} sub={<span className="mg-date">{`声かけ あと${game.talksLeft}人（名前を押す）`}</span>} />
       <Button
         className="btn--small"
         onClick={() => {
@@ -531,8 +574,11 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
           const r = m.runner;
           return (
             <li key={r.id} className={`mg-row ${r.injury ? 'is-hurt' : ''}`}>
-              <span className="mg-row__who">
-                <b>{r.name}</b>
+              <button type="button" className="mg-row__who mg-row__talk" onClick={() => setTalkTo(r.id)} aria-label={`${r.name}に声をかける`}>
+                <b>
+                  <span className="mg-row__name">{r.name}</span>
+                  <TrustBadge trust={m.trust} />
+                </b>
                 <small>
                   {r.grade}年 総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
                 </small>
@@ -541,7 +587,7 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
                   {r.pb.m10000 ? ` 1万 ${formatTime(r.pb.m10000)}` : ''}
                   {r.pb.half ? ` ハーフ ${formatTime(r.pb.half)}` : ''}
                 </small>
-              </span>
+              </button>
               <span className="mg-seg" role="radiogroup" aria-label={`${r.name}のグループ`}>
                 {GROUP_IDS.map((g) => (
                   <button key={g} type="button" role="radio" aria-checked={m.group === g} className={m.group === g ? 'is-on' : ''} onClick={() => change(r.id, g)}>
@@ -553,7 +599,54 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
           );
         })}
       </ul>
+      <Modal open={!!talkMember} onClose={() => setTalkTo(null)} title={talkMember ? `${talkMember.runner.name}に声をかける` : ''}>
+        {talkMember && (
+          <div className="mg-consult">
+            <p className="mg-trust">
+              <span>信頼 {Math.round(talkMember.trust)}</span>
+              <span className="mg-bar" aria-hidden="true">
+                <i style={{ width: `${talkMember.trust}%` }} />
+              </span>
+              <small>レース中の指示 {game.directivesFor(talkMember.runner.id)}回まで</small>
+            </p>
+            {!game.canTalk(talkMember.runner.id) && <small className="muted">{game.talksLeft > 0 ? 'このターンはもう声をかけた' : 'このターンはもう声をかけられない'}</small>}
+            <div className="mg-trains">
+              {game.talkOptions(talkMember.runner.id).map((o) => (
+                <button
+                  key={o.kind}
+                  type="button"
+                  className="mg-train mg-train--camp"
+                  disabled={!game.canTalk(talkMember.runner.id)}
+                  onClick={() => {
+                    const r = game.talk(talkMember.runner.id, o.kind);
+                    onChange();
+                    setTalkTo(null);
+                    setTick((x) => x + 1);
+                    showToast(r.text);
+                  }}
+                >
+                  <b>{o.label}</b>
+                  <small>{o.note}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
+  );
+}
+
+/** 信頼の札：指示の回数（1〜3）を丸の数で */
+function TrustBadge({ trust }: { trust: number }) {
+  const [a, b] = BALANCE.manager.trustDirective;
+  const n = trust < a ? 1 : trust < b ? 2 : 3;
+  return (
+    <span className={`mg-trustb is-${n}`} aria-label={`信頼${Math.round(trust)}`}>
+      <small className="mg-trustb__l">信頼</small>
+      {'●'.repeat(n)}
+      {'○'.repeat(3 - n)}
+    </span>
   );
 }
 
@@ -612,7 +705,10 @@ function RaceEntry({
                   {on ? '✓' : ''}
                 </span>
                 <span className="mg-row__who">
-                  <b>{r.name}</b>
+                  <b>
+                    <span className="mg-row__name">{r.name}</span>
+                    <TrustBadge trust={game.state.members.find((x) => x.runner.id === r.id)?.trust ?? 0} />
+                  </b>
                   <small>
                     {r.grade}年 総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)} {hurt ? '怪我' : CONDITION_LABELS[r.condition]}
                   </small>

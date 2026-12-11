@@ -19,6 +19,42 @@ export interface ManagedRunner {
   stamina: number;
   /** 能力の伸びのたまり（1 たまると能力が +1） */
   bank: Partial<Record<keyof Ability, number>>;
+  /** 監督への信頼 0〜100（声かけで上がり、少しずつ下がる。レース中の指示の回数が決まる） */
+  trust: number;
+}
+
+// ---------------------------------------------------------------- 声かけ・相談
+
+/** 声かけの種類：励ます（調子）・話を聞く（信頼）・コツを教える（特殊能力） */
+export type TalkKind = 'cheer' | 'listen' | 'hint';
+
+/** 相談イベントが出る条件 */
+export type TalkWhen = 'any' | 'lowCondition' | 'tired' | 'injured' | 'freshman' | 'senior' | 'groupC';
+
+export interface TalkEffect {
+  trust?: number;
+  condition?: number;
+  stamina?: number;
+  ability?: Partial<Record<keyof Ability, number>>;
+  /** 怪我の残りターンを減らす（マイナスなら延びる） */
+  injury?: number;
+  /** 結果の文（{name} は部員の名前） */
+  text: string;
+}
+
+export interface TalkChoice {
+  label: string;
+  /** 成功の見込み（信頼が高いほど上がる）。無ければ必ず ok */
+  chance?: number;
+  ok: TalkEffect;
+  ng?: TalkEffect;
+}
+
+export interface TalkEventDef {
+  id: string;
+  when: TalkWhen;
+  text: string;
+  choices: TalkChoice[];
 }
 
 export interface ManagerRaceResult {
@@ -116,4 +152,8 @@ export interface ManagerState {
   reviews: YearReview[];
   /** まだ見ていないふり返り */
   pendingReview: YearReview | null;
+  /** このターンに声をかけた部員（ID） */
+  talked: { turn: number; ids: string[] };
+  /** このターンに相談に来た部員（答えないと信頼が下がる） */
+  consult: { turn: number; eventId: string; runnerId: string } | null;
 }

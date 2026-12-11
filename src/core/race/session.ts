@@ -110,6 +110,8 @@ export interface RaceSessionOverrides {
 }
 
 export class RaceSession {
+  /** 選手ごとの指示の上限（監督モードが信頼から決める）。null ならふつう */
+  directiveLimit: ((runnerId: string) => number | null) | null = null;
   readonly world: WorldData;
   readonly choice: RaceChoice;
   readonly season: number;
@@ -458,6 +460,7 @@ export class RaceSession {
       carried,
       rankedTeams: new Set(this.teamList.filter((t) => t.ranked).map((t) => t.teamId)),
       runnerName: (id) => this.runnerName(id),
+      directiveLimit: this.directiveLimit ?? undefined,
     });
   }
 

@@ -126,7 +126,7 @@ export function DirectiveBand({
   flash: Directive | null;
   onDirective(k: Directive): void;
 }) {
-  const total = BALANCE.sim.directivesPerSection;
+  const total = row?.directivesMax ?? BALANCE.sim.directivesPerSection;
   const left = row?.directivesLeft ?? 0;
   const running = !!row && !row.finished && row.sectionNo !== null;
   const enabled = running && playing && left > 0;

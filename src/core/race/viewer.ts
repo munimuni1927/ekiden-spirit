@@ -53,6 +53,8 @@ export interface LiveStanding {
   ranked: boolean;
   kuriage: boolean;
   directivesLeft: number;
+  /** この選手が出せる指示の数（ふつうは区間ごとの上限。監督モードでは信頼で減る） */
+  directivesMax: number;
   /** 今効いている監督の指示 */
   activeDirective: Directive | null;
   /** 今ブレーキ（失速）している */
@@ -160,6 +162,8 @@ export interface EkidenViewerOptions {
   carried: ReadonlyMap<string, number>;
   rankedTeams: ReadonlySet<string>;
   runnerName(runnerId: string): string;
+  /** 選手ごとの指示の上限（監督モード：信頼で決まる）。無ければ区間ごとの上限のまま */
+  directiveLimit?: (runnerId: string) => number | null;
 }
 
 export class EkidenDayViewer implements RaceViewer {
@@ -168,6 +172,8 @@ export class EkidenDayViewer implements RaceViewer {
   private readonly table = new GapTable();
   private readonly lastIdx = new Map<string, number>();
   private readonly lastGap = new Map<string, number>();
+  /** 選手ごとに出した指示の数（directiveLimit があるときに数える） */
+  private readonly used = new Map<string, number>();
 
   constructor(
     readonly sim: EkidenDaySim,
@@ -267,15 +273,32 @@ export class EkidenDayViewer implements RaceViewer {
         finished: r.s.finished,
         ranked,
         kuriage: r.s.kuriage,
-        directivesLeft: r.s.directivesLeft,
+        directivesLeft: this.limitLeft(r.s.runnerId, r.s.directivesLeft),
+        directivesMax: this.limitMax(r.s.runnerId),
         activeDirective: r.s.activeDirective,
         braking: r.s.braking,
       };
     });
   }
 
+  private limitMax(runnerId: string | null): number {
+    const per = BALANCE.sim.directivesPerSection;
+    const lim = runnerId && this.o.directiveLimit ? this.o.directiveLimit(runnerId) : null;
+    return lim === null || lim === undefined ? per : Math.min(per, lim);
+  }
+
+  private limitLeft(runnerId: string | null, engineLeft: number): number {
+    if (!runnerId || !this.o.directiveLimit) return engineLeft;
+    return Math.max(0, Math.min(engineLeft, this.limitMax(runnerId) - (this.used.get(runnerId) ?? 0)));
+  }
+
   directive(teamId: string, kind: Directive): boolean {
-    return this.sim.directive(teamId, kind);
+    const s = this.sim.live().find((x) => x.teamId === teamId);
+    const id = s && !s.finished ? s.runnerId : null;
+    if (id && this.o.directiveLimit && this.limitLeft(id, 1) <= 0) return false;
+    const ok = this.sim.directive(teamId, kind);
+    if (ok && id) this.used.set(id, (this.used.get(id) ?? 0) + 1);
+    return ok;
   }
 
   command(runnerId: string, kind: RunnerCommand): boolean {
@@ -328,6 +351,7 @@ function individualStandings(
       ranked: rankedTeams ? rankedTeams.has(r.p.teamId) : true,
       kuriage: false,
       directivesLeft: 0,
+      directivesMax: 0,
       activeDirective: null,
       braking: !finished && r.braking,
     };
@@ -531,6 +555,7 @@ export class HeatsViewer implements RaceViewer {
         ranked: true,
         kuriage: false,
         directivesLeft: 0,
+        directivesMax: 0,
         activeDirective: null,
         braking: false,
       }));

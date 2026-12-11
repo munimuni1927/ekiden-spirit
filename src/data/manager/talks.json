@@ -1,0 +1,86 @@
+{
+  "note": "監督モードの部員の相談イベント（オリジナルの文章）。{name} は部員の名前。when は出る条件、choices の chance は成功の見込み（信頼が高いほど上がる。無ければ必ず ok）",
+  "talks": [
+    {
+      "id": "slump",
+      "when": "lowCondition",
+      "text": "{name}「最近、脚が重くて……。タイムが全然出ないんです」",
+      "choices": [
+        { "label": "思い切って休ませる", "ok": { "trust": 6, "condition": 1, "stamina": 15, "text": "{name}はしっかり休んで、表情が明るくなった" } },
+        { "label": "走りこんで抜け出そう", "chance": 0.45, "ok": { "trust": 4, "condition": 2, "text": "{name}は吹っ切れた！調子が一気に上がった" }, "ng": { "trust": -4, "condition": -1, "stamina": -10, "text": "{name}はますます疲れてしまった……" } }
+      ]
+    },
+    {
+      "id": "tired",
+      "when": "tired",
+      "text": "{name}「正直、練習についていくのがきついです」",
+      "choices": [
+        { "label": "練習量を少し落とそう", "ok": { "trust": 6, "stamina": 20, "text": "{name}は少し楽になったようだ" } },
+        { "label": "ここが踏んばりどころだ", "chance": 0.5, "ok": { "trust": 3, "ability": { "stamina": 1 }, "text": "{name}は粘り強さを身につけた（スタミナ+1）" }, "ng": { "trust": -6, "condition": -1, "text": "{name}は黙ってうつむいてしまった" } }
+      ]
+    },
+    {
+      "id": "injured",
+      "when": "injured",
+      "text": "{name}「怪我で走れなくて、置いていかれる気がして焦ります」",
+      "choices": [
+        { "label": "治すのも練習のうちだ", "ok": { "trust": 8, "injury": 1, "text": "{name}は落ち着いて治療に専念した（復帰が少し早まった）" } },
+        { "label": "できる補強をしよう", "chance": 0.6, "ok": { "trust": 4, "ability": { "guts": 1 }, "text": "{name}は補強で体を作り、粘りが出た（根性+1）" }, "ng": { "trust": -3, "injury": -1, "text": "{name}は無理をして、治りが遅れた……" } }
+      ]
+    },
+    {
+      "id": "freshman",
+      "when": "freshman",
+      "text": "{name}「大学の練習って、高校とこんなに違うんですね……」",
+      "choices": [
+        { "label": "先輩についていけ", "chance": 0.6, "ok": { "trust": 5, "ability": { "speed": 1 }, "text": "{name}は先輩の背中を追って、スピードがついた（スピード+1）" }, "ng": { "trust": 2, "stamina": -10, "text": "{name}は先輩についていけず、へとへとだ" } },
+        { "label": "自分のペースで大丈夫", "ok": { "trust": 7, "condition": 1, "text": "{name}は安心した顔で練習に戻った" } }
+      ]
+    },
+    {
+      "id": "senior",
+      "when": "senior",
+      "text": "{name}「最後の年なんです。三大駅伝、絶対に走りたい」",
+      "choices": [
+        { "label": "結果で示せ", "chance": 0.55, "ok": { "trust": 6, "condition": 2, "text": "{name}の目の色が変わった！" }, "ng": { "trust": -3, "condition": -1, "text": "{name}は力みすぎて空回りしている……" } },
+        { "label": "お前の走りを見ている", "ok": { "trust": 10, "text": "{name}は大きくうなずいた（信頼が大きく上がった）" } }
+      ]
+    },
+    {
+      "id": "rival",
+      "when": "any",
+      "text": "{name}「同じ学年のあいつに、どうしても勝ちたいんです」",
+      "choices": [
+        { "label": "スピード練習で差をつけろ", "chance": 0.55, "ok": { "trust": 4, "ability": { "speed": 1 }, "text": "{name}はキレのある走りを身につけた（スピード+1）" }, "ng": { "trust": 0, "stamina": -10, "text": "{name}は飛ばしすぎて疲れてしまった" } },
+        { "label": "仲間として高め合え", "ok": { "trust": 6, "condition": 1, "text": "{name}はライバルと一緒に走りこむようになった" } }
+      ]
+    },
+    {
+      "id": "hills",
+      "when": "any",
+      "text": "{name}「坂がどうしても苦手で……。山の区間は向いてないですかね」",
+      "choices": [
+        { "label": "坂は練習で強くなる", "chance": 0.6, "ok": { "trust": 4, "ability": { "uphill": 1 }, "text": "{name}は坂道を何本も走った（上り適性+1）" }, "ng": { "trust": -2, "stamina": -10, "text": "{name}は坂で脚を使い果たした……" } },
+        { "label": "得意を伸ばそう", "ok": { "trust": 6, "text": "{name}はほっとした顔をした" } }
+      ]
+    },
+    {
+      "id": "nerves",
+      "when": "any",
+      "text": "{name}「大会になると緊張して、いつもの走りができないんです」",
+      "choices": [
+        { "label": "記録会で場数を踏め", "chance": 0.6, "ok": { "trust": 4, "ability": { "stability": 1 }, "text": "{name}は少し度胸がついた（安定感+1）" }, "ng": { "trust": -2, "condition": -1, "text": "{name}はかえって不安になってしまった" } },
+        { "label": "練習どおりでいい", "ok": { "trust": 7, "condition": 1, "text": "{name}の肩の力が抜けた" } }
+      ]
+    },
+    {
+      "id": "reserve",
+      "when": "groupC",
+      "text": "{name}「育成グループのままで、このまま終わるのかなって……」",
+      "choices": [
+        { "label": "見ているぞ、と伝える", "ok": { "trust": 9, "condition": 1, "text": "{name}はやる気を取り戻した" } },
+        { "label": "結果を出せば上げる", "chance": 0.5, "ok": { "trust": 3, "ability": { "stamina": 1 }, "text": "{name}は黙々と走りこんだ（スタミナ+1）" }, "ng": { "trust": -5, "text": "{name}は少しさびしそうだった" } }
+      ]
+    }
+  ]
+}

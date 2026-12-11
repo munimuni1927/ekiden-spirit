@@ -208,3 +208,22 @@
 }
 .mg-train--camp { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .mg-train--camp small { text-align: left; }
+
+/* 4-4c：声かけ・相談・信頼 */
+.mg-event--talk { border-left-color: var(--c-ink); background: var(--c-myteam-soft); }
+.mg-consult { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mg-consult__text { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.5; }
+.mg-row__talk { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mg-row__talk b { display: flex; align-items: center; gap: var(--sp-2); }
+.mg-trustb { flex: none; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-2); letter-spacing: -1px; white-space: nowrap; }
+.mg-trustb.is-3 { color: var(--c-seed); }
+.mg-trust { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px var(--sp-2); align-items: center; font-weight: var(--fw-bold); }
+.mg-trust small { grid-column: 1 / -1; color: var(--c-ink-2); font-weight: normal; font-size: var(--fs-xs); }
+.mg-row__who b:has(> .mg-trustb) { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.mg-row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-event b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-trustb__l { font-size: inherit; }
+@media (max-width: 360px) {
+  .mg-trustb__l { display: none; }
+  .mg-seg button { width: 30px; }
+}

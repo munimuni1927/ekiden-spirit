@@ -78,4 +78,65 @@ describe('監督モード', () => {
     g.closeReview();
     expect(g.state.pendingReview).toBeNull();
   });
+
+  it('声かけ・相談・信頼：1ターン2人まで、信頼で指示の回数が決まり、レースの指示もその数で止まる', { timeout: 120_000 }, () => {
+    const g = newGame('talk');
+    const M = BALANCE.manager;
+    const [a, b, c] = g.state.members;
+    const t0 = a.trust;
+    g.talk(a.runner.id, 'listen');
+    expect(a.trust).toBe(t0 + M.talkListenTrust);
+    expect(g.canTalk(a.runner.id)).toBe(false);
+    g.talk(b.runner.id, 'cheer');
+    expect(g.talksLeft).toBe(0);
+    expect(g.canTalk(c.runner.id)).toBe(false);
+    // 信頼と指示の数
+    a.trust = 10;
+    b.trust = 50;
+    c.trust = 90;
+    expect([g.directivesFor(a.runner.id), g.directivesFor(b.runner.id), g.directivesFor(c.runner.id)]).toEqual([1, 2, BALANCE.sim.directivesPerSection]);
+    expect(g.directivesFor('someone-else')).toBeNull();
+    // 相談：何ターンか進めると出て、答えると消える
+    let seen = 0;
+    for (let i = 0; i < 30; i++) {
+      g.advance();
+      const k = g.consult;
+      if (k) {
+        expect(k.text).toContain(k.member.runner.name);
+        g.answerConsult(0);
+        expect(g.consult).toBeNull();
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    // 信頼は少しずつ下がるが下限より下がらない
+    expect(Math.min(...g.state.members.map((m) => m.trust))).toBeGreaterThanOrEqual(M.trustFloor - 10);
+  });
+
+  it('駅伝の観戦で、信頼の低い選手には指示が1回しか出せない', { timeout: 120_000 }, () => {
+    const g = newGame('dir');
+    // 自チームが出る最初の駅伝まで進める
+    let r = null as ReturnType<typeof g.prepareRace>;
+    while (g.date.year <= 2) {
+      if (g.raceChoice() && !g.raceDone) {
+        const p = g.prepareRace();
+        if (p && p.info.participation === 'team' && p.session.ekidenData) {
+          r = p;
+          break;
+        }
+      }
+      g.advance();
+    }
+    expect(r).not.toBeNull();
+    if (!r) return;
+    for (const m of g.state.members) m.trust = 10;
+    const v = r.session.start() as unknown as { kind: string; advance(s: number): unknown; directive(t: string, k: string): boolean; standings(): { teamId: string; directivesLeft: number; directivesMax: number }[] };
+    expect(v.kind).toBe('ekiden');
+    v.advance(60);
+    const me = r.info.myTeamId!;
+    const row = v.standings().find((x) => x.teamId === me)!;
+    expect(row.directivesMax).toBe(1);
+    expect(v.directive(me, 'push')).toBe(true);
+    expect(v.directive(me, 'push')).toBe(false);
+  });
 });
