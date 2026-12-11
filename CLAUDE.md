@@ -28,7 +28,8 @@
 - フェーズ4-6（世界大会：育成モードで日本代表に選ばれ、世界学生大会・卒業後の世界選手権を走る）：完了。仕様は docs/spec.md の 6-5、大会は src/data/world/、本体は src/core/race/world.ts と success/game.ts
 - フェーズ4-7（携帯の縦・横とパソコンの画面、観戦で順位が見える、監督モードでグループごとに別の大会・記録会、自己ベストと特徴の表示）：完了。画面は docs/ui-design.md 5-18・5-19、監督は spec 6-3 の 4-7
 - フェーズ4-8（セーブの引き継ぎ：設定で引き継ぎコードを作って、もう一方の端末で読み込む）：完了。仕様は docs/spec.md の 6-6
-- 次は 4-9（3D観戦をもっと駅伝らしく）→ 4-10（音）→ 4-11（はじめての人向けの説明）。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-9（3D観戦をもっと駅伝らしく：白バイ・中継車・監督の車と声、テレビのカメラ（前から・ヘリ）、抜いた字幕と並走、雨・雪・白い息・日ざしの影）：完了。画面は docs/ui-design.md 5-20、本体は src/app/three/extras.ts
+- 次は 4-10（音）→ 4-11（はじめての人向けの説明）。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -47,7 +48,7 @@
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
 - `src/data/` JSON（大会・記録会・大学・実業団（`corporate/`）・世界大会（`world/`）・特殊能力・名前・実況、監督モードの相談（`manager/`）、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
-- `src/app/` React の画面と Zustand ストア。`three/` は3D観戦（`path.ts` 道の形、`Race3D.tsx` 描画。選んだときだけ読み込む）
+- `src/app/` React の画面と Zustand ストア。`three/` は3D観戦（`path.ts` 道の形、`Race3D.tsx` 描画、`extras.ts` 車・天気・影。選んだときだけ読み込む）
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
 - `scripts/` 確認用（`npx vite-node scripts/fuzz-success.ts 500 1` で育成の画面をボタン連打で遊ばせてエラー・真っ白を探す、`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）
 
