@@ -1,0 +1,979 @@
+{
+  "id": "newyear",
+  "kind": "ekiden",
+  "names": {
+    "official": "全日本実業団対抗駅伝競走大会",
+    "short": "ニューイヤー駅伝",
+    "organizer": "一般社団法人日本実業団陸上競技連合"
+  },
+  "editionRule": {
+    "baseEdition": 70,
+    "baseYear": 2026
+  },
+  "dateRule": {
+    "month": 1,
+    "half": 0,
+    "rule": "1月1日（元日）"
+  },
+  "days": [
+    {
+      "id": "main",
+      "label": "本戦",
+      "startTime": "09:15",
+      "sectionNos": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "no": 1,
+      "distanceKm": 12.3,
+      "startPoint": "群馬県庁",
+      "endPoint": "高崎中継所（高崎市役所）",
+      "surface": "road",
+      "headingDeg": 205,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 110
+        },
+        {
+          "km": 1,
+          "altitude": 110
+        },
+        {
+          "km": 2,
+          "altitude": 106
+        },
+        {
+          "km": 3,
+          "altitude": 106
+        },
+        {
+          "km": 4,
+          "altitude": 107
+        },
+        {
+          "km": 5,
+          "altitude": 104
+        },
+        {
+          "km": 6,
+          "altitude": 101
+        },
+        {
+          "km": 7,
+          "altitude": 102
+        },
+        {
+          "km": 8,
+          "altitude": 102
+        },
+        {
+          "km": 9,
+          "altitude": 98
+        },
+        {
+          "km": 10,
+          "altitude": 96
+        },
+        {
+          "km": 11,
+          "altitude": 99
+        },
+        {
+          "km": 12,
+          "altitude": 96
+        },
+        {
+          "km": 12.3,
+          "altitude": 95
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "city"
+        },
+        {
+          "fromKm": 2,
+          "kind": "town"
+        },
+        {
+          "fromKm": 10,
+          "kind": "city"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 4,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 2,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2056,
+        "recordYear": 2007,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 2063
+          }
+        ],
+        "medianS": 2080,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 2,
+      "distanceKm": 21.9,
+      "startPoint": "高崎中継所（高崎市役所）",
+      "endPoint": "伊勢崎中継所（伊勢崎市役所）",
+      "surface": "road",
+      "headingDeg": 100,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 95
+        },
+        {
+          "km": 1,
+          "altitude": 99
+        },
+        {
+          "km": 2,
+          "altitude": 94
+        },
+        {
+          "km": 3,
+          "altitude": 89
+        },
+        {
+          "km": 4,
+          "altitude": 87
+        },
+        {
+          "km": 5,
+          "altitude": 89
+        },
+        {
+          "km": 6,
+          "altitude": 94
+        },
+        {
+          "km": 7,
+          "altitude": 92
+        },
+        {
+          "km": 8,
+          "altitude": 82
+        },
+        {
+          "km": 9,
+          "altitude": 79
+        },
+        {
+          "km": 10,
+          "altitude": 87
+        },
+        {
+          "km": 11,
+          "altitude": 91
+        },
+        {
+          "km": 12,
+          "altitude": 82
+        },
+        {
+          "km": 13,
+          "altitude": 73
+        },
+        {
+          "km": 14,
+          "altitude": 77
+        },
+        {
+          "km": 15,
+          "altitude": 84
+        },
+        {
+          "km": 16,
+          "altitude": 82
+        },
+        {
+          "km": 17,
+          "altitude": 75
+        },
+        {
+          "km": 18,
+          "altitude": 72
+        },
+        {
+          "km": 19,
+          "altitude": 73
+        },
+        {
+          "km": 20,
+          "altitude": 77
+        },
+        {
+          "km": 21,
+          "altitude": 78
+        },
+        {
+          "km": 21.9,
+          "altitude": 72
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "city"
+        },
+        {
+          "fromKm": 3,
+          "kind": "town"
+        },
+        {
+          "fromKm": 8,
+          "kind": "field"
+        },
+        {
+          "fromKm": 18,
+          "kind": "town"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 5,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 0.8,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 3700,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 3700
+          }
+        ],
+        "medianS": 3820,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 3,
+      "distanceKm": 15.3,
+      "startPoint": "伊勢崎中継所（伊勢崎市役所）",
+      "endPoint": "尾島中継所（三菱電機群馬工場）",
+      "surface": "road",
+      "headingDeg": 115,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 72
+        },
+        {
+          "km": 1,
+          "altitude": 68
+        },
+        {
+          "km": 2,
+          "altitude": 67
+        },
+        {
+          "km": 3,
+          "altitude": 67
+        },
+        {
+          "km": 4,
+          "altitude": 62
+        },
+        {
+          "km": 5,
+          "altitude": 58
+        },
+        {
+          "km": 6,
+          "altitude": 59
+        },
+        {
+          "km": 7,
+          "altitude": 57
+        },
+        {
+          "km": 8,
+          "altitude": 51
+        },
+        {
+          "km": 9,
+          "altitude": 50
+        },
+        {
+          "km": 10,
+          "altitude": 50
+        },
+        {
+          "km": 11,
+          "altitude": 47
+        },
+        {
+          "km": 12,
+          "altitude": 42
+        },
+        {
+          "km": 13,
+          "altitude": 41
+        },
+        {
+          "km": 14,
+          "altitude": 41
+        },
+        {
+          "km": 15,
+          "altitude": 37
+        },
+        {
+          "km": 15.3,
+          "altitude": 36
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "town"
+        },
+        {
+          "fromKm": 3,
+          "kind": "field"
+        },
+        {
+          "fromKm": 12,
+          "kind": "town"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 6,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 1,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2573,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 2573
+          }
+        ],
+        "medianS": 2660,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 4,
+      "distanceKm": 7.6,
+      "startPoint": "尾島中継所（三菱電機群馬工場）",
+      "endPoint": "太田中継所（太田市役所）",
+      "surface": "road",
+      "headingDeg": 50,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 36
+        },
+        {
+          "km": 1,
+          "altitude": 36
+        },
+        {
+          "km": 2,
+          "altitude": 40
+        },
+        {
+          "km": 3,
+          "altitude": 39
+        },
+        {
+          "km": 4,
+          "altitude": 37
+        },
+        {
+          "km": 5,
+          "altitude": 40
+        },
+        {
+          "km": 6,
+          "altitude": 43
+        },
+        {
+          "km": 7,
+          "altitude": 42
+        },
+        {
+          "km": 7.6,
+          "altitude": 42
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "field"
+        },
+        {
+          "fromKm": 4,
+          "kind": "town"
+        },
+        {
+          "fromKm": 6,
+          "kind": "city"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 7,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 4,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1232,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 1232
+          }
+        ],
+        "medianS": 1330,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 5,
+      "distanceKm": 15.9,
+      "startPoint": "太田中継所（太田市役所）",
+      "endPoint": "桐生中継所（桐生市役所）",
+      "surface": "road",
+      "headingDeg": 340,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 42
+        },
+        {
+          "km": 1,
+          "altitude": 47
+        },
+        {
+          "km": 2,
+          "altitude": 53
+        },
+        {
+          "km": 3,
+          "altitude": 54
+        },
+        {
+          "km": 4,
+          "altitude": 59
+        },
+        {
+          "km": 5,
+          "altitude": 66
+        },
+        {
+          "km": 6,
+          "altitude": 69
+        },
+        {
+          "km": 7,
+          "altitude": 71
+        },
+        {
+          "km": 8,
+          "altitude": 77
+        },
+        {
+          "km": 9,
+          "altitude": 84
+        },
+        {
+          "km": 10,
+          "altitude": 86
+        },
+        {
+          "km": 11,
+          "altitude": 88
+        },
+        {
+          "km": 12,
+          "altitude": 96
+        },
+        {
+          "km": 13,
+          "altitude": 101
+        },
+        {
+          "km": 14,
+          "altitude": 103
+        },
+        {
+          "km": 15,
+          "altitude": 106
+        },
+        {
+          "km": 15.9,
+          "altitude": 112
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "city"
+        },
+        {
+          "fromKm": 2,
+          "kind": "town"
+        },
+        {
+          "fromKm": 6,
+          "kind": "field"
+        },
+        {
+          "fromKm": 13,
+          "kind": "town"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 8,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 5,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2760,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 2760
+          }
+        ],
+        "medianS": 2830,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 6,
+      "distanceKm": 11.4,
+      "startPoint": "桐生中継所（桐生市役所）",
+      "endPoint": "西久保中継所（伊勢崎市西久保町）",
+      "surface": "road",
+      "headingDeg": 235,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 112
+        },
+        {
+          "km": 1,
+          "altitude": 123
+        },
+        {
+          "km": 2,
+          "altitude": 129
+        },
+        {
+          "km": 3,
+          "altitude": 134
+        },
+        {
+          "km": 4,
+          "altitude": 141
+        },
+        {
+          "km": 5,
+          "altitude": 144
+        },
+        {
+          "km": 6,
+          "altitude": 140
+        },
+        {
+          "km": 7,
+          "altitude": 135
+        },
+        {
+          "km": 8,
+          "altitude": 131
+        },
+        {
+          "km": 9,
+          "altitude": 122
+        },
+        {
+          "km": 10,
+          "altitude": 107
+        },
+        {
+          "km": 11,
+          "altitude": 96
+        },
+        {
+          "km": 11.4,
+          "altitude": 92
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "town"
+        },
+        {
+          "fromKm": 3,
+          "kind": "field"
+        },
+        {
+          "fromKm": 9,
+          "kind": "town"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 8.5,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 5,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 1947,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 1947
+          }
+        ],
+        "medianS": 2045,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    },
+    {
+      "no": 7,
+      "distanceKm": 15.6,
+      "startPoint": "西久保中継所（伊勢崎市西久保町）",
+      "endPoint": "群馬県庁（ゴール）",
+      "surface": "road",
+      "headingDeg": 280,
+      "elevation": [
+        {
+          "km": 0,
+          "altitude": 92
+        },
+        {
+          "km": 1,
+          "altitude": 100
+        },
+        {
+          "km": 2,
+          "altitude": 104
+        },
+        {
+          "km": 3,
+          "altitude": 111
+        },
+        {
+          "km": 4,
+          "altitude": 121
+        },
+        {
+          "km": 5,
+          "altitude": 123
+        },
+        {
+          "km": 6,
+          "altitude": 125
+        },
+        {
+          "km": 7,
+          "altitude": 130
+        },
+        {
+          "km": 8,
+          "altitude": 133
+        },
+        {
+          "km": 9,
+          "altitude": 130
+        },
+        {
+          "km": 10,
+          "altitude": 129
+        },
+        {
+          "km": 11,
+          "altitude": 130
+        },
+        {
+          "km": 12,
+          "altitude": 128
+        },
+        {
+          "km": 13,
+          "altitude": 121
+        },
+        {
+          "km": 14,
+          "altitude": 117
+        },
+        {
+          "km": 15,
+          "altitude": 115
+        },
+        {
+          "km": 15.6,
+          "altitude": 110
+        }
+      ],
+      "elevationEstimated": true,
+      "scenery": [
+        {
+          "fromKm": 0,
+          "kind": "town"
+        },
+        {
+          "fromKm": 2,
+          "kind": "field"
+        },
+        {
+          "fromKm": 10,
+          "kind": "town"
+        },
+        {
+          "fromKm": 13,
+          "kind": "city"
+        }
+      ],
+      "climate": {
+        "tempC": {
+          "mean": 8,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 45,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 5.5,
+          "sd": 1.5
+        },
+        "prevailingWindFromDeg": 300,
+        "rainChance": 0.05,
+        "isNight": false
+      },
+      "reference": {
+        "recordS": 2723,
+        "recordYear": 2026,
+        "recentWinnersS": [
+          {
+            "edition": 70,
+            "year": 2026,
+            "timeS": 2723
+          }
+        ],
+        "medianS": 2850,
+        "medianNote": "第70回（2026年）の区間順位の全体は見つからず、三菱重工の選手の区間タイムと順位（40チーム中）から推定"
+      }
+    }
+  ],
+  "ruleSets": [
+    {
+      "id": "newyear-70",
+      "editionFrom": 70,
+      "field": {
+        "totalTeams": 40,
+        "seeds": 0,
+        "qualifiers": 40,
+        "note": "地区の予選（東日本・中部・北陸・関西・中国・九州の実業団駅伝）を通った40チーム。ゲームでは架空の実業団39チームとプレイヤーのOBチーム"
+      },
+      "entry": {
+        "teamEntryMax": 12,
+        "reserves": 5,
+        "maxSameDayChanges": 3,
+        "note": "登録人数・当日変更の人数は公式の資料が見つからず推定（ゲームではOBチームは選手カード7〜12枚）"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 5,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 10
+        }
+      ],
+      "nextSeeds": 0,
+      "awards": [
+        "overall",
+        "section"
+      ],
+      "note": "外国人選手は4区（7.6km、インターナショナル区間）だけ。ゲームには外国人選手がいないので、4区の区間賞は実際より遅くなる"
+    }
+  ],
+  "history": {
+    "overallRecordS": 17040,
+    "overallRecordYear": 2026,
+    "recentWinningTimesS": [
+      {
+        "edition": 69,
+        "year": 2025,
+        "timeS": 17252
+      },
+      {
+        "edition": 70,
+        "year": 2026,
+        "timeS": 17040
+      }
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://www.mhi.com/jp/company/sports/marathon/result/20260101.html",
+      "checkedAt": "2026-12-11",
+      "note": "第70回の区間と距離（7区間100.0km）、上位3チームのタイム（優勝4時間44分00秒）、40チーム、三菱重工の選手の区間タイムと区間順位"
+    },
+    {
+      "url": "https://www.pref.gunma.jp/site/houdou/735841.html",
+      "checkedAt": "2026-12-11",
+      "note": "群馬県庁発着・高崎市役所〜伊勢崎市役所〜三菱電機群馬工場〜太田市役所〜桐生市役所〜伊勢崎市西久保町、7区間100km"
+    },
+    {
+      "url": "https://www.moocota.com/new-year-ekiden-result/",
+      "checkedAt": "2026-12-11",
+      "note": "区間記録（2〜7区は第70回の記録）、中継所名、第71回は9:15スタート"
+    },
+    {
+      "url": "https://sportiva.shueisha.co.jp/clm/othersports/rikujo/2025/04/14/post_19/?page=4",
+      "checkedAt": "2026-12-11",
+      "note": "外国人選手を起用できるのは最も短い4区のみ"
+    },
+    {
+      "url": "https://www.jbc-ltd.com/column/?p=4782",
+      "checkedAt": "2026-12-11",
+      "note": "第69回（2025年）の優勝タイム 4時間47分32秒"
+    }
+  ],
+  "estimated": [
+    "sections[*].elevation: 主要地点（前橋・高崎・伊勢崎・尾島・太田・桐生）の標高の目安を直線でつないだ推定",
+    "sections[*].headingDeg: 地図上の大まかな向き",
+    "sections[*].climate: 元日の前橋周辺の朝〜昼の気温と、冬の北西風（からっ風。後半ほど強い）の目安",
+    "sections[1].elevation: 川や台地をこえる小さな上り下りを波の形で足した推定",
+    "sections[5].elevation, sections[6].elevation: 赤城山の南のすそ野を通る起伏を山なりに足した推定",
+    "sections[*].reference.medianS: 区間順位の全体が見つからず、三菱重工の選手の区間タイムと順位から推定",
+    "sections[1].reference.recentWinnersS: 2区の区間賞は資料によって1:01:01と1:01:40で食い違う。区間記録表の1:01:40を使った",
+    "sections[0].reference.recordS: 1区の区間記録34:16（2007）は区間の距離が違うころのもの",
+    "ruleSets[0].entry: 登録人数・補欠・当日変更の人数は推定",
+    "ruleSets[0].kuriage: 繰り上げの分数は公式の資料が見つからず、10分と推定",
+    "days[0].startTime: 第71回の9:15を使った"
+  ]
+}

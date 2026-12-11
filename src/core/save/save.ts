@@ -36,6 +36,17 @@ export interface SaveData {
   success?: SuccessState;
   /** 監督モードの途中データ */
   manager?: ManagerState;
+  /** OB駅伝（ニューイヤー駅伝）の戦績 */
+  obEkiden?: ObEkidenRecord;
+}
+
+export interface ObEkidenRecord {
+  plays: number;
+  /** いちばん良い順位とタイム */
+  bestRank: number | null;
+  bestTimeS: number | null;
+  /** 直近の結果（新しい順に最大10件） */
+  history: { key: string; rank: number; timeS: number; at: string }[];
 }
 
 export function defaultSave(): SaveData {

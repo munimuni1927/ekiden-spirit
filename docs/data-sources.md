@@ -86,6 +86,24 @@
 
 推測した項目：8件
 
+## 全日本実業団対抗駅伝競走大会（ニューイヤー駅伝）
+
+ファイル：`src/data/races/newyear.json`
+
+- https://www.mhi.com/jp/company/sports/marathon/result/20260101.html（確認日 2026-12-11）：第70回の区間と距離（7区間100.0km）、上位3チームのタイム（優勝4時間44分00秒）、40チーム、三菱重工の選手の区間タイムと区間順位
+- https://www.pref.gunma.jp/site/houdou/735841.html（確認日 2026-12-11）：群馬県庁発着・高崎市役所〜伊勢崎市役所〜三菱電機群馬工場〜太田市役所〜桐生市役所〜伊勢崎市西久保町、7区間100km
+- https://www.moocota.com/new-year-ekiden-result/（確認日 2026-12-11）：区間記録（2〜7区は第70回の記録）、中継所名、第71回は9:15スタート
+- https://sportiva.shueisha.co.jp/clm/othersports/rikujo/2025/04/14/post_19/?page=4（確認日 2026-12-11）：外国人選手を起用できるのは最も短い4区のみ
+- https://www.jbc-ltd.com/column/?p=4782（確認日 2026-12-11）：第69回（2025年）の優勝タイム 4時間47分32秒
+
+推測した項目：11件
+
+## 架空の実業団チーム
+
+ファイル：`src/data/corporate/teams.json`
+
+- すべて架空。強さ（strength）は `npx vite-node scripts/calibrate.ts newyear 6` で第70回の区間タイムと優勝タイムに合わせた
+
 ## 上尾シティハーフマラソン（上尾ハーフ）
 
 ファイル：`src/data/meets/ageo-half.json`

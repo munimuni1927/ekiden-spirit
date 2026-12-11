@@ -4,7 +4,7 @@
  *   → 自分のチームを選ぶ・オーダーを入れ替える → start() で観戦 → （箱根は）nextDay() → 結果
  */
 import { Rng } from '../rng';
-import { rollCondition, type University } from '../teams/generate';
+import { generateRoster, rollCondition, type University } from '../teams/generate';
 import type { EkidenData } from '../types/data';
 import type { EkidenResult, IndividualResult, LegCourse, SimParticipant } from '../types/race';
 import type { Condition, Runner } from '../types/runner';
@@ -31,7 +31,10 @@ function raceDayCondition(rng: Rng, r: Runner): Condition {
   return r.isPlayer ? r.condition : c;
 }
 
-export type RaceChoice = 'izumo' | 'zennihon' | 'hakone' | 'hakone-qualifier' | 'zennihon-kanto-selection';
+export type RaceChoice = 'izumo' | 'zennihon' | 'hakone' | 'hakone-qualifier' | 'zennihon-kanto-selection' | 'newyear';
+
+/** ニューイヤー駅伝の実業団チームの部員の数 */
+const CORPORATE_ROSTER = 16;
 
 export interface RaceMenuItem {
   choice: RaceChoice;
@@ -81,6 +84,7 @@ export function raceMenu(world: WorldData): RaceMenuItem[] {
     },
     ek('zennihon', world.zennihon, 0),
     ek('hakone', world.hakone, 1),
+    ...(world.newyear ? [ek('newyear', world.newyear, 1)] : []),
   ];
 }
 
@@ -155,6 +159,7 @@ export class RaceSession {
     if (this.choice === 'hakone') return this.world.hakone;
     if (this.choice === 'zennihon') return this.world.zennihon;
     if (this.choice === 'izumo') return this.world.izumo;
+    if (this.choice === 'newyear') return this.world.newyear ?? null;
     return null;
   }
 
@@ -163,7 +168,7 @@ export class RaceSession {
     if (this.prepared) return;
     const w = this.world;
     const ov = this.overrides;
-    this.rosters = ov?.rosters ?? buildRosters(w, this.seed);
+    this.rosters = this.choice === 'newyear' ? this.corporateRosters() : (ov?.rosters ?? buildRosters(w, this.seed));
     for (const list of this.rosters.values()) for (const r of list) this.runnerById.set(r.id, r);
     const prev = ov?.hakoneStandings ?? initialHakoneStandings(w.universities);
     const zennihonSeeds = (ov?.zennihonStandings ?? prev).slice(0, 8);
@@ -213,6 +218,14 @@ export class RaceSession {
         this.title = `第${this.edition}回 ${w.izumo.names.short}`;
         break;
       }
+      case 'newyear': {
+        const race = w.newyear!;
+        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race, kantoTeams: [...this.rosters.keys()], rosters: this.rosters, world: w });
+        this.edition = r.edition;
+        this.ekidenEntries = r.entries;
+        this.title = `第${this.edition}回 ${race.names.short}`;
+        break;
+      }
       case 'hakone-qualifier': {
         const q = w.hakoneQualifier;
         this.edition = editionForYear(q.editionRule, this.year);
@@ -240,6 +253,14 @@ export class RaceSession {
     }
     this.prepared = true;
     this.setMyTeam(ov ? ov.myTeamId : (this.teamList.find((t) => t.teamId !== SELECT_TEAM_ID)?.teamId ?? null));
+  }
+
+  /** ニューイヤー駅伝：渡されたチーム（OBチーム）＋架空の実業団の部員 */
+  private corporateRosters(): Rosters {
+    const w = this.world;
+    const m: Rosters = new Map(this.overrides?.rosters ?? []);
+    for (const c of w.corporates ?? []) if (!m.has(c.id)) m.set(c.id, generateRoster(c, `${this.seed}:corp`, w.names, w.specials, CORPORATE_ROSTER));
+    return m;
   }
 
   private buildHakoneQualifierSim(seeds: string[]): HakoneQualifierSim {

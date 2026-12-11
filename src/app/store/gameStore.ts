@@ -105,6 +105,11 @@ interface GameState {
   /** 監督モードのデータを消す */
   clearManager(): void;
   setManagerRace(link: ManagerRaceLink | null): void;
+  /** OB駅伝の観戦中の大会（結果画面で戦績に残すため） */
+  obRaceKey: string | null;
+  setObRaceKey(key: string | null): void;
+  /** OB駅伝の結果を戦績に残す（同じ大会は1回だけ） */
+  recordObResult(key: string, rank: number, timeS: number): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
 }
@@ -130,6 +135,7 @@ export const useGame = create<GameState>((set, get) => ({
   successRace: null,
   manager: null,
   managerRace: null,
+  obRaceKey: null,
 
   async load() {
     const save = await saveRepo.load();
@@ -264,6 +270,25 @@ export const useGame = create<GameState>((set, get) => ({
 
   setManagerRace(link) {
     set({ managerRace: link });
+  },
+
+  setObRaceKey(key) {
+    set({ obRaceKey: key });
+  },
+
+  recordObResult(key, rank, timeS) {
+    const old = get().save;
+    const rec = old.obEkiden ?? { plays: 0, bestRank: null, bestTimeS: null, history: [] };
+    if (rec.history.some((h) => h.key === key)) return;
+    const next = {
+      plays: rec.plays + 1,
+      bestRank: rec.bestRank === null ? rank : Math.min(rec.bestRank, rank),
+      bestTimeS: rec.bestTimeS === null ? timeS : Math.min(rec.bestTimeS, timeS),
+      history: [{ key, rank, timeS, at: new Date().toISOString() }, ...rec.history].slice(0, 10),
+    };
+    const save: SaveData = { ...old, obEkiden: next };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
   },
 
   adRemaining(placement) {

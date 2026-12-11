@@ -34,6 +34,10 @@ export interface WorldData {
   zennihon: EkidenData;
   zennihonKantoSelection: QualifierData;
   izumo: EkidenData;
+  /** ニューイヤー駅伝（実業団）。OB駅伝モードで使う */
+  newyear?: EkidenData;
+  /** 架空の実業団チーム（ニューイヤー駅伝の出場チーム） */
+  corporates?: University[];
 }
 
 export type Rosters = Map<string, Runner[]>;

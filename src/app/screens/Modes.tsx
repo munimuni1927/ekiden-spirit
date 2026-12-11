@@ -10,6 +10,7 @@ import { FaceBox } from '../components/success/Widgets';
 import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
+import { OB_MIN } from './ObEkiden';
 import { useGame } from '../store/gameStore';
 
 export function ModesScreen() {
@@ -69,10 +70,17 @@ export function ModesScreen() {
             <span className="mode-card__name">選手カード</span>
             <span className="mode-card__sub">{save.obCards.length}枚</span>
           </button>
+          <button type="button" className={`mode-card mode-card--ob ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('ob')}>
+            <i className="mode-card__stripe" aria-hidden="true" />
+            <span className="mode-card__name">OB駅伝</span>
+            <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? 'ニューイヤー駅伝に挑む' : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
+          </button>
+          <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
+            <span className="mode-card__name">
+              <IconGear size={20} /> 設定
+            </span>
+          </button>
         </div>
-        <Button onClick={() => navigate('settings')}>
-          <IconGear size={20} /> 設定
-        </Button>
       </main>
       <NextRaceBar />
       <Modal

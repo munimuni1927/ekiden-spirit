@@ -135,7 +135,7 @@ function zeroExp(): ExpPoints {
   return { speed: 0, endurance: 0, technique: 0, mental: 0 };
 }
 
-const TEAM_RACES: RaceChoice[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class SuccessGame {
   private rng: Rng;
@@ -735,6 +735,7 @@ export class SuccessGame {
   }
 
   private raceNameOf(choice: RaceChoice): string {
+    if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -891,6 +892,7 @@ export class SuccessGame {
 
   /** 大学が大会に出られない理由（予選会・選考会はシード校なので出ない） */
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
+    if (choice === 'newyear') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     const zennihon = this.raceNameOf('zennihon');

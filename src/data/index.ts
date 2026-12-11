@@ -12,6 +12,8 @@ import hakoneQualifier from './races/hakone-qualifier.json';
 import zennihon from './races/zennihon.json';
 import zennihonKantoSelection from './races/zennihon-kanto-selection.json';
 import izumo from './races/izumo.json';
+import newyear from './races/newyear.json';
+import corporatesJson from './corporate/teams.json';
 
 import specialsJson from './abilities/specials.json';
 import universitiesJson from './universities/fictional.json';
@@ -24,6 +26,7 @@ export const RACES = {
   hakone: hakone as unknown as EkidenData,
   zennihon: zennihon as unknown as EkidenData,
   izumo: izumo as unknown as EkidenData,
+  newyear: newyear as unknown as EkidenData,
 } as const;
 
 export const QUALIFIERS = {
@@ -39,7 +42,14 @@ export const SPECIALS: SpecialAbilityDef[] = specialsJson as unknown as SpecialA
 export const SPECIALS_MAP: ReadonlyMap<string, SpecialAbilityDef> = new Map(SPECIALS.map((s) => [s.id, s]));
 
 export const UNIVERSITIES: University[] = (universitiesJson as unknown as { universities: University[] }).universities;
-export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map(UNIVERSITIES.map((u) => [u.id, u]));
+/** 架空の実業団チーム（ニューイヤー駅伝） */
+export const CORPORATES: University[] = (corporatesJson as unknown as { teams: University[] }).teams;
+
+/** OB駅伝モードのプレイヤーのチーム（選手カードで組む） */
+export const OB_TEAM: University = { id: 'ob', name: 'OB選抜', short: 'OB選抜', region: '実業団', tier: 'mid', strength: 0, color: '#ff6b1a' };
+
+/** チーム ID → 表示用の情報（大学・実業団・OBチーム） */
+export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM].map((u) => [u.id, u]));
 
 export const NAMES: NamePool = namesJson as unknown as NamePool;
 

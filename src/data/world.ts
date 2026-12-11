@@ -1,5 +1,5 @@
 import type { WorldData } from '../core/race/season';
-import { NAMES, QUALIFIERS, RACES, SPECIALS, SPECIALS_MAP, UNIVERSITIES } from './index';
+import { CORPORATES, NAMES, QUALIFIERS, RACES, SPECIALS, SPECIALS_MAP, UNIVERSITIES } from './index';
 
 /** core のシーズン処理に渡す、ゲーム全体のデータ */
 export const WORLD: WorldData = {
@@ -12,4 +12,6 @@ export const WORLD: WorldData = {
   zennihon: RACES.zennihon,
   zennihonKantoSelection: QUALIFIERS.zennihonKantoSelection,
   izumo: RACES.izumo,
+  newyear: RACES.newyear,
+  corporates: CORPORATES,
 };

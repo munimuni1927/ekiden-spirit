@@ -24,7 +24,8 @@
 - フェーズ4-4a（監督モードの土台：部員・グループ練習・記録会・大会）：完了。仕様は docs/spec.md の 6-3、本体は src/core/manager/、画面は src/app/screens/Manager*.tsx
 - フェーズ4-4b（評判・予算・年の目標・夏合宿・スカウト・年度のふり返り）：完了。数値は balance.ts の manager
 - フェーズ4-4c（声かけ・相談イベント・信頼で決まるレース中の指示の回数）：完了。相談の文は src/data/manager/talks.json
-- 監督モード（4-4）はここまで。次は未定。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ4-5（OB駅伝：選手カードでニューイヤー駅伝）：完了。仕様は docs/spec.md の 6-4、大会は src/data/races/newyear.json、実業団は src/data/corporate/、画面は src/app/screens/ObEkiden.tsx
+- 次は未定。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -41,7 +42,7 @@
   - `success/` 育成モード：`game.ts`（本体 SuccessGame）、`calendar.ts`（1ターン＝半月）、`meet.ts`（記録会）、`selection.ts`（部内選考）、`autoplay.ts`（自動で進める。テスト・スクショ用）
   - `commentary/` 実況（イベント→テンプレートの文章）
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
-- `src/data/` JSON（大会・記録会・大学・特殊能力・名前・実況、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
+- `src/data/` JSON（大会・記録会・大学・実業団（`corporate/`）・特殊能力・名前・実況、監督モードの相談（`manager/`）、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
 - `src/app/` React の画面と Zustand ストア。`three/` は3D観戦（`path.ts` 道の形、`Race3D.tsx` 描画。選んだときだけ読み込む）
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
@@ -62,5 +63,5 @@
 - 一覧は docs/data-sources.md（JSON から作り直せる）
 
 ## バランスの確認方法
-- `npx vite-node scripts/calibrate.ts hakone 6` で区間賞・中央値・優勝タイムを実際の大会と比べる
+- `npx vite-node scripts/calibrate.ts hakone 6` で区間賞・中央値・優勝タイムを実際の大会と比べる（izumo・zennihon・newyear も）
 - テスト（tests/hakone.test.ts）で、箱根の全区間が実際の ±5% 以内かを確認している

@@ -4,6 +4,7 @@ import { isAnimOffByUrl, useRoute } from './lib/router';
 import { CardsScreen } from './screens/Cards';
 import { ManagerScreen } from './screens/Manager';
 import { ManagerNewScreen } from './screens/ManagerNew';
+import { ObEkidenScreen } from './screens/ObEkiden';
 import { ModesScreen } from './screens/Modes';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
@@ -64,6 +65,9 @@ export function App() {
       break;
     case 'manager-new':
       screen = <ManagerNewScreen />;
+      break;
+    case 'ob':
+      screen = <ObEkidenScreen />;
       break;
     default:
       screen = <TitleScreen />;

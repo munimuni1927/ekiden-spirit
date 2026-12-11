@@ -121,6 +121,7 @@ export const RACE_NAMES = (): Record<RaceChoice, string> => {
     zennihon: w.zennihon.names.short,
     'hakone-qualifier': w.hakoneQualifier.names.short,
     'zennihon-kanto-selection': w.zennihonKantoSelection.names.short,
+    newyear: w.newyear?.names.short ?? '',
   };
 };
 

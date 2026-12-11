@@ -7,9 +7,9 @@ import { raceMenu, RaceSession } from '../src/core/race/session';
 import { WORLD } from '../src/data/world';
 
 describe('大会メニュー', () => {
-  it('5つの大会がシーズン順に並ぶ', () => {
+  it('大学の5つの大会がシーズン順に並び、最後にニューイヤー駅伝（OB駅伝用）', () => {
     const m = raceMenu(WORLD);
-    expect(m.map((x) => x.choice)).toEqual(['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone']);
+    expect(m.map((x) => x.choice)).toEqual(['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone', 'newyear']);
     expect(m.find((x) => x.choice === 'hakone')!.days).toBe(2);
   });
 });

@@ -11,7 +11,7 @@ import { cssMs } from '../lib/motion';
 import { isAnimOffByUrl, currentParams, navigate, raceParams } from '../lib/router';
 import { useReady } from '../lib/ready';
 import { applyTeam, dropEntry, runToEnd, usePreparedEntry } from '../lib/sessions';
-import { makeTeamInfo, type TeamInfo } from '../lib/teams';
+import { makeTeamInfo, teamWord, type TeamInfo } from '../lib/teams';
 import { useGame } from '../store/gameStore';
 import { kmText } from '../lib/format';
 
@@ -143,6 +143,15 @@ export function ResultScreen() {
     navigate('manager', { view: 'raceresult' });
   };
 
+  // OB駅伝から来たとき：結果を戦績に残す
+  const obKey = useGame((st) => st.obRaceKey);
+  const fromOb = !!obKey && obKey === entry.key;
+  useEffect(() => {
+    if (!fromOb || !ekiden || !myTeamId) return;
+    const mine = ekiden.overall.find((t) => t.teamId === myTeamId);
+    if (mine && mine.rank !== null && mine.rank !== undefined) useGame.getState().recordObResult(entry.key, mine.rank, mine.timeS);
+  }, [fromOb, ekiden, myTeamId, entry.key]);
+
   if (!finished || !info) {
     return (
       <div className="result">
@@ -238,7 +247,7 @@ export function ResultScreen() {
                     順
                   </th>
                   <th scope="col" className="c-pill">
-                    大学
+                    {teamWord()}
                   </th>
                   <th scope="col" className="c-team">
                     走者
@@ -278,6 +287,19 @@ export function ResultScreen() {
           <Button variant="primary" onClick={goBackToManager}>
             監督室にもどる
           </Button>
+        ) : fromOb ? (
+          <>
+            <Button onClick={() => navigate('modes')}>モード選択へ</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                useGame.getState().setObRaceKey(null);
+                navigate('ob');
+              }}
+            >
+              OB駅伝にもどる
+            </Button>
+          </>
         ) : (
           <>
             <Button onClick={again}>もう一度観る</Button>
@@ -328,7 +350,7 @@ function OverallTable({ res, info, myTeamId }: { res: EkidenResult; info: (id: s
             <span className="visually-hidden">色</span>
           </th>
           <th scope="col" className="c-team">
-            大学
+            {teamWord()}
           </th>
           <th scope="col" className="c-time">
             タイム
@@ -505,7 +527,7 @@ function QualifierTable({
               <span className="visually-hidden">色</span>
             </th>
             <th scope="col" className="c-team">
-              大学
+              {teamWord()}
             </th>
             <th scope="col" className="c-time">
               合計

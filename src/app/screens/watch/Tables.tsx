@@ -6,7 +6,7 @@ import { IconCheck } from '../../components/Icons';
 import { ColorMark, UniPill } from '../../components/Parts';
 import { useFlip } from '../../lib/flip';
 import { gapText, paceText } from '../../lib/format';
-import type { TeamInfo } from '../../lib/teams';
+import { teamWord, type TeamInfo } from '../../lib/teams';
 import { DIRECTIVE_LABEL, type BoardRow, type RankChange, type SplitBoard } from './useRaceRunner';
 
 function Delta({ c, now }: { c: RankChange | undefined; now: number }) {
@@ -73,7 +73,7 @@ export function EkidenTable({
             <span className="visually-hidden">色</span>
           </th>
           <th scope="col" className="c-team">
-            大学
+            {teamWord()}
           </th>
           <th scope="col" className="c-sec">
             区間
@@ -162,7 +162,7 @@ export function IndividualTable({
             順
           </th>
           <th scope="col" className="c-pill">
-            大学
+            {teamWord()}
           </th>
           <th scope="col" className="c-team">
             走者
@@ -231,7 +231,7 @@ export function TeamBoardTable({
             <span className="visually-hidden">色</span>
           </th>
           <th scope="col" className="c-team">
-            大学
+            {teamWord()}
           </th>
           <th scope="col" className="c-gap">
             合計

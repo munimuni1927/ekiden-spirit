@@ -3,6 +3,7 @@ import { resolveRuleSet } from '../../core/race/rules';
 import { SELECT_TEAM_ID } from '../../core/race/season';
 import { UNIVERSITY_MAP } from '../../data';
 import { cssVar } from './motion';
+import { currentParams } from './router';
 
 export interface TeamInfo {
   id: string;
@@ -39,4 +40,9 @@ export function makeTeamInfo(session: RaceSession): (id: string) => TeamInfo {
     }
     return t;
   };
+}
+
+/** 表の見出し：ニューイヤー駅伝（実業団）は「チーム」、ほかは「大学」 */
+export function teamWord(): string {
+  return currentParams().get('race') === 'newyear' ? 'チーム' : '大学';
 }

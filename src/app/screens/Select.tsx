@@ -15,13 +15,15 @@ import { usePreparedEntry } from '../lib/sessions';
 /** 年度の選択肢（入学年度ではなく、大会を観る年度） */
 const SEASONS = [2026, 2027, 2028, 2029];
 
-const MENU = raceMenu(WORLD);
+/** ニューイヤー駅伝は OB駅伝モードだけで走るので、大会モードの一覧には出さない */
+const MENU = raceMenu(WORLD).filter((m) => m.choice !== 'newyear');
 const EDITION_RULE: Record<RaceChoice, { baseEdition: number; baseYear: number }> = {
   izumo: RACES.izumo.editionRule,
   zennihon: RACES.zennihon.editionRule,
   hakone: RACES.hakone.editionRule,
   'hakone-qualifier': QUALIFIERS.hakoneQualifier.editionRule,
   'zennihon-kanto-selection': QUALIFIERS.zennihonKantoSelection.editionRule,
+  newyear: RACES.newyear.editionRule,
 };
 
 function editionOf(item: RaceMenuItem, season: number): { edition: number; year: number } {

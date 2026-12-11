@@ -104,7 +104,7 @@ export interface ManagerRaceInfo {
   myTeamId: string;
 }
 
-const TEAM_RACES: RaceChoice[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class ManagerGame {
   private rng: Rng;
@@ -652,6 +652,7 @@ export class ManagerGame {
   }
 
   raceNameOf(choice: RaceChoice): string {
+    if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -748,6 +749,7 @@ export class ManagerGame {
   }
 
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
+    if (choice === 'newyear') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     switch (choice) {

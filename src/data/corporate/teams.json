@@ -1,0 +1,360 @@
+{
+  "_note": "すべて架空の実業団チーム（ニューイヤー駅伝・OB駅伝モード用）。strength は大学と同じものさしの強さ（高いほど強い。実業団は大学より強めで、100を超えてもよい）。region は使わない",
+  "sources": [],
+  "estimated": [
+    "strength: 第70回の区間タイムに合うように、scripts で走らせて合わせた値"
+  ],
+  "teams": [
+    {
+      "id": "c-akatsuki",
+      "name": "暁星ロジスティクス",
+      "short": "暁星",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 90,
+      "color": "#b91c1c"
+    },
+    {
+      "id": "c-hokurei",
+      "name": "北嶺化成",
+      "short": "北嶺",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 90,
+      "color": "#1d4ed8"
+    },
+    {
+      "id": "c-icho",
+      "name": "銀杏フーズ",
+      "short": "銀杏",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 89,
+      "color": "#047857"
+    },
+    {
+      "id": "c-hakuyo",
+      "name": "白鷹重工",
+      "short": "白鷹",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 89,
+      "color": "#7c3aed"
+    },
+    {
+      "id": "c-suzaku",
+      "name": "朱雀電機",
+      "short": "朱雀",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 88,
+      "color": "#c2410c"
+    },
+    {
+      "id": "c-shinonome",
+      "name": "東雲製薬",
+      "short": "東雲",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 88,
+      "color": "#0e7490"
+    },
+    {
+      "id": "c-hekikai",
+      "name": "碧海建設",
+      "short": "碧海",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 87,
+      "color": "#be185d"
+    },
+    {
+      "id": "c-wakaba",
+      "name": "若葉インフォ",
+      "short": "若葉",
+      "region": "実業団",
+      "tier": "powerhouse",
+      "strength": 87,
+      "color": "#4d7c0f"
+    },
+    {
+      "id": "c-momiji",
+      "name": "紅葉ホールディングス",
+      "short": "紅葉",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 86,
+      "color": "#a16207"
+    },
+    {
+      "id": "c-mikazuki",
+      "name": "三日月精工",
+      "short": "三日月",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 86,
+      "color": "#334155"
+    },
+    {
+      "id": "c-suiran",
+      "name": "翠嵐工業",
+      "short": "翠嵐",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 85,
+      "color": "#9333ea"
+    },
+    {
+      "id": "c-chitose",
+      "name": "千歳ケミカル",
+      "short": "千歳",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 85,
+      "color": "#0f766e"
+    },
+    {
+      "id": "c-asagi",
+      "name": "浅葱テクノ",
+      "short": "浅葱",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 84,
+      "color": "#dc2626"
+    },
+    {
+      "id": "c-aoi",
+      "name": "葵ネット",
+      "short": "葵",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 84,
+      "color": "#2563eb"
+    },
+    {
+      "id": "c-kohaku",
+      "name": "琥珀ガス",
+      "short": "琥珀",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 83,
+      "color": "#15803d"
+    },
+    {
+      "id": "c-sumire",
+      "name": "菫商事",
+      "short": "菫",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 83,
+      "color": "#b45309"
+    },
+    {
+      "id": "c-kaede",
+      "name": "楓物産",
+      "short": "楓",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 82,
+      "color": "#6d28d9"
+    },
+    {
+      "id": "c-washio",
+      "name": "鷲尾金属",
+      "short": "鷲尾",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 82,
+      "color": "#0369a1"
+    },
+    {
+      "id": "c-aoba",
+      "name": "青葉運輸",
+      "short": "青葉",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 81,
+      "color": "#9f1239"
+    },
+    {
+      "id": "c-tachibana",
+      "name": "橘オートパーツ",
+      "short": "橘",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 81,
+      "color": "#3f6212"
+    },
+    {
+      "id": "c-hiiragi",
+      "name": "柊エナジー",
+      "short": "柊",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 80,
+      "color": "#b91c1c"
+    },
+    {
+      "id": "c-hibari",
+      "name": "雲雀通信",
+      "short": "雲雀",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 80,
+      "color": "#1d4ed8"
+    },
+    {
+      "id": "c-hayate",
+      "name": "疾風システムズ",
+      "short": "疾風",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 79,
+      "color": "#047857"
+    },
+    {
+      "id": "c-tensei",
+      "name": "天青電工",
+      "short": "天青",
+      "region": "実業団",
+      "tier": "mid",
+      "strength": 79,
+      "color": "#7c3aed"
+    },
+    {
+      "id": "c-reimei",
+      "name": "黎明交通",
+      "short": "黎明",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 78,
+      "color": "#c2410c"
+    },
+    {
+      "id": "c-gunjo",
+      "name": "群青マテリアル",
+      "short": "群青",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 78,
+      "color": "#0e7490"
+    },
+    {
+      "id": "c-shiori",
+      "name": "栞印刷",
+      "short": "栞",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 77,
+      "color": "#be185d"
+    },
+    {
+      "id": "c-inaho",
+      "name": "稲穂食品",
+      "short": "稲穂",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 77,
+      "color": "#4d7c0f"
+    },
+    {
+      "id": "c-sakuragawa",
+      "name": "桜川製作所",
+      "short": "桜川",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 76,
+      "color": "#a16207"
+    },
+    {
+      "id": "c-nishiki",
+      "name": "錦鯉リース",
+      "short": "錦鯉",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 76,
+      "color": "#334155"
+    },
+    {
+      "id": "c-shoko",
+      "name": "曙光ソフト",
+      "short": "曙光",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 75,
+      "color": "#9333ea"
+    },
+    {
+      "id": "c-hayabusa",
+      "name": "隼モータース",
+      "short": "隼",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 75,
+      "color": "#0f766e"
+    },
+    {
+      "id": "c-setsurei",
+      "name": "雪嶺乳業",
+      "short": "雪嶺",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 74,
+      "color": "#dc2626"
+    },
+    {
+      "id": "c-shion",
+      "name": "紫苑ケミカル",
+      "short": "紫苑",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 74,
+      "color": "#2563eb"
+    },
+    {
+      "id": "c-soushou",
+      "name": "蒼松工務店",
+      "short": "蒼松",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 73,
+      "color": "#15803d"
+    },
+    {
+      "id": "c-hoshizuna",
+      "name": "星砂ガラス",
+      "short": "星砂",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 73,
+      "color": "#b45309"
+    },
+    {
+      "id": "c-misaki",
+      "name": "岬重機",
+      "short": "岬",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 72,
+      "color": "#6d28d9"
+    },
+    {
+      "id": "c-yoizuki",
+      "name": "宵月エレクトロニクス",
+      "short": "宵月",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 72,
+      "color": "#0369a1"
+    },
+    {
+      "id": "c-kirameki",
+      "name": "煌テック",
+      "short": "煌",
+      "region": "実業団",
+      "tier": "new",
+      "strength": 71,
+      "color": "#9f1239"
+    }
+  ]
+}
