@@ -5,3 +5,4 @@ dist
 coverage
 screenshots
 scripts/.fuzz-crash-save.json
+scripts/tmp
