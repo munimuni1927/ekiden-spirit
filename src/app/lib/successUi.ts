@@ -124,6 +124,7 @@ export const RACE_NAMES = (): Record<RaceChoice, string> => {
     newyear: w.newyear?.names.short ?? '',
     'world-student': w.worldStudent?.names.short ?? '',
     'world-champs': w.worldChamps?.names.short ?? '',
+    'online-solo': 'オンライン個人',
   };
 };
 

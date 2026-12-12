@@ -104,7 +104,7 @@ export interface ManagerRaceInfo {
   myTeamId: string;
 }
 
-const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs' | 'online-solo'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class ManagerGame {
   private rng: Rng;
@@ -690,6 +690,7 @@ export class ManagerGame {
   raceNameOf(choice: RaceChoice): string {
     if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
     if (choice === 'world-student' || choice === 'world-champs') return worldRaceOf(this.data.world, choice)?.names.short ?? '';
+    if (choice === 'online-solo') return '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -759,7 +760,10 @@ export class ManagerGame {
     const d = this.date;
     const rosters = buildRosters(w, `${st.seed}:y${d.year}`);
     const own = st.members.map((m) => m.runner);
-    rosters.set(st.universityId, own.filter((r) => ids.includes(r.id)));
+    rosters.set(
+      st.universityId,
+      own.filter((r) => ids.includes(r.id)),
+    );
     const session = new RaceSession({
       world: w,
       choice,
@@ -797,7 +801,7 @@ export class ManagerGame {
   }
 
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
-    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs') return { reason: '', seeded: false };
+    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs' || choice === 'online-solo') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     switch (choice) {

@@ -2,7 +2,9 @@
  * オンライン駅伝（spec 6-9）のサーバーとのやりとり。
  * 実装：ブラウザ版・アプリ版とも HttpOnlineService（src/platform/web/httpOnline.ts）。サーバーは server/online/。
  */
+import type { SoloReport, SoloTicket } from '../online/solo';
 import type { OnlineRunner, RaceTicket, RunReport } from '../online/team';
+import type { SoloEventId } from '../race/solo';
 
 /** プレイヤーの身分（端末で作るランダムの文字。アカウントではない） */
 export interface OnlineIdentity {
@@ -42,6 +44,8 @@ export interface StatusData {
   myBest: { timeS: number; rank: number; entrants: number } | null;
   /** 今日あと何回走れるか */
   runsLeft: number;
+  /** 個人種目：今日あと何回走れるか（駅伝とは別） */
+  soloRunsLeft: number;
 }
 
 export interface RegisterData {
@@ -70,7 +74,10 @@ export interface SubmitData {
 export interface RankingRow {
   rank: number;
   pid: string;
+  /** チーム名 */
   name: string;
+  /** 個人種目：走った選手の名前 */
+  runner?: string;
   timeS: number;
   /** そのレースの中の順位 */
   place: number;
@@ -94,7 +101,11 @@ export interface OnlineService {
   unregister(id: OnlineIdentity): Promise<OnlineResult<{ removed: boolean }>>;
   start(id: OnlineIdentity, blocked: string[]): Promise<OnlineResult<StartData>>;
   submit(id: OnlineIdentity, start: StartData, report: RunReport): Promise<OnlineResult<SubmitData>>;
-  ranking(cupId: string | null, pid: string | null): Promise<OnlineResult<RankingData>>;
+  /** event を渡すと個人種目のランキング */
+  ranking(cupId: string | null, pid: string | null, event?: SoloEventId): Promise<OnlineResult<RankingData>>;
+  /** 個人種目：登録したチームの runner 番目の選手で走る */
+  soloStart(id: OnlineIdentity, event: SoloEventId, runner: number, blocked: string[]): Promise<OnlineResult<StartData>>;
+  soloSubmit(id: OnlineIdentity, start: StartData, report: SoloReport): Promise<OnlineResult<SubmitData>>;
   report(id: OnlineIdentity, target: string): Promise<OnlineResult<{ hidden: boolean }>>;
 }
 
@@ -102,7 +113,17 @@ export interface OnlineService {
 export function parseTicket(ticket: string): RaceTicket | null {
   try {
     const t = JSON.parse(ticket) as RaceTicket;
-    return t && t.v === 1 && t.me && Array.isArray(t.opponents) ? t : null;
+    return t && t.v === 1 && !('kind' in t) && t.me && Array.isArray(t.opponents) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 個人種目の出走券の文字を読む */
+export function parseSoloTicket(ticket: string): SoloTicket | null {
+  try {
+    const t = JSON.parse(ticket) as SoloTicket;
+    return t && t.v === 1 && t.kind === 'solo' && t.me?.runner && Array.isArray(t.opponents) ? t : null;
   } catch {
     return null;
   }

@@ -93,6 +93,10 @@ export interface HakoneQualifierInput {
   teams: { teamId: string; runners: SimParticipant[] }[];
   specials: ReadonlyMap<string, SpecialAbilityDef>;
   weather?: Weather;
+  /** コースを直接わたす（オンラインの個人種目。なければ data から作る） */
+  course?: LegCourse;
+  /** 通過タイムを取る地点（km）。なければ予選会と同じ */
+  splitsKm?: number[];
 }
 
 /** 箱根駅伝予選会（観戦用に少しずつ進められるクラス） */
@@ -109,8 +113,8 @@ export class HakoneQualifierSim {
       if (t.runners.length > max) throw new Error(`${t.teamId}: starters ${t.runners.length} > ${max}`);
     }
     this.weather = input.weather ?? rollWeather(data.climate, Rng.fromSeed(`${input.seed}:weather:${data.id}`));
-    this.course = qualifierCourse(data);
-    this.splitsKm = BALANCE.sim.qualifierSplitsKm.filter((km) => km * 1000 < this.course.distanceM);
+    this.course = input.course ?? qualifierCourse(data);
+    this.splitsKm = (input.splitsKm ?? BALANCE.sim.qualifierSplitsKm).filter((km) => km * 1000 < this.course.distanceM);
     this.sim = new MassStartSim({
       seed: `${input.seed}:${data.id}:${input.edition}`,
       course: this.course,
@@ -145,7 +149,11 @@ export class HakoneQualifierSim {
       splits: [],
     }));
     // その地点の通過タイムで、上位の人数の合計を出す
-    const ranked = teamTotals(rows, this.input.teams.map((t) => t.teamId), this.input.data.format.countedTop).filter((x) => x.totalS !== null);
+    const ranked = teamTotals(
+      rows,
+      this.input.teams.map((t) => t.teamId),
+      this.input.data.format.countedTop,
+    ).filter((x) => x.totalS !== null);
     const teamIds = ranked.map((x) => x.teamId);
     const totals = ranked.map((x) => x.totalS!);
     const ev: RaceEvent = { t: this.sim.engine.t, type: 'split', atKm: this.splitsKm[i], teamIds };
@@ -263,7 +271,11 @@ export class HeatSelectionSim {
   standingsSoFar(): QualifierTeamResult[] {
     const rows = this.finishedHeats.flatMap((h) => h.results);
     const per = this.input.data.format.heats!.runnersPerTeamPerHeat * this.finishedHeats.length;
-    return teamTotals(rows, this.input.teams.map((t) => t.teamId), Math.max(1, per));
+    return teamTotals(
+      rows,
+      this.input.teams.map((t) => t.teamId),
+      Math.max(1, per),
+    );
   }
 
   result(): QualifierResult {
@@ -271,7 +283,11 @@ export class HeatSelectionSim {
     const { data } = this.input;
     const all = this.finishedHeats.flatMap((h) => h.results);
     const passing = resolveRuleSet(data.ruleSets, this.input.edition).passingTeams;
-    const teams = teamTotals(all, this.input.teams.map((t) => t.teamId), data.format.countedTop);
+    const teams = teamTotals(
+      all,
+      this.input.teams.map((t) => t.teamId),
+      data.format.countedTop,
+    );
     for (const t of teams) t.passed = t.rank !== null && t.rank <= passing;
     const ranked = [...all].sort((a, b) => a.timeS - b.timeS).map((r, i) => ({ ...r, place: i + 1 }));
     return {

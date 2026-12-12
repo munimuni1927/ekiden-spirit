@@ -2,7 +2,9 @@
  * オンライン駅伝のサーバー（server/online/）を HTTP で呼ぶ。ブラウザ版・アプリ版で共通。
  * base：ブラウザ版は同じサイトの /api/online、アプリ版は https://ekispi.munimuniq.com/api/online。
  */
+import type { SoloReport } from '../../core/online/solo';
 import type { RunReport } from '../../core/online/team';
+import type { SoloEventId } from '../../core/race/solo';
 import type { OnlineIdentity, OnlineResult, OnlineService, RankingData, RegisterData, StartData, StatusData, SubmitData, TeamUpload } from '../../core/services/online';
 
 /** 待つ長さ（ミリ秒）。記録を送るときはサーバーでレースを再現するので長め */
@@ -50,8 +52,14 @@ export class HttpOnlineService implements OnlineService {
   submit(id: OnlineIdentity, start: StartData, report: RunReport) {
     return this.post<SubmitData>('submit', { ...id, ticket: start.ticket, sig: start.sig, report }, SUBMIT_TIMEOUT_MS);
   }
-  ranking(cupId: string | null, pid: string | null) {
-    return this.post<RankingData>('ranking', { cupId, pid });
+  ranking(cupId: string | null, pid: string | null, event?: SoloEventId) {
+    return this.post<RankingData>('ranking', { cupId, pid, ...(event ? { event } : {}) });
+  }
+  soloStart(id: OnlineIdentity, event: SoloEventId, runner: number, blocked: string[]) {
+    return this.post<StartData>('solostart', { ...id, event, runner, blocked });
+  }
+  soloSubmit(id: OnlineIdentity, start: StartData, report: SoloReport) {
+    return this.post<SubmitData>('solosubmit', { ...id, ticket: start.ticket, sig: start.sig, report }, SUBMIT_TIMEOUT_MS);
   }
   report(id: OnlineIdentity, target: string) {
     return this.post<{ hidden: boolean }>('report', { ...id, target });

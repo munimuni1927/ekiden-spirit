@@ -150,7 +150,7 @@ function zeroExp(): ExpPoints {
   return { speed: 0, endurance: 0, technique: 0, mental: 0 };
 }
 
-const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
+const TEAM_RACES: Exclude<RaceChoice, 'newyear' | 'world-student' | 'world-champs' | 'online-solo'>[] = ['zennihon-kanto-selection', 'izumo', 'hakone-qualifier', 'zennihon', 'hakone'];
 
 export class SuccessGame {
   private rng: Rng;
@@ -210,10 +210,7 @@ export class SuccessGame {
 
   // ---------------------------------------------------------------- はじめる
 
-  static create(
-    data: SuccessData,
-    opts: { universityId: string; startYear: number; seed: string; playerName?: string; background?: BackgroundId; growth?: GrowthType },
-  ): SuccessGame {
+  static create(data: SuccessData, opts: { universityId: string; startYear: number; seed: string; playerName?: string; background?: BackgroundId; growth?: GrowthType }): SuccessGame {
     const w = data.world;
     const univ = w.universities.find((u) => u.id === opts.universityId);
     if (!univ) throw new Error(`unknown university ${opts.universityId}`);
@@ -761,6 +758,7 @@ export class SuccessGame {
   private raceNameOf(choice: RaceChoice): string {
     if (choice === 'newyear') return this.data.world.newyear?.names.short ?? '';
     if (choice === 'world-student' || choice === 'world-champs') return worldRaceOf(this.data.world, choice)?.names.short ?? '';
+    if (choice === 'online-solo') return '';
     const w = this.data.world;
     switch (choice) {
       case 'hakone':
@@ -817,7 +815,10 @@ export class SuccessGame {
       return b ? { ...r, bondWith: { [me]: b } } : r;
     });
     // 自分の大学：まずは選ばれた選手で出場校を決める
-    rosters.set(st.universityId, own.filter((r) => selectedIds.has(r.id)));
+    rosters.set(
+      st.universityId,
+      own.filter((r) => selectedIds.has(r.id)),
+    );
     const overrides = {
       rosters,
       hakoneStandings: st.season.hakoneStandings,
@@ -918,7 +919,7 @@ export class SuccessGame {
 
   /** 大学が大会に出られない理由（予選会・選考会はシード校なので出ない） */
   private notEnteredReason(choice: RaceChoice): { reason: string; seeded: boolean } {
-    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs') return { reason: '', seeded: false };
+    if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs' || choice === 'online-solo') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     const zennihon = this.raceNameOf('zennihon');
@@ -1009,7 +1010,15 @@ export class SuccessGame {
         const medal = world && row.place <= 3 ? MEDALS[row.place - 1] : null;
         if (medal) marks.push(medal);
         else if (row.place === 1) marks.push('個人1位');
-        record = { turn: st.turn, raceId: info.choice, name: label, detail: world ? EVENT_LABELS[world.event] : info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m', timeS: row.timeS, rank: row.place, marks };
+        record = {
+          turn: st.turn,
+          raceId: info.choice,
+          name: label,
+          detail: world ? EVENT_LABELS[world.event] : info.choice === 'hakone-qualifier' ? 'ハーフ' : '10000m',
+          timeS: row.timeS,
+          rank: row.place,
+          marks,
+        };
         this.rewardRace(row.place, qr.individuals.length, marks, changes);
         if (medal) {
           st.achievements.push(`${label} ${medal}`);
@@ -1019,7 +1028,7 @@ export class SuccessGame {
         // 団体（3人の合計）のメダル
         if (world && world.format.countedTop > 1 && t?.rank && t.rank <= 3) st.achievements.push(`${label} 団体${MEDALS[t.rank - 1]}`);
       }
-      if (!world && t?.passed && (info.participation === 'team')) st.achievements.push(`${label} 通過`);
+      if (!world && t?.passed && info.participation === 'team') st.achievements.push(`${label} 通過`);
     }
     if (record) {
       st.records.push(record);
@@ -1246,7 +1255,7 @@ export class SuccessGame {
         break;
       }
       const dec = year !== null ? st.world?.[this.worldKey('world-student', year)] : undefined;
-      const when = year !== null ? `${year}年目 ${ws.dateRule.month}月（代表は${((decide >> 1) + 3) % 12 + 1}月に決まる）` : '';
+      const when = year !== null ? `${year}年目 ${ws.dateRule.month}月（代表は${(((decide >> 1) + 3) % 12) + 1}月に決まる）` : '';
       out.push({
         choice: 'world-student',
         name: ws.names.short,

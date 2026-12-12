@@ -23,6 +23,7 @@ import universitiesJson from './universities/fictional.json';
 import namesJson from './names/ja.json';
 import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
+import soloRecordsJson from './online/records.json';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
 
@@ -69,3 +70,6 @@ export const COMMENTARY: CommentaryTemplates = commentaryJson as unknown as Comm
 
 /** オンライン駅伝：ほかの人に見える名前に使えない言葉（core/online/ngwords.ts の prepareNgList に渡す） */
 export const NG_WORDS: string[] = (ngWordsJson as { words: string[] }).words;
+
+/** オンラインの個人種目の目安の記録（種目 ID → 日本記録・学生記録の秒） */
+export const SOLO_RECORDS: Record<string, { nr?: number; student?: number }> = (soloRecordsJson as { records: Record<string, { nr?: number; student?: number }> }).records;

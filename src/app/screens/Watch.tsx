@@ -21,6 +21,7 @@ import { usePreparedEntry, hasNextDay } from '../lib/sessions';
 import { Controls, DirectiveBand, FeedList, MyRunnersBand, PlayerControlPanel, Telop, Ticker } from './watch/Panels';
 import { EkidenTable, IndividualTable, SplitCard, TeamBoardTable } from './watch/Tables';
 import { useRaceRunner, type Speed } from './watch/useRaceRunner';
+import { useOnline } from '../store/onlineStore';
 
 type Tab = 'rank' | 'team' | 'indiv' | 'feed';
 type CourseView = 'far' | 'near' | '3d';
@@ -50,11 +51,15 @@ export function WatchScreen() {
   const sLink = useGame((s) => s.successRace);
   const sGame = useGame((s) => s.game);
   const fromSuccess = !!(sLink && sLink.key === entry.key && sGame);
+  // オンラインの個人種目：自分の選手を操作する
+  const oRun = useOnline((s) => s.run);
+  const soloRunnerId = oRun?.solo && oRun.key === entry.key ? oRun.solo.runnerId : null;
+  const controlRunnerId = fromSuccess ? sGame!.state.player.id : soloRunnerId;
   const runGuide = useGuide('myrun', false);
   const R = useRaceRunner(entry, ready, {
     startT: p.t,
     team: p.team,
-    controlRunnerId: fromSuccess ? sGame!.state.player.id : null,
+    controlRunnerId,
   });
   const session = entry.session;
   // PC・携帯の横向きは、左に3D（コース）、右に指示と順位
@@ -109,16 +114,22 @@ export function WatchScreen() {
     ) : undefined;
 
   // ---- タブ
-  const tabs: { id: Tab; label: string }[] = isEkiden
+  const solo = !!session.solo;
+  const tabs: { id: Tab; label: string }[] = solo
     ? [
-        { id: 'rank', label: '順位' },
+        { id: 'indiv', label: '順位' },
         { id: 'feed', label: '実況' },
       ]
-    : [
-        { id: 'team', label: 'チーム' },
-        { id: 'indiv', label: '個人' },
-        { id: 'feed', label: '実況' },
-      ];
+    : isEkiden
+      ? [
+          { id: 'rank', label: '順位' },
+          { id: 'feed', label: '実況' },
+        ]
+      : [
+          { id: 'team', label: 'チーム' },
+          { id: 'indiv', label: '個人' },
+          { id: 'feed', label: '実況' },
+        ];
   const available = tabs;
   const noBoardYet = kind === 'heats' && (snap?.board?.rows.length ?? 0) === 0;
   const tab: Tab = tabRaw && available.some((t) => t.id === tabRaw) ? tabRaw : noBoardYet && available.some((t) => t.id === 'indiv') ? 'indiv' : (available[0]?.id ?? 'rank');
@@ -170,7 +181,7 @@ export function WatchScreen() {
 
   // ---- 表の中身
   const standings = snap?.standings ?? [];
-  const pack = standings.slice(0, kind === 'heats' ? PACK_HEATS : PACK_QUALIFIER);
+  const pack = standings.slice(0, kind === 'heats' || solo ? PACK_HEATS : PACK_QUALIFIER);
   const board = snap?.board ?? null;
   const rankTable = snap ? (
     <EkidenTable
@@ -215,7 +226,14 @@ export function WatchScreen() {
     ) : isEkiden ? (
       <DirectiveBand face={face} team={myInfo} row={snap?.myRow ?? null} rank={snap?.myRank ?? null} playing={R.playing} flash={R.flash} onDirective={R.directive} />
     ) : (
-      <MyRunnersBand team={myInfo} standings={standings} myTeamId={myTeamId!} rank={snap?.myRank ?? null} label={kind === 'qualifier' ? '上位10人の合計で争います' : (viewer?.dayLabel ?? '')} />
+      <MyRunnersBand
+        team={myInfo}
+        standings={standings}
+        myTeamId={myTeamId!}
+        rank={snap?.myRank ?? null}
+        label={solo ? (session.solo?.event.label ?? '') : kind === 'qualifier' ? '上位10人の合計で争います' : (viewer?.dayLabel ?? '')}
+        rankWord={solo ? '' : undefined}
+      />
     ));
 
   return (
@@ -231,7 +249,7 @@ export function WatchScreen() {
                 course={viewer.course}
                 live={R.live}
                 myTeamId={myTeamId}
-                myRunnerId={fromSuccess ? sGame!.state.player.id : null}
+                myRunnerId={controlRunnerId}
                 teamInfo={info}
                 weather={
                   viewer.weather && (skyQ.sky || skyQ.temp !== null)

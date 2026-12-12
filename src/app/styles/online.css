@@ -259,3 +259,70 @@
 .mode-card--online.is-locked .mode-card__sub {
   color: var(--c-ink-2);
 }
+
+/* 個人種目（ui-design 5-24） */
+.ol-events {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.ol-ev {
+  min-height: 40px;
+  padding: 0 2px;
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ol-ev.is-on {
+  background: var(--c-brand);
+  color: var(--c-on-brand);
+}
+.ol-evinfo {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-3);
+}
+.ol-evinfo > * {
+  white-space: nowrap;
+}
+.ol-evinfo b {
+  color: var(--c-ink);
+}
+.ol-runners {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ol-best {
+  margin-left: var(--sp-1);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
+  font-size: var(--fs-xs);
+}
+.ol-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ol-kind .field__label {
+  flex: none;
+}
+.ol-kind .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ol-rank__name small {
+  margin-left: var(--sp-1);
+  color: var(--c-ink-2);
+  font-weight: 400;
+  font-size: var(--fs-xs);
+}

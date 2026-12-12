@@ -152,7 +152,13 @@ export function DirectiveBand({
       </div>
       <div className="directive__btns">
         {DIRECTIVES.map((k) => (
-          <button key={k} type="button" className={`btn btn--secondary directive__btn ${flash === k ? 'is-flash' : ''} ${row?.activeDirective === k ? 'is-active' : ''}`} disabled={!enabled} onClick={() => onDirective(k)}>
+          <button
+            key={k}
+            type="button"
+            className={`btn btn--secondary directive__btn ${flash === k ? 'is-flash' : ''} ${row?.activeDirective === k ? 'is-active' : ''}`}
+            disabled={!enabled}
+            onClick={() => onDirective(k)}
+          >
             {DIRECTIVE_LABEL[k]}
             {row?.activeDirective === k && <small className="directive__fx">効果中</small>}
           </button>
@@ -241,7 +247,22 @@ export function PlayerControlPanel({
 }
 
 /** 予選会・選考会：自チームの選手の位置の帯（指示はない） */
-export function MyRunnersBand({ team, standings, myTeamId, rank, label }: { team: TeamInfo; standings: LiveStanding[]; myTeamId: string; rank: number | null; label: string }) {
+export function MyRunnersBand({
+  team,
+  standings,
+  myTeamId,
+  rank,
+  label,
+  rankWord = 'チーム ',
+}: {
+  team: TeamInfo;
+  standings: LiveStanding[];
+  myTeamId: string;
+  rank: number | null;
+  label: string;
+  /** 順位の前の言葉（個人種目は空） */
+  rankWord?: string;
+}) {
   const mine = standings.filter((s) => s.teamId === myTeamId);
   const ref = useRef<HTMLUListElement>(null);
   const [limit, setLimit] = useState(mine.length);
@@ -264,7 +285,12 @@ export function MyRunnersBand({ team, standings, myTeamId, rank, label }: { team
       <div className="directive__head">
         <UniPill team={team} my />
         <span className="directive__who">{label}</span>
-        {rank !== null && <span className="directive__rank">チーム {rank}位</span>}
+        {rank !== null && (
+          <span className="directive__rank">
+            {rankWord}
+            {rank}位
+          </span>
+        )}
       </div>
       <ul className="runner-strip" ref={ref}>
         {mine.map((s, i) => (
@@ -310,13 +336,7 @@ export function Controls({
       <IconButton label={playing ? '一時停止' : '再生'} className="controls__play" onClick={onTogglePlay} disabled={done}>
         {playing ? <IconPause size={26} /> : <IconPlay size={26} />}
       </IconButton>
-      <Tabs
-        onPanel
-        label="再生速度"
-        options={SPEEDS.map((s) => ({ id: s.id, label: s.label }))}
-        value={String(speed)}
-        onChange={(id) => onSpeed(Number(id) as Speed)}
-      />
+      <Tabs onPanel label="再生速度" options={SPEEDS.map((s) => ({ id: s.id, label: s.label }))} value={String(speed)} onChange={(id) => onSpeed(Number(id) as Speed)} />
       {done ? (
         <Button variant="primary" className="controls__next" onClick={hasNext ? onNextDay : onResult}>
           {hasNext ? '復路へ' : '結果へ'}
@@ -329,4 +349,3 @@ export function Controls({
     </div>
   );
 }
-

@@ -110,17 +110,22 @@ export function ResultScreen() {
 
   useReady(finished && !showing && !!info);
 
-  const tabs: { id: Tab; label: string }[] = qual
-    ? [
-        { id: 'overall', label: 'チーム' },
-        { id: 'indiv', label: '個人上位' },
-      ]
-    : [
-        { id: 'overall', label: '総合' },
-        { id: 'awards', label: '区間賞' },
-        { id: 'mine', label: '自チーム' },
-      ];
-  const tab: Tab = tabRaw && tabs.some((t) => t.id === tabRaw) ? tabRaw : 'overall';
+  const solo = session.solo;
+  // 個人種目のトラックは 0.1 秒まで
+  const tenths = solo?.event.surface === 'track';
+  const tabs: { id: Tab; label: string }[] = solo
+    ? [{ id: 'indiv', label: '順位' }]
+    : qual
+      ? [
+          { id: 'overall', label: 'チーム' },
+          { id: 'indiv', label: '個人上位' },
+        ]
+      : [
+          { id: 'overall', label: '総合' },
+          { id: 'awards', label: '区間賞' },
+          { id: 'mine', label: '自チーム' },
+        ];
+  const tab: Tab = tabRaw && tabs.some((t) => t.id === tabRaw) ? tabRaw : tabs[0].id;
 
   const again = () => {
     dropEntry(entry.key);
@@ -236,12 +241,18 @@ export function ResultScreen() {
             <div className="winner__main">
               <span className="winner__label">1位</span>
               <UniPill team={qualTopInfo} my={qualTop.teamId === myTeamId} />
-              <span className="winner__name">{qualTopInfo.name}</span>
+              <span className="winner__name">{solo ? (qual.individuals[0]?.name ?? '') : qualTopInfo.name}</span>
             </div>
-            <span className="winner__time">{qualTop.totalS !== null ? formatTime(qualTop.totalS) : ''}</span>
+            <span className="winner__time">{qualTop.totalS !== null ? formatTime(qualTop.totalS, tenths) : ''}</span>
           </div>
         )}
-        {myQual && session.worldData && (
+        {myQual && solo && (
+          // オンラインの個人種目：自分の選手の順位とタイム
+          <p className={`my-verdict ${myQual.rank === 1 ? 'is-ok' : ''}`}>
+            {session.runnerName(solo.myRunnerId ?? '')} {myQual.rank ?? '－'}位 {myQual.totalS !== null ? formatTime(myQual.totalS, tenths) : ''}
+          </p>
+        )}
+        {myQual && session.worldData && !solo && (
           // 世界大会：通過はない。団体（3人の合計）か国別の順位とメダル
           <p className={`my-verdict ${myQual.rank !== null && myQual.rank <= 3 ? 'is-ok' : ''}`}>
             {info(myTeamId!).name}は {session.worldData.format.countedTop > 1 ? '団体' : '国別'} {myQual.rank ?? '－'}位
@@ -281,7 +292,7 @@ export function ResultScreen() {
                 </tr>
               </thead>
               <tbody>
-                {qual.individuals.slice(0, 30).map((r) => (
+                {qual.individuals.slice(0, solo ? qual.individuals.length : 30).map((r) => (
                   <tr key={r.runnerId} className={`rank-row ${r.teamId === myTeamId ? 'is-my' : ''}`} aria-current={r.teamId === myTeamId ? 'true' : undefined}>
                     <td className="c-rank">
                       <span className="rank-num">{r.place}</span>
@@ -292,7 +303,7 @@ export function ResultScreen() {
                     <td className="c-team">
                       <span className="team-name">{r.name}</span>
                     </td>
-                    <td className="c-gap">{formatTime(r.timeS)}</td>
+                    <td className="c-gap">{formatTime(r.timeS, tenths)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -311,7 +322,8 @@ export function ResultScreen() {
           <Button variant="primary" onClick={goBackToManager}>
             監督室にもどる
           </Button>
-        ) : fromOnline ? (
+        ) : fromOnline || solo ? (
+          // オンライン（個人種目は読み込みなおしたあとも、大会選択には行けないのでここ）
           <>
             <Button onClick={() => navigate('modes')}>モード選択へ</Button>
             <Button
@@ -535,19 +547,7 @@ function MyTeamTab({
 
 // ------------------------------------------------------------------ 予選会
 
-function QualifierTable({
-  res,
-  info,
-  myTeamId,
-  announce,
-  onShowAll,
-}: {
-  res: QualifierResult;
-  info: (id: string) => TeamInfo;
-  myTeamId: string | null;
-  announce: number;
-  onShowAll(): void;
-}) {
+function QualifierTable({ res, info, myTeamId, announce, onShowAll }: { res: QualifierResult; info: (id: string) => TeamInfo; myTeamId: string | null; announce: number; onShowAll(): void }) {
   return (
     <>
       {announce < res.teams.length && (
@@ -619,21 +619,16 @@ function QualifierTable({
 
 // ------------------------------------------------------------------ 優勝・通過の演出
 
-function ShowOverlay({
-  kind,
-  team,
-  timeS,
-  reduced,
-  onSkip,
-}: {
-  kind: 'win' | 'pass';
-  team: TeamInfo;
-  timeS: number;
-  reduced: boolean;
-  onSkip(): void;
-}) {
+function ShowOverlay({ kind, team, timeS, reduced, onSkip }: { kind: 'win' | 'pass'; team: TeamInfo; timeS: number; reduced: boolean; onSkip(): void }) {
   return (
-    <div className={`show ${reduced ? 'show--reduced' : ''}`} role="button" tabIndex={0} aria-label="演出をスキップ" onClick={onSkip} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSkip()}>
+    <div
+      className={`show ${reduced ? 'show--reduced' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label="演出をスキップ"
+      onClick={onSkip}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSkip()}
+    >
       {!reduced && <span className="show__band" aria-hidden="true" />}
       <span className="show__word">{kind === 'win' ? '優勝' : '予選通過'}</span>
       <span className="show__team">{team.name}</span>

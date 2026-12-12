@@ -5,12 +5,15 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
+import { bestRunnerIndex, replaySolo, soloEntrantOf, type SoloTicket } from '../../src/core/online/solo';
 import { isPid, isSecret, replayCup, sanitizeTeam, teamIdOf, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../../src/core/online/team';
 import type { WorldData } from '../../src/core/race/season';
+import { isSoloEvent, SOLO_EVENTS, type SoloEventId } from '../../src/core/race/solo';
 import type { CupInfo, MyTeamInfo, RankingData, RankingRow, StatusData } from '../../src/core/services/online';
 import type { Store } from './store';
 
 const B = BALANCE.online;
+const SB = B.solo;
 const DAY_S = 86_400;
 
 export interface ApiContext {
@@ -41,6 +44,8 @@ interface StoredTeam {
 
 interface RankInfo {
   name: string;
+  /** 個人種目：走った選手 */
+  runner?: string;
   timeS: number;
   place: number;
   at: number;
@@ -58,6 +63,10 @@ export const K = {
   used: (runId: string) => `ek:used:${runId}`,
   rank: (cup: string) => `ek:rank:${cup}`,
   rankInfo: (cup: string) => `ek:rinfo:${cup}`,
+  /** 個人種目 */
+  soloRuns: (pid: string, day: string) => `ek:sruns:${pid}:${day}`,
+  soloRank: (cup: string, ev: string) => `ek:srank:${cup}:${ev}`,
+  soloRankInfo: (cup: string, ev: string) => `ek:srinfo:${cup}:${ev}`,
 };
 
 /** 1つの IP から1日に作れる新しいプレイヤーの数（いたずらの大量登録を防ぐ） */
@@ -128,13 +137,22 @@ async function hideTeam(ctx: ApiContext, pid: string): Promise<void> {
   await ctx.store.zrem(K.teams, pid);
   await ctx.store.zrem(K.rank(cup), pid);
   await ctx.store.hdel(K.rankInfo(cup), pid);
+  await removeSoloRanks(ctx, cup, pid);
+}
+
+/** 今週の個人種目のランキングから外す */
+async function removeSoloRanks(ctx: ApiContext, cup: string, pid: string): Promise<void> {
+  for (const ev of SOLO_EVENTS) {
+    await ctx.store.zrem(K.soloRank(cup, ev.id), pid);
+    await ctx.store.hdel(K.soloRankInfo(cup, ev.id), pid);
+  }
 }
 
 async function status(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
   const now = ctx.now();
   const cup = cupIdOf(now);
   const pid = isPid(body.pid) ? body.pid : null;
-  const out: StatusData = { cup: cupInfo(cup), teamCount: await ctx.store.zcard(K.teams), myTeam: null, myBest: null, runsLeft: B.runsPerDay };
+  const out: StatusData = { cup: cupInfo(cup), teamCount: await ctx.store.zcard(K.teams), myTeam: null, myBest: null, runsLeft: B.runsPerDay, soloRunsLeft: SB.runsPerDay };
   if (pid) {
     const team = parseJson<StoredTeam>(await ctx.store.get(K.team(pid)));
     if (team) out.myTeam = teamInfo(team);
@@ -145,6 +163,8 @@ async function status(ctx: ApiContext, body: Record<string, unknown>): Promise<A
     }
     const used = Number((await ctx.store.get(K.runs(pid, jstDateKey(now)))) ?? 0);
     out.runsLeft = Math.max(0, B.runsPerDay - used);
+    const soloUsed = Number((await ctx.store.get(K.soloRuns(pid, jstDateKey(now)))) ?? 0);
+    out.soloRunsLeft = Math.max(0, SB.runsPerDay - soloUsed);
   }
   return ok(out);
 }
@@ -170,6 +190,7 @@ async function unregister(ctx: ApiContext, body: Record<string, unknown>): Promi
   await ctx.store.zrem(K.teams, a.pid);
   await ctx.store.zrem(K.rank(cup), a.pid);
   await ctx.store.hdel(K.rankInfo(cup), a.pid);
+  await removeSoloRanks(ctx, cup, a.pid);
   return ok({ removed: had });
 }
 
@@ -224,7 +245,7 @@ async function submit(ctx: ApiContext, body: Record<string, unknown>): Promise<A
   if (typeof text !== 'string' || typeof sig !== 'string' || text.length > 600_000) return fail(400, 'bad_ticket');
   if (!sameSig(signTicket(ctx.signKey, text), sig)) return fail(400, 'bad_ticket', '出走券が正しくありません');
   const ticket = parseJson<RaceTicket>(text);
-  if (!ticket || ticket.pid !== a.pid || !isCupId(ticket.cupId)) return fail(400, 'bad_ticket');
+  if (!ticket || 'kind' in ticket || ticket.pid !== a.pid || !isCupId(ticket.cupId)) return fail(400, 'bad_ticket');
   const now = ctx.now();
   if (now > ticket.issuedAt + B.ticketHours * 3600_000) return fail(400, 'expired', '出走券の期限が切れました（24時間）');
   if (!(await ctx.store.set(K.used(ticket.runId), '1', { nx: true, exSec: (B.ticketHours + 1) * 3600 }))) return fail(409, 'used', 'このレースの記録はもう送ってあります');
@@ -254,23 +275,113 @@ async function submit(ctx: ApiContext, body: Record<string, unknown>): Promise<A
 
 async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
   const cup = isCupId(body.cupId) ? body.cupId : cupIdOf(ctx.now());
-  const top = await ctx.store.zrange(K.rank(cup), 0, B.rankingTop - 1);
+  if (body.event !== undefined && body.event !== null && !isSoloEvent(body.event)) return fail(400, 'bad_event');
+  const ev = isSoloEvent(body.event) ? body.event : null;
+  const rankKey = ev ? K.soloRank(cup, ev) : K.rank(cup);
+  const top = await ctx.store.zrange(rankKey, 0, B.rankingTop - 1);
   const infos = await ctx.store.hmget(
-    K.rankInfo(cup),
+    ev ? K.soloRankInfo(cup, ev) : K.rankInfo(cup),
     top.map((x) => x.member),
   );
   const rows: RankingRow[] = top.map((x, i) => {
     const info = parseJson<RankInfo>(infos[i]);
-    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', timeS: x.score, place: info?.place ?? 0 };
+    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', ...(info?.runner ? { runner: info.runner } : {}), timeS: x.score, place: info?.place ?? 0 };
   });
   let me: RankingData['me'] = null;
   if (isPid(body.pid)) {
-    const s = await ctx.store.zscore(K.rank(cup), body.pid);
-    const r = await ctx.store.zrank(K.rank(cup), body.pid);
+    const s = await ctx.store.zscore(rankKey, body.pid);
+    const r = await ctx.store.zrank(rankKey, body.pid);
     if (s !== null && r !== null) me = { rank: r + 1, timeS: s };
   }
-  const out: RankingData = { cup: cupInfo(cup), rows, me, entrants: await ctx.store.zcard(K.rank(cup)) };
+  const out: RankingData = { cup: cupInfo(cup), rows, me, entrants: await ctx.store.zcard(rankKey) };
   return ok(out);
+}
+
+/** 個人種目の相手：強さの近いチームから、その種目にいちばん合う選手を1人ずつ */
+async function pickSoloOpponents(ctx: ApiContext, me: StoredTeam, event: SoloEventId, blocked: Set<string>): Promise<SoloTicket['opponents']> {
+  const usable = (ids: string[]) => ids.filter((id) => id !== me.pid && !blocked.has(id));
+  let ids: string[] = [];
+  for (const w of [B.strengthWindow, B.strengthWindow * 3]) {
+    ids = usable(await ctx.store.zrangeByScore(K.teams, me.strength - w, me.strength + w, B.candidates));
+    if (ids.length >= SB.opponents) break;
+  }
+  if (ids.length < SB.opponents) ids = usable((await ctx.store.zrange(K.teams, 0, B.candidates - 1)).map((x) => x.member));
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  const raw = await ctx.store.mget(ids.slice(0, SB.opponents).map(K.team));
+  return raw
+    .map((s) => parseJson<StoredTeam>(s))
+    .filter((t): t is StoredTeam => !!t && t.runners.length > 0)
+    .map((t) => {
+      const team = toOnlineTeam(t);
+      return { ...soloEntrantOf(team, bestRunnerIndex(team, event)), pid: t.pid };
+    });
+}
+
+async function soloStart(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  if (!isSoloEvent(body.event)) return fail(400, 'bad_event');
+  const me = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
+  if (!me) return fail(400, 'no_team', 'チームが登録されていません');
+  const idx = body.runner;
+  if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= me.runners.length) return fail(400, 'bad_runner');
+  const now = ctx.now();
+  const runs = await ctx.store.incr(K.soloRuns(a.pid, jstDateKey(now)), 2 * DAY_S);
+  if (runs > SB.runsPerDay) return fail(429, 'daily_limit', `個人種目の公式のレースは1日${SB.runsPerDay}回までです`);
+  const blocked = new Set(Array.isArray(body.blocked) ? body.blocked.filter(isPid).slice(0, 500) : []);
+  const ticket: SoloTicket = {
+    v: 1,
+    kind: 'solo',
+    runId: randomBytes(12).toString('base64url'),
+    cupId: cupIdOf(now),
+    event: body.event,
+    pid: a.pid,
+    issuedAt: now,
+    me: soloEntrantOf(toOnlineTeam(me), idx),
+    opponents: await pickSoloOpponents(ctx, me, body.event, blocked),
+  };
+  const text = JSON.stringify(ticket);
+  return ok({ ticket: text, sig: signTicket(ctx.signKey, text) });
+}
+
+async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const { ticket: text, sig } = body;
+  if (typeof text !== 'string' || typeof sig !== 'string' || text.length > 200_000) return fail(400, 'bad_ticket');
+  if (!sameSig(signTicket(ctx.signKey, text), sig)) return fail(400, 'bad_ticket', '出走券が正しくありません');
+  const ticket = parseJson<SoloTicket>(text);
+  if (!ticket || ticket.kind !== 'solo' || ticket.pid !== a.pid || !isCupId(ticket.cupId) || !isSoloEvent(ticket.event)) return fail(400, 'bad_ticket');
+  const now = ctx.now();
+  if (now > ticket.issuedAt + B.ticketHours * 3600_000) return fail(400, 'expired', '出走券の期限が切れました（24時間）');
+  if (!(await ctx.store.set(K.used(ticket.runId), '1', { nx: true, exSec: (B.ticketHours + 1) * 3600 }))) return fail(409, 'used', 'このレースの記録はもう送ってあります');
+
+  const r = replaySolo(ctx.world, ticket, body.report);
+  if (!r.ok) return fail(400, r.error, '記録を確かめられませんでした');
+
+  const cup = ticket.cupId;
+  const rk = K.soloRank(cup, ticket.event);
+  const ik = K.soloRankInfo(cup, ticket.event);
+  const keep = B.keepCupDays * DAY_S;
+  const hidden = await ctx.store.sismember(K.hidden, a.pid);
+  const registered = (await ctx.store.get(K.team(a.pid))) !== null;
+  const before = await ctx.store.zscore(rk, a.pid);
+  const isBest = before === null || r.timeS < before;
+  if (!hidden && registered) {
+    await ctx.store.zadd(rk, r.timeS, a.pid, 'lt');
+    if (isBest) {
+      const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, timeS: r.timeS, place: r.place, at: now };
+      await ctx.store.hset(ik, a.pid, JSON.stringify(info));
+    }
+    await ctx.store.expire(rk, keep);
+    await ctx.store.expire(ik, keep);
+  }
+  const best = (await ctx.store.zscore(rk, a.pid)) ?? r.timeS;
+  const rank = await ctx.store.zrank(rk, a.pid);
+  return ok({ timeS: r.timeS, place: r.place, weekRank: rank === null ? 0 : rank + 1, entrants: await ctx.store.zcard(rk), bestTimeS: best, isBest });
 }
 
 async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
@@ -285,7 +396,7 @@ async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<A
   return ok({ hidden });
 }
 
-export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report'] as const;
+export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export function isAction(s: string): s is Action {
@@ -311,5 +422,9 @@ export async function handleOnline(ctx: ApiContext, action: string, body: unknow
       return ranking(ctx, b);
     case 'report':
       return report(ctx, b);
+    case 'solostart':
+      return soloStart(ctx, b);
+    case 'solosubmit':
+      return soloSubmit(ctx, b);
   }
 }

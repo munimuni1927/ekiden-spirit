@@ -19,6 +19,8 @@ export interface LegCourse {
   /** gradeStepM（100m）ごとの勾配（0.05 = 5%上り、-0.05 = 5%下り） */
   grades: number[];
   surface: 'road' | 'track';
+  /** 3000m障害（障害と水濠がある。走力が少し落ちる） */
+  steeple?: boolean;
   /** 進行方向（北=0）。トラックのように向きが変わり続けるときは null */
   headingDeg: number | null;
   startPoint: string;

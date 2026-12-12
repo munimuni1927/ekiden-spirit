@@ -29,7 +29,11 @@ function subscribe(cb: () => void): () => void {
 }
 
 export function useRoute(): Route & { key: string } {
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+  const hash = useSyncExternalStore(
+    subscribe,
+    () => window.location.hash,
+    () => '',
+  );
   return useMemo(() => ({ ...parse(hash), key: hash }), [hash]);
 }
 
@@ -73,7 +77,8 @@ export interface RaceParams {
 }
 
 export function raceParams(params: URLSearchParams): RaceParams {
-  const choices = raceMenu(WORLD).map((m) => m.choice);
+  // オンラインの個人種目は大会の一覧に無いが、観戦・結果の画面では使う
+  const choices: RaceChoice[] = [...raceMenu(WORLD).map((m) => m.choice), 'online-solo'];
   const c = params.get('race') as RaceChoice | null;
   const season = Number(params.get('season'));
   const t = params.get('t');

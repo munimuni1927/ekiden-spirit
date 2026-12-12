@@ -36,6 +36,7 @@
 - フェーズ5-1（公開と収益化：AdSense のリワード広告のしくみ、プライバシーポリシー・利用規約、PWA）：完了。仕様と公開の手順は docs/spec.md の 6-7。公開先は https://ekispi.munimuniq.com 。広告の番号は .env、本物の広告への切りかえは .env.production の VITE_ADSENSE_LIVE=1（AdSense の審査待ち）
 - フェーズ5-2（Capacitor でスマホアプリ：iPhone・Android。AdMob のリワード広告、端末の保存場所）：形は完成、実機の確認待ち。仕様と作り方は docs/spec.md の 6-8、本体は src/platform/capacitor/、アプリは android/・ios/
 - フェーズ5-3（オンライン駅伝：OBカードのチームを登録して、ほかの人のチームと週替わりのニューイヤー駅伝を走る・ランキング）：できた、公開の準備待ち（Vercel で Upstash Redis をつなぐ）。仕様は docs/spec.md の 6-9、画面は docs/ui-design.md 5-23、本体は src/core/online/、サーバーは server/online/
+- フェーズ5-4（オンラインの個人種目：1500m〜マラソンの7種目、登録したチームの選手1人を自分で操作、種目ごとのランキング）：できた。仕様は docs/spec.md の 6-10、画面は docs/ui-design.md 5-24、本体は src/core/race/solo.ts と src/core/online/solo.ts
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
@@ -48,11 +49,11 @@
   - `sim/engine.ts` 1秒刻みのレースエンジン（単位を1秒にした理由は冒頭のコメント）
   - `sim/ekidenDay.ts` 駅伝の1日（中継・繰り上げ・時差スタート）、`sim/massStart.ts` 一斉スタート
   - `race/viewer.ts` 観戦用ビューア（進める・順位表・差・指示）、`race/session.ts` 大会モード1回分の流れ
-  - `race/` 大会運営：`rules.ts`（ルールセット・出場校）、`ekidenRace.ts`（2日制）、`qualifier.ts`（予選会・選考会）、`order.ts`（オーダー）、`season.ts`（予選会→本戦をつなぐ）、`stats.ts`
+  - `race/` 大会運営：`rules.ts`（ルールセット・出場校）、`ekidenRace.ts`（2日制）、`qualifier.ts`（予選会・選考会）、`order.ts`（オーダー）、`season.ts`（予選会→本戦をつなぐ）、`stats.ts`、`solo.ts`（オンラインの個人種目）
   - `teams/generate.ts` 架空の大学の選手を自動生成
   - `success/` 育成モード：`game.ts`（本体 SuccessGame）、`calendar.ts`（1ターン＝半月）、`meet.ts`（記録会）、`selection.ts`（部内選考）、`autoplay.ts`（自動で進める。テスト・スクショ用）
   - `commentary/` 実況（イベント→テンプレートの文章）
-  - `online/` オンライン駅伝：週の計算（`cup.ts`）、チームの確かめ・レースの組み立てとサーバーでの再現（`team.ts`）、使えない言葉（`ngwords.ts`）
+  - `online/` オンライン駅伝：週の計算（`cup.ts`）、チームの確かめ・レースの組み立てとサーバーでの再現（`team.ts`）、個人種目の出走券と再現（`solo.ts`）、使えない言葉（`ngwords.ts`）
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
 - `src/data/` JSON（大会・記録会・大学・実業団（`corporate/`）・世界大会（`world/`）・特殊能力・名前・実況、監督モードの相談（`manager/`）、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService・本番広告の `adsense.ts`）。サービスワーカーのもとは `pwa/sw.template.js`、ポリシー・規約は `public/`。アプリ版（Capacitor）は `platform/capacitor/` に同じ形（Preferences・AdMob）、アプリの入れ物は `android/`・`ios/`

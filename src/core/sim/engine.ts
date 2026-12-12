@@ -16,7 +16,7 @@
  */
 import { BALANCE } from '../balance';
 import { gradeAt } from '../course/course';
-import { conditionSpeedMul, flatTime } from '../runner/performance';
+import { conditionSpeedMul, flatTime, steepleSlow } from '../runner/performance';
 import { collectEffects, evalRunningEffects, staticEffects, type EffectContext } from '../runner/specials';
 import { Rng } from '../rng';
 import type { ControlState, Directive, LegCourse, RaceEvent, RunnerCommand, SimParticipant, Weather } from '../types/race';
@@ -113,14 +113,7 @@ export class RaceEngine {
   }
 
   /** 選手を走らせ始める。startT は小数でもよい（中継の時刻） */
-  startLeg(
-    p: SimParticipant,
-    legIndex: number,
-    course: LegCourse,
-    weather: Weather,
-    startT: number,
-    o: StartLegOptions = {},
-  ): LegRunner {
+  startLeg(p: SimParticipant, legIndex: number, course: LegCourse, weather: Weather, startT: number, o: StartLegOptions = {}): LegRunner {
     const a = p.ability;
     const legKm = course.distanceM / 1000;
     const effects = collectEffects(p.specials, this.opts.specials);
@@ -130,7 +123,9 @@ export class RaceEngine {
     const dayForm = rng.normal(0, S.dayFormSdBase + S.dayFormSdScale * (1 - a.stability / 100));
     // 絆リレー：絆の強い仲間からタスキを受けると、その区間だけ少し速くなる（乱数は使わない）
     const bondBoost = o.relayFromRunnerId ? (p.bondWith?.[o.relayFromRunnerId] ?? 0) : 0;
-    const vSus = (course.distanceM / flatTime(a, legKm)) * conditionSpeedMul(p.condition) * (1 + dayForm) * (1 + bondBoost);
+    // 障害（3000m障害）：障害と水濠を越える分だけ遅くなる
+    const steeple = course.steeple ? 1 + steepleSlow(a) : 1;
+    const vSus = ((course.distanceM / flatTime(a, legKm)) * conditionSpeedMul(p.condition) * (1 + dayForm) * (1 + bondBoost)) / steeple;
 
     // ブレーキ：区間のはじめに「起きるかどうか」と「どこで起きるか」を決めておく
     const brakeP =
@@ -261,7 +256,6 @@ export class RaceEngine {
     const r = this.runningOf(runnerId);
     if (!r) return false;
     const st = this.controlState(runnerId)!;
-    r.controlled = true;
     switch (kind) {
       case 'paceHold':
       case 'paceNormal':
@@ -288,6 +282,8 @@ export class RaceEngine {
         r.manualSpurt = true;
         break;
     }
+    // 出せた命令だけで「操作している」にする（オンラインのサーバーは出せた命令だけを再現する）
+    r.controlled = true;
     this.events.push({ t: this.t, type: 'command', runnerId, teamId: r.p.teamId, kind });
     return true;
   }
@@ -372,7 +368,7 @@ export class RaceEngine {
       for (let j = Math.max(0, i - 5); j < i; j++) {
         const q = before[j];
         if (q.finishT !== null && q.finishT < t - S.dtS) continue;
-        const rAhead = r.finishT !== null ? (q.finishT === null || r.finishT < q.finishT) : r.dist > q.dist;
+        const rAhead = r.finishT !== null ? q.finishT === null || r.finishT < q.finishT : r.dist > q.dist;
         if (rAhead) {
           r.spirit = Math.min(100, r.spirit + C.spiritOnPass);
           q.spirit = Math.max(0, q.spirit - C.spiritOnPassed);

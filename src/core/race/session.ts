@@ -12,17 +12,8 @@ import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
 import { autoOrder, pickEntry, predictLegTime } from './order';
 import { HakoneQualifierSim, HeatSelectionSim, type QualifierResult } from './qualifier';
 import { buildHakoneField, editionForYear, initialHakoneStandings, resolveRuleSet } from './rules';
-import {
-  buildRosters,
-  dayWeights,
-  runHakoneQualifierFor,
-  runZennihonKantoSelection,
-  SELECT_TEAM_ID,
-  simpleEkidenEntries,
-  hakoneEntries,
-  type Rosters,
-  type WorldData,
-} from './season';
+import { buildRosters, dayWeights, runHakoneQualifierFor, runZennihonKantoSelection, SELECT_TEAM_ID, simpleEkidenEntries, hakoneEntries, type Rosters, type WorldData } from './season';
+import { buildSoloSpec, type SoloSpec } from './solo';
 import { countryRunners, japanMates, worldStarters } from './world';
 import { EkidenDayViewer, HeatsViewer, QualifierViewer, type RaceViewer } from './viewer';
 
@@ -32,7 +23,7 @@ function raceDayCondition(rng: Rng, r: Runner): Condition {
   return r.isPlayer ? r.condition : c;
 }
 
-export type RaceChoice = 'izumo' | 'zennihon' | 'hakone' | 'hakone-qualifier' | 'zennihon-kanto-selection' | 'newyear' | 'world-student' | 'world-champs';
+export type RaceChoice = 'izumo' | 'zennihon' | 'hakone' | 'hakone-qualifier' | 'zennihon-kanto-selection' | 'newyear' | 'world-student' | 'world-champs' | 'online-solo';
 
 /** ニューイヤー駅伝の実業団チームの部員の数 */
 const CORPORATE_ROSTER = 16;
@@ -110,6 +101,8 @@ export interface RaceSessionInput {
   seed: string;
   /** 育成モードから使うときの上書き（なければ大会モードとして全部自動で決める） */
   overrides?: RaceSessionOverrides;
+  /** オンラインの個人種目（choice が 'online-solo' のとき）。なければ架空の選手だけの 5000m */
+  solo?: SoloSpec;
 }
 
 export interface RaceSessionOverrides {
@@ -135,6 +128,7 @@ export class RaceSession {
   readonly season: number;
   readonly seed: string;
   readonly overrides?: RaceSessionOverrides;
+  readonly solo: SoloSpec | null;
   readonly year: number;
   rosters: Rosters = new Map();
   edition = 0;
@@ -165,8 +159,9 @@ export class RaceSession {
     this.season = input.season;
     this.seed = input.seed;
     this.overrides = input.overrides;
-    const item = raceMenu(input.world).find((m) => m.choice === input.choice)!;
-    this.year = input.season + item.yearOffset;
+    this.solo = input.choice === 'online-solo' ? (input.solo ?? buildSoloSpec(input.world, { event: 'm5000', seed: input.seed, title: '5000m', me: null, opponents: [] })) : null;
+    const item = raceMenu(input.world).find((m) => m.choice === input.choice);
+    this.year = input.season + (item?.yearOffset ?? 0);
   }
 
   get ekidenData(): EkidenData | null {
@@ -179,7 +174,7 @@ export class RaceSession {
 
   /** 世界大会のデータ（世界大会でなければ null） */
   get worldData(): WorldRaceData | null {
-    return worldRaceOf(this.world, this.choice);
+    return this.solo?.data ?? worldRaceOf(this.world, this.choice);
   }
 
   /** 出場校・エントリーを決める（重い処理なので画面は読み込み中を出す） */
@@ -188,7 +183,14 @@ export class RaceSession {
     const w = this.world;
     const ov = this.overrides;
     const wd = worldRaceOf(w, this.choice);
-    this.rosters = this.choice === 'newyear' ? this.corporateRosters() : wd ? this.worldRosters(wd) : (ov?.rosters ?? buildRosters(w, this.seed));
+    const solo = this.solo;
+    this.rosters = solo
+      ? new Map(solo.runners.map((r) => [r.universityId, [r]]))
+      : this.choice === 'newyear'
+        ? this.corporateRosters()
+        : wd
+          ? this.worldRosters(wd)
+          : (ov?.rosters ?? buildRosters(w, this.seed));
     for (const list of this.rosters.values()) for (const r of list) this.runnerById.set(r.id, r);
     const prev = ov?.hakoneStandings ?? initialHakoneStandings(w.universities);
     const zennihonSeeds = (ov?.zennihonStandings ?? prev).slice(0, 8);
@@ -211,7 +213,11 @@ export class RaceSession {
             }
           : runHakoneQualifierFor(w, this.seed, this.edition, prev.slice(0, rs.field.seeds), this.rosters);
         this.preliminary = pre;
-        const field = buildHakoneField(rs, prev, pre.teams.filter((t) => t.passed).map((t) => t.teamId));
+        const field = buildHakoneField(
+          rs,
+          prev,
+          pre.teams.filter((t) => t.passed).map((t) => t.teamId),
+        );
         this.ekidenEntries = hakoneEntries(w, this.seed, this.edition, field, pre, this.rosters);
         this.title = `第${this.edition}回 ${w.hakone.names.short}`;
         break;
@@ -267,6 +273,14 @@ export class RaceSession {
         this.title = `${this.year} ${d.names.short}`;
         break;
       }
+      case 'online-solo': {
+        const sp = solo!;
+        this.edition = 1;
+        this.hq = new HakoneQualifierSim({ seed: this.seed, data: sp.data, edition: 1, teams: sp.starters, specials: w.specialsMap, course: sp.course, splitsKm: sp.splitsKm });
+        this.teamList = sp.starters.map((t) => ({ teamId: t.teamId, ranked: true }));
+        this.title = sp.title;
+        break;
+      }
       case 'zennihon-kanto-selection': {
         const q = w.zennihonKantoSelection;
         this.edition = editionForYear(q.editionRule, this.year);
@@ -282,7 +296,7 @@ export class RaceSession {
       for (const e of this.ekidenEntries) for (const p of e.runners) this.conditions.set(p.runnerId, p.condition);
     }
     this.prepared = true;
-    this.setMyTeam(ov ? ov.myTeamId : (this.teamList.find((t) => t.teamId !== SELECT_TEAM_ID)?.teamId ?? null));
+    this.setMyTeam(solo ? solo.myTeamId : ov ? ov.myTeamId : (this.teamList.find((t) => t.teamId !== SELECT_TEAM_ID)?.teamId ?? null));
   }
 
   /** 世界大会：日本（渡された選手。足りなければ架空の代表で埋める）＋各国の選手 */
@@ -376,7 +390,7 @@ export class RaceSession {
   }
 
   university(teamId: string): University | undefined {
-    return this.world.universities.find((u) => u.id === teamId);
+    return this.world.universities.find((u) => u.id === teamId) ?? this.solo?.teams.find((u) => u.id === teamId);
   }
 
   runner(runnerId: string): Runner | undefined {
@@ -503,13 +517,13 @@ export class RaceSession {
       return this.dayViewer();
     }
     const passing = this.passingTeams();
-    const wd = worldRaceOf(this.world, this.choice);
+    const wd = this.worldData;
     if (this.hq) return (this.currentViewer = new QualifierViewer(this.hq, { title: this.title, clockStart: wd?.clockStart ?? '08:30', passingTeams: passing }));
     return (this.currentViewer = new HeatsViewer(this.hs!, { title: this.title, clockStart: '18:00', passingTeams: passing }));
   }
 
   private passingTeams(): number {
-    if (worldRaceOf(this.world, this.choice)) return 0;
+    if (this.worldData) return 0;
     if (this.hq) return resolveRuleSet(this.world.hakoneQualifier.ruleSets, this.edition).passingTeams;
     if (this.hs) return resolveRuleSet(this.world.zennihonKantoSelection.ruleSets, this.edition).passingTeams;
     return 0;

@@ -47,5 +47,5 @@ export function makeTeamInfo(session: RaceSession): (id: string) => TeamInfo {
 export function teamWord(): string {
   const race = currentParams().get('race') ?? '';
   if (race.startsWith('world-')) return '国';
-  return race === 'newyear' ? 'チーム' : '大学';
+  return race === 'newyear' || race === 'online-solo' ? 'チーム' : '大学';
 }

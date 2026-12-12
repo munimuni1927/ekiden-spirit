@@ -3,7 +3,9 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { create } from 'zustand';
+import { soloReportOf } from '../../core/online/solo';
 import { runReportOf } from '../../core/online/team';
+import type { SoloEventId } from '../../core/race/solo';
 import type { RaceSession } from '../../core/race/session';
 import { EkidenDayViewer, type RaceViewer } from '../../core/race/viewer';
 import type { OnlineSave } from '../../core/save/save';
@@ -48,6 +50,8 @@ export interface OnlineRun {
   /** セッションのキー（sessions.ts） */
   key: string;
   start: StartData;
+  /** 個人種目のとき：種目と、自分で操作する選手 */
+  solo?: { event: SoloEventId; runnerId: string };
   /** 送った結果（送る前は null） */
   result: SubmitData | null;
   /** 送ったときのまちがい */
@@ -87,12 +91,24 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
   const run = st.run;
   const o = useGame.getState().save.online;
   if (!run || run.sending || run.result || !o) return;
+  const id = { pid: o.pid, secret: o.secret };
+  if (run.solo) {
+    if (!viewer || viewer.kind !== 'qualifier') {
+      st.patchRun({ error: 'レースの記録が見つかりません' });
+      return;
+    }
+    st.patchRun({ sending: true, error: null });
+    const r = await onlineApi.soloSubmit(id, run.start, soloReportOf(viewer, run.solo.runnerId));
+    if (r.ok) useOnline.getState().patchRun({ sending: false, result: r.data });
+    else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
+    return;
+  }
   if (!(viewer instanceof EkidenDayViewer)) {
     st.patchRun({ error: 'レースの記録が見つかりません' });
     return;
   }
   st.patchRun({ sending: true, error: null });
-  const r = await onlineApi.submit({ pid: o.pid, secret: o.secret }, run.start, runReportOf(session, viewer));
+  const r = await onlineApi.submit(id, run.start, runReportOf(session, viewer));
   if (r.ok) useOnline.getState().patchRun({ sending: false, result: r.data });
   else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
 }

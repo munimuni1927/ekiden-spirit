@@ -29,6 +29,27 @@ export const BALANCE = {
      */
     riegelBase: 1.12,
     riegelPerStamina: 0.0008,
+    /**
+     * 5000m より短い距離（1500m・3000m。オンラインの個人種目）：スピードが効くように指数を別にする。
+     * k = shortRiegelBase + shortRiegelPerGap × (スタミナ − スピード)。5000m ではどの k でも同じタイムなので、5000m 以上は変わらない
+     */
+    shortRiegelBase: 1.08,
+    shortRiegelPerGap: -0.0004,
+    /**
+     * longFromKm より長い距離（マラソン）：後半の落ち込み。駅伝の区間（最長 23km ほど）には効かない。
+     * 倍率 = 1 + (marathonFadeBase + marathonFadePerLowStamina × max(0, marathonFadeFrom − スタミナ)) × (距離 − longFromKm) ÷ (42.195 − longFromKm)
+     */
+    longFromKm: 25,
+    marathonFadeBase: 0.035,
+    marathonFadePerLowStamina: 0.0016,
+    marathonFadeFrom: 85,
+    /**
+     * 3000m障害の遅れ = steepleSlowBase − steepleSlowPerSkill × (越えるうまさ − 75)（下限 steepleSlowMin）。
+     * 日本記録で 3000m 7:38.98 と 3000m障害 8:03.43 の差が約5.3%
+     */
+    steepleSlowBase: 0.055,
+    steepleSlowPerSkill: 0.0008,
+    steepleSlowMin: 0.03,
     /** 調子（絶好調 2 〜 絶不調 -2）の速度補正 */
     conditionSpeed: { 2: 1.015, 1: 1.007, 0: 1, [-1]: 0.99, [-2]: 0.975 } as Record<number, number>,
   },
@@ -73,7 +94,7 @@ export const BALANCE = {
 
     /** その日の出来（安定感が低いほどばらつく） */
     dayFormSdBase: 0.006,
-    dayFormSdScale: 0.010,
+    dayFormSdScale: 0.01,
     /** 走っている途中の小さな揺らぎ */
     noiseSdBase: 0.002,
     noiseSdScale: 0.006,
@@ -187,7 +208,6 @@ export const BALANCE = {
     /** 絆リレー：絆の段階（1〜3）ごとの、タスキを受けた区間の速さの増え方と気力 */
     bondBoostPerStage: 0.006,
     bondSpiritPerStage: 10,
-
   },
 
   // ---------------------------------------------------------------- チーム生成
@@ -556,6 +576,26 @@ export const BALANCE = {
     rankingTop: 50,
     /** 週の記録をサーバーに残す日数（そのあと消える） */
     keepCupDays: 63,
+    /** 個人種目（1500m〜マラソン。spec 6-10） */
+    solo: {
+      /** 1レースの人数（自分＋ほかの人の選手＋架空の選手） */
+      field: { m1500: 12, m3000: 14, m3000sc: 14, m5000: 20, m10000: 24, half: 30, marathon: 30 } as Record<string, number>,
+      /** 相手にするほかの人の選手の数の上限（残りは架空の選手） */
+      opponents: 9,
+      /** 架空の選手の能力の目安（いちばん強い人〜いちばん弱い人。間は等しく分ける） */
+      fieldTop: 88,
+      fieldBottom: 72,
+      /** 種目ごとの架空の選手の強さのずらし（道路は大きな集団で風よけしながら走れて速くなりやすいので下げる） */
+      fieldShift: { half: -2, marathon: -1 } as Record<string, number>,
+      /** 1日（日本時間）に走れる個人種目の公式のレースの回数（駅伝とは別） */
+      runsPerDay: 30,
+      /** 天気の平年値：トラック（春〜秋の夕方）と道路（冬の朝） */
+      climateTrack: { tempC: { mean: 18, sd: 3 }, humidity: { mean: 60, sd: 10 }, windMs: { mean: 1.5, sd: 0.8 }, rainChance: 0.15, isNight: true },
+      climateRoad: { tempC: { mean: 8, sd: 3 }, humidity: { mean: 50, sd: 10 }, windMs: { mean: 2.5, sd: 1.2 }, rainChance: 0.15, isNight: false },
+      /** 号砲の時刻（観戦の時計）：トラック・道路 */
+      clockTrack: '19:00',
+      clockRoad: '09:00',
+    },
   },
   /** 選手の「特徴」の札（一覧で選ぶときの目安。自分の平均よりこれだけ高い能力を得意とみなす） */
   traits: {

@@ -1,16 +1,20 @@
 /**
  * オンライン駅伝（spec 6-9・ui-design 5-23）：OBの選手カードで組んだチームを登録し、
  * ほかの人のチームと週替わりのニューイヤー駅伝を走る。オーダー・観戦・結果は大会モードの画面を使う。
+ * 個人種目（spec 6-10）：登録したチームの選手1人で 1500m〜マラソンを走る（自分で操作する）。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BALANCE } from '../../core/balance';
 import { cupIdOf, prevCupId } from '../../core/online/cup';
 import { prepareNgList } from '../../core/online/ngwords';
-import { buildCupSession, sanitizeTeam, teamStrength } from '../../core/online/team';
+import { bestRunnerIndex, buildSoloSession } from '../../core/online/solo';
+import { buildCupSession, sanitizeTeam, teamStrength, type OnlineRunner } from '../../core/online/team';
+import { SOLO_EVENTS, soloEvent, soloPredict, type SoloEventId } from '../../core/race/solo';
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
-import { parseTicket, type RankingData, type StatusData } from '../../core/services/online';
-import { NG_WORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
+import type { SaveData } from '../../core/save/save';
+import { parseSoloTicket, parseTicket, type RankingData, type StatusData } from '../../core/services/online';
+import { NG_WORDS, SOLO_RECORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
 import { WORLD } from '../../data/world';
 import { Button } from '../components/Button';
 import { SxHeader } from '../components/success/Rows';
@@ -23,10 +27,24 @@ import { showToast, useGame } from '../store/gameStore';
 import { ensureIdentity, identityOf, onlineApi, onlineErrorText, updateOnline, useOnline, type OnlineRun } from '../store/onlineStore';
 
 const B = BALANCE.online;
+const S = B.solo;
 const NG = prepareNgList(NG_WORDS);
 const SPECIAL_IDS = new Set(SPECIALS.map((s) => s.id));
 
-type Tab = 'cup' | 'team' | 'ranking';
+type Tab = 'cup' | 'solo' | 'team' | 'ranking';
+
+/** 登録したチームの選手（登録したときの並び。サーバーの選手の番号と同じ）。カードが消えていたら null */
+function myTeamRunners(save: SaveData): (OnlineRunner | null)[] {
+  return (save.online?.cardIds ?? []).map((id) => {
+    const r = save.obCards.find((c) => c.id === id)?.runner;
+    return r ? { name: r.name, ability: r.ability, specials: r.specials, pb: r.pb } : null;
+  });
+}
+
+/** 個人種目のトラック種目は 0.1 秒まで出す */
+function soloTime(timeS: number, event: SoloEventId | null | undefined): string {
+  return formatTime(timeS, !!event && soloEvent(event).surface === 'track');
+}
 
 function abil(v: number): string {
   return `${rankOf(v)}${v}`;
@@ -94,6 +112,35 @@ export function OnlineScreen() {
     }, 50);
   };
 
+  const runSolo = async (event: SoloEventId, runner: number) => {
+    const o = ensureIdentity();
+    setBusy('相手の選手を集めています…');
+    const r = await onlineApi.soloStart({ pid: o.pid, secret: o.secret }, event, runner, o.blocked);
+    if (!r.ok) {
+      setBusy(null);
+      showToast(onlineErrorText(r.error, r.message));
+      void refresh();
+      return;
+    }
+    const ticket = parseSoloTicket(r.data.ticket);
+    if (!ticket) {
+      setBusy(null);
+      showToast('出走券を読めませんでした');
+      return;
+    }
+    window.setTimeout(() => {
+      try {
+        const session = buildSoloSession(WORLD, ticket);
+        session.prepare();
+        const entry = registerEntry('online-solo', session.season, session.seed, session);
+        useOnline.getState().setRun({ key: entry.key, start: r.data, solo: { event, runnerId: ticket.me.runner.id }, result: null, error: null, sending: false });
+        navigate('watch', { race: 'online-solo', season: session.season, seed: session.seed, team: ticket.me.teamId });
+      } finally {
+        setBusy(null);
+      }
+    }, 50);
+  };
+
   return (
     <div className="sx-root mg-root">
       <div className="sx-screen ol-screen">
@@ -105,7 +152,8 @@ export function OnlineScreen() {
         <Tabs<Tab>
           label="オンライン駅伝の画面"
           options={[
-            { id: 'cup', label: '今週の大会' },
+            { id: 'cup', label: '駅伝' },
+            { id: 'solo', label: '個人' },
             { id: 'team', label: 'チーム' },
             { id: 'ranking', label: 'ランキング' },
           ]}
@@ -120,6 +168,8 @@ export function OnlineScreen() {
           </div>
         ) : tab === 'cup' ? (
           <CupPanel status={status} registered={registered} onRun={run} onTeam={() => setTab('team')} disabled={!!busy} />
+        ) : tab === 'solo' ? (
+          <SoloPanel status={status} registered={registered} onRun={(ev, i) => void runSolo(ev, i)} onTeam={() => setTab('team')} disabled={!!busy} />
         ) : tab === 'team' ? (
           <TeamPanel status={status} onDone={() => void refresh().then(() => setTab('cup'))} onRemoved={() => void refresh()} setBusy={setBusy} />
         ) : (
@@ -179,6 +229,108 @@ function CupPanel({ status, registered, onRun, onTeam, disabled }: { status: Sta
             まずチームを登録する
           </Button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function SoloPanel({
+  status,
+  registered,
+  onRun,
+  onTeam,
+  disabled,
+}: {
+  status: StatusData | null;
+  registered: boolean;
+  onRun(event: SoloEventId, runner: number): void;
+  onTeam(): void;
+  disabled: boolean;
+}) {
+  const save = useGame((s) => s.save);
+  const runners = useMemo(() => myTeamRunners(save), [save]);
+  const [event, setEvent] = useState<SoloEventId>('m5000');
+  const [pick, setPick] = useState<number | null>(null);
+  const ev = soloEvent(event);
+  const usable = runners.map((r, i) => (r ? { r, i } : null)).filter((x): x is { r: OnlineRunner; i: number } => !!x);
+  const best = usable.length > 0 ? usable[bestRunnerIndex({ runners: usable.map((x) => x.r) }, event)].i : 0;
+  const idx = pick !== null && runners[pick] ? pick : best;
+  const rec = SOLO_RECORDS[event] ?? {};
+  if (!status) return <p className="mg-note ol-wait">読み込んでいます…</p>;
+  if (!registered || usable.length === 0) {
+    return (
+      <div className="ol-panel">
+        <p className="mg-note">個人種目は、登録したチームの選手から1人をえらんで走ります。まずチームを登録してください。</p>
+        <div className="bottom-bar ol-bar">
+          <Button variant="primary" onClick={onTeam}>
+            チームを登録する
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="ol-panel">
+      <div className="ol-events" role="radiogroup" aria-label="種目">
+        {SOLO_EVENTS.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            role="radio"
+            aria-checked={e.id === event}
+            className={`ol-ev ${e.id === event ? 'is-on' : ''}`}
+            onClick={() => {
+              setEvent(e.id);
+              setPick(null);
+            }}
+          >
+            {e.short}
+          </button>
+        ))}
+      </div>
+      <p className="mg-note ol-evinfo">
+        <b>{ev.label}</b>
+        <span>
+          {ev.surface === 'track' ? 'トラック' : '道路'}・{S.field[event]}人
+        </span>
+        {rec.nr && <span>日本記録 {soloTime(rec.nr, event)}</span>}
+        {rec.student && <span>学生記録 {soloTime(rec.student, event)}</span>}
+      </p>
+      <ul className="mg-list ol-runners">
+        {runners.map((r, i) =>
+          r ? (
+            <li key={i}>
+              <button type="button" className={`mg-row mg-row--pick ${i === idx ? 'is-on' : ''}`} aria-pressed={i === idx} onClick={() => setPick(i)}>
+                <span className="mg-check" aria-hidden="true">
+                  {i === idx ? '✓' : ''}
+                </span>
+                <span className="mg-row__who">
+                  <b>
+                    <span className="mg-row__name">{r.name}</span>
+                    {i === best && <small className="ol-best">おすすめ</small>}
+                  </b>
+                  <small>
+                    目安 {formatTime(soloPredict(r.ability, ev))}　速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
+                    {ev.steeple ? ` 上${abil(r.ability.uphill)} 安${abil(r.ability.stability)}` : ` 根${abil(r.ability.guts)}`}
+                  </small>
+                </span>
+              </button>
+            </li>
+          ) : null,
+        )}
+      </ul>
+      <div className="ol-howto">
+        <b>遊び方</b>
+        <ul>
+          <li>自分で操作して走ります（ペース・仕掛ける・ついていく・スパート）。相手はほかの人の選手（{S.opponents}人まで）と招待選手</li>
+          <li>種目ごとに、その週のいちばん良いタイムでランキングに載ります。駅伝とは別に1日{S.runsPerDay}回まで</li>
+          {ev.steeple && <li>3000m障害は、上り適性と安定感が高いほど障害で遅れにくくなります</li>}
+        </ul>
+      </div>
+      <div className="bottom-bar ol-bar">
+        <Button variant="primary" disabled={disabled || status.soloRunsLeft <= 0} onClick={() => onRun(event, idx)}>
+          {status.soloRunsLeft > 0 ? `${ev.label}を走る（今日あと${status.soloRunsLeft}回）` : '今日はここまで（明日また走れます）'}
+        </Button>
       </div>
     </div>
   );
@@ -342,12 +494,13 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
   const [data, setData] = useState<RankingData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [kind, setKind] = useState<'ekiden' | SoloEventId>('ekiden');
   const cupId = useMemo(() => (week === 'this' ? cupIdOf(Date.now()) : prevCupId(cupIdOf(Date.now()))), [week]);
 
   useEffect(() => {
     let alive = true;
     setData(null);
-    void onlineApi.ranking(cupId, pid).then((r) => {
+    void onlineApi.ranking(cupId, pid, kind === 'ekiden' ? undefined : kind).then((r) => {
       if (!alive) return;
       if (r.ok) {
         setData(r.data);
@@ -357,7 +510,7 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
     return () => {
       alive = false;
     };
-  }, [cupId, pid]);
+  }, [cupId, pid, kind]);
 
   const hide = (target: string) => {
     const o = ensureIdentity();
@@ -390,6 +543,17 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
         value={week}
         onChange={setWeek}
       />
+      <label className="field ol-kind">
+        <span className="field__label">種目</span>
+        <select className="input" value={kind} onChange={(e) => setKind(e.target.value as 'ekiden' | SoloEventId)} aria-label="ランキングの種目">
+          <option value="ekiden">駅伝（ニューイヤー駅伝）</option>
+          {SOLO_EVENTS.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+      </label>
       {error ? (
         <p className="mg-note">{error}</p>
       ) : !data ? (
@@ -397,7 +561,9 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
       ) : (
         <>
           <p className="mg-note">
-            {data.cup.label}　{data.entrants}チーム{data.me ? `　あなたは ${data.me.rank}位（${formatTime(data.me.timeS)}）` : ''}
+            {data.cup.label}　{data.entrants}
+            {kind === 'ekiden' ? 'チーム' : '人'}
+            {data.me ? `　あなたは ${data.me.rank}位（${soloTime(data.me.timeS, kind === 'ekiden' ? null : kind)}）` : ''}
           </p>
           {data.rows.length === 0 ? (
             <p className="mg-note ol-empty">まだ記録がありません。最初の1チームになろう！</p>
@@ -409,8 +575,19 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
                 return (
                   <li key={r.pid} className={`ol-rank__row ${mine ? 'is-me' : ''}`}>
                     <span className="ol-rank__no">{r.rank}</span>
-                    <span className="ol-rank__name">{hidden ? '（非表示のチーム）' : r.name}</span>
-                    <span className="ol-rank__time">{formatTime(r.timeS)}</span>
+                    <span className="ol-rank__name">
+                      {hidden ? (
+                        '（非表示のチーム）'
+                      ) : r.runner ? (
+                        <>
+                          {r.runner}
+                          <small>{r.name}</small>
+                        </>
+                      ) : (
+                        r.name
+                      )}
+                    </span>
+                    <span className="ol-rank__time">{soloTime(r.timeS, kind === 'ekiden' ? null : kind)}</span>
                     {!mine && !hidden && (
                       <span className="ol-rank__more">
                         <button type="button" className="ol-dots" aria-label={`${r.name} の通報・非表示`} aria-expanded={menu === r.pid} onClick={() => setMenu(menu === r.pid ? null : r.pid)}>
@@ -447,9 +624,11 @@ export function OnlineResultBox({ run, onRetry }: { run: OnlineRun; onRetry(): v
       {r ? (
         <>
           <b className="ol-result__title">{r.isBest ? '今週の自己ベスト！' : '公式記録'}</b>
-          <span className="ol-result__time">{formatTime(r.timeS)}</span>
+          <span className="ol-result__time">{soloTime(r.timeS, run.solo?.event)}</span>
           <small>
-            このレース {r.place}位　今週 {r.weekRank}位 / {r.entrants}チーム{!r.isBest ? `（ベスト ${formatTime(r.bestTimeS)}）` : ''}
+            このレース {r.place}位　今週 {r.weekRank}位 / {r.entrants}
+            {run.solo ? '人' : 'チーム'}
+            {!r.isBest ? `（ベスト ${soloTime(r.bestTimeS, run.solo?.event)}）` : ''}
           </small>
         </>
       ) : run.error ? (

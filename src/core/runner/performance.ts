@@ -18,7 +18,22 @@ export function riegelK(stamina: number): number {
  * レースの「基本ペース」の元になる。
  */
 export function flatTime(ability: Pick<Ability, 'speed' | 'stamina'>, distanceKm: number): number {
-  return base5000Time(ability.speed) * Math.pow(distanceKm / 5, riegelK(ability.stamina));
+  // 5000m より短い：スピード型ほど速くなる指数（5000m ちょうどでは同じ値につながる）
+  const k = distanceKm < 5 ? P.shortRiegelBase + P.shortRiegelPerGap * (ability.stamina - ability.speed) : riegelK(ability.stamina);
+  const t = base5000Time(ability.speed) * Math.pow(distanceKm / 5, k);
+  if (distanceKm <= P.longFromKm) return t;
+  // マラソン：後半の落ち込み（スタミナが足りないほど大きい）
+  const fade = P.marathonFadeBase + P.marathonFadePerLowStamina * Math.max(0, P.marathonFadeFrom - ability.stamina);
+  return t * (1 + (fade * (distanceKm - P.longFromKm)) / (42.195 - P.longFromKm));
+}
+
+/**
+ * 3000m障害で、障害と水濠を越えるために遅くなる割合（0.055 = 5.5%）。
+ * 越えるうまさ＝（上り適性＋安定感）÷ 2。脚の力と、リズムを崩さない走り
+ */
+export function steepleSlow(ability: Pick<Ability, 'uphill' | 'stability'>): number {
+  const skill = (ability.uphill + ability.stability) / 2;
+  return Math.max(P.steepleSlowMin, P.steepleSlowBase - P.steepleSlowPerSkill * (skill - 75));
 }
 
 export function conditionSpeedMul(c: Condition): number {
@@ -29,7 +44,8 @@ export function conditionSpeedMul(c: Condition): number {
 export function formatTime(totalS: number, withTenths = false): string {
   const sign = totalS < 0 ? '-' : '';
   let s = Math.abs(totalS);
-  if (!withTenths) s = Math.round(s);
+  // 先に丸めてから分・秒に分ける（59.96 秒が「0:60.0」にならないように）
+  s = withTenths ? Math.round(s * 10) / 10 : Math.round(s);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;

@@ -26,6 +26,7 @@ const EDITION_RULE: Record<RaceChoice, { baseEdition: number; baseYear: number }
   newyear: RACES.newyear.editionRule,
   'world-student': WORLD_RACES.student.editionRule,
   'world-champs': WORLD_RACES.champs.editionRule,
+  'online-solo': { baseEdition: 1, baseYear: 2026 },
 };
 
 function editionOf(item: RaceMenuItem, season: number): { edition: number; year: number } {
@@ -236,4 +237,3 @@ export function SelectScreen() {
     </div>
   );
 }
-

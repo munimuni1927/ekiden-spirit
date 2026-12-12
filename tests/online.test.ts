@@ -3,7 +3,9 @@ import { cupIdOf, cupLabel, cupRange, cupSeason, prevCupId } from '../src/core/o
 import { containsNg, prepareNgList } from '../src/core/online/ngwords';
 import { buildCupSession, replayCup, runReportOf, sanitizeTeam, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../src/core/online/team';
 import type { EkidenDayViewer } from '../src/core/race/viewer';
-import { parseTicket } from '../src/core/services/online';
+import { buildSoloSession, replaySolo, soloEntrantOf, soloReportOf, type SoloReport, type SoloTicket } from '../src/core/online/solo';
+import { SOLO_EVENTS, soloEvent } from '../src/core/race/solo';
+import { parseSoloTicket, parseTicket } from '../src/core/services/online';
 import { generateRoster } from '../src/core/teams/generate';
 import { NG_WORDS, OB_TEAM, SPECIALS } from '../src/data';
 import { WORLD } from '../src/data/world';
@@ -177,5 +179,104 @@ describe('オンライン駅伝：API', () => {
     expect((await call(ctx, 'start', id(1))).status).toBe(429);
     clock.t += 86_400_000;
     expect((await call(ctx, 'start', id(1))).status).toBe(200);
+  });
+});
+
+describe('オンライン駅伝：個人種目', () => {
+  function setup(): ApiContext {
+    const clock = { t: Date.UTC(2026, 11, 10, 3) };
+    return { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };
+  }
+  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, body, '1.2.3.4');
+  const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
+
+  /** 端末で走る：途中でペースを上げ、残り1000m を切ったらスパート */
+  function playSolo(t: SoloTicket): { report: SoloReport; timeS: number; place: number } {
+    const session = buildSoloSession(WORLD, t);
+    session.prepare();
+    const viewer = session.start();
+    const me = t.me.runner.id;
+    let pushed = false;
+    while (!viewer.done) {
+      viewer.advance(5);
+      const st = viewer.controlState(me);
+      if (!st) continue;
+      if (!pushed && st.remainingM < soloEvent(t.event).km * 600) pushed = viewer.command(me, 'pacePush');
+      if (st.can.spurt && st.remainingM < 1000) viewer.command(me, 'spurt');
+    }
+    const row = session.qualifierResult()!.individuals.find((r) => r.runnerId === me)!;
+    return { report: soloReportOf(viewer, me), timeS: row.timeS, place: row.place };
+  }
+
+  it('同じ出走券と操作なら、サーバーの再現は端末と同じタイムになる（全種目）', () => {
+    const me = sampleTeam(pidOf(1), 82);
+    const opp = sampleTeam(pidOf(2), 80);
+    for (const ev of SOLO_EVENTS) {
+      const t: SoloTicket = {
+        v: 1,
+        kind: 'solo',
+        runId: 'r',
+        cupId: '2026-W50',
+        event: ev.id,
+        pid: me.pid,
+        issuedAt: 0,
+        me: soloEntrantOf(me, 0),
+        opponents: [{ ...soloEntrantOf(opp, 1), pid: opp.pid }],
+      };
+      const client = playSolo(t);
+      expect(client.report.commands.length).toBeGreaterThan(0);
+      const server = replaySolo(WORLD, t, client.report);
+      expect(server.ok).toBe(true);
+      if (server.ok) {
+        expect(server.timeS).toBeCloseTo(client.timeS, 6);
+        expect(server.place).toBe(client.place);
+      }
+      // 操作しないと別のタイムになる（操作が効いている）
+      const idle = replaySolo(WORLD, t, { commands: [] });
+      expect(idle.ok && idle.timeS !== client.timeS).toBe(true);
+    }
+  });
+
+  it('障害は同じ選手の 3000m より遅い', () => {
+    const me = sampleTeam(pidOf(1), 82);
+    const time = (event: SoloTicket['event']) => {
+      const r = replaySolo(WORLD, { v: 1, kind: 'solo', runId: 'r', cupId: '2026-W50', event, pid: me.pid, issuedAt: 0, me: soloEntrantOf(me, 0), opponents: [] }, { commands: [] });
+      return r.ok ? r.timeS : 0;
+    };
+    expect(time('m3000sc')).toBeGreaterThan(time('m3000') * 1.02);
+  });
+
+  it('API：個人の出走券 → 再現 → 種目ごとのランキング。駅伝の券とは取りかえられない', async () => {
+    const ctx = setup();
+    await call(ctx, 'register', { ...id(2), team: { name: '相手', runners: sampleRunners('o2', 79) } });
+    await call(ctx, 'register', { ...id(1), team: { name: '自分OB', runners: sampleRunners('me', 80) } });
+    expect((await call(ctx, 'solostart', { ...id(1), event: 'm800', runner: 0 })).status).toBe(400);
+    expect((await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: 99 })).status).toBe(400);
+    const st = await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: 3 });
+    expect(st.status).toBe(200);
+    const { ticket, sig } = st.body as { ticket: string; sig: string };
+    const t = parseSoloTicket(ticket)!;
+    expect(t.me.runner.id).toBe(`on-${pidOf(1)}~3`);
+    expect(t.opponents.map((o) => o.pid)).toEqual([pidOf(2)]);
+    expect(parseTicket(ticket)).toBeNull();
+
+    // 個人の券を駅伝の submit に出してもだめ
+    expect((await call(ctx, 'submit', { ...id(1), ticket, sig, report: { order: [], directives: [] } })).status).toBe(400);
+
+    const client = playSolo(t);
+    const sub = await call(ctx, 'solosubmit', { ...id(1), ticket, sig, report: client.report });
+    expect(sub.status).toBe(200);
+    expect(sub.body).toMatchObject({ place: client.place, weekRank: 1, isBest: true });
+    expect((sub.body as { timeS: number }).timeS).toBeCloseTo(client.timeS, 6);
+    expect((await call(ctx, 'solosubmit', { ...id(1), ticket, sig, report: client.report })).status).toBe(409);
+
+    const rk = await call(ctx, 'ranking', { pid: pidOf(1), event: 'm5000' });
+    expect(rk.body).toMatchObject({ entrants: 1, rows: [{ rank: 1, name: '自分OB', runner: t.me.runner.name }] });
+    expect((await call(ctx, 'ranking', { pid: pidOf(1), event: 'marathon' })).body).toMatchObject({ entrants: 0 });
+    expect((await call(ctx, 'ranking', { pid: pidOf(1) })).body).toMatchObject({ entrants: 0 });
+
+    // チームを消すと個人のランキングからも消える
+    await call(ctx, 'unregister', id(1));
+    expect((await call(ctx, 'ranking', { event: 'm5000' })).body).toMatchObject({ entrants: 0 });
   });
 });
