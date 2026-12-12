@@ -11,6 +11,7 @@ import { formatTime } from '../../core/runner/performance';
 import { SUCCESS_DATA } from '../../data/success';
 import { Button } from '../components/Button';
 import { IconCrown } from '../components/Icons';
+import { GuideSheet, useGuide } from '../components/GuideSheet';
 import { Modal } from '../components/Modal';
 import { AdBox, ChangeChips, PopNumbers } from '../components/success/Widgets';
 import { SxHeader } from '../components/success/Rows';
@@ -143,6 +144,7 @@ function SuccessGameView({ game, initialView }: { game: SuccessGame; initialView
   const [loading, setLoading] = useState<string | null>(null);
   const [race, setRace] = useState<{ session: RaceSession; info: TeamRaceInfo } | null>(null);
   const [menu, setMenu] = useState(false);
+  const guide = useGuide('success', view === 'home');
   useReady(!loading && (view !== 'selection' || race !== null));
 
   const withLoading = useCallback((msg: string, fn: () => void) => {
@@ -258,7 +260,11 @@ function SuccessGameView({ game, initialView }: { game: SuccessGame; initialView
       );
       break;
     case 'prerace':
-      body = race ? <PreRace game={game} session={race.session} info={race.info} onRun={() => runWatch(race)} onBack={() => setView('selection')} /> : <div className="sx-screen sx-blank" aria-busy="true" />;
+      body = race ? (
+        <PreRace game={game} session={race.session} info={race.info} onRun={() => runWatch(race)} onBack={() => setView('selection')} />
+      ) : (
+        <div className="sx-screen sx-blank" aria-busy="true" />
+      );
       break;
     case 'ending':
       body = <Ending game={game} initialStep={Number(currentParams().get('step') ?? 0) || 0} />;
@@ -308,10 +314,19 @@ function SuccessGameView({ game, initialView }: { game: SuccessGame; initialView
           >
             セーブする
           </Button>
+          <Button
+            onClick={() => {
+              setMenu(false);
+              guide.show();
+            }}
+          >
+            遊び方
+          </Button>
           <Button onClick={() => navigate('settings')}>設定</Button>
           <Button onClick={() => navigate('title')}>タイトルへ</Button>
         </div>
       </Modal>
+      <GuideSheet id="success" open={guide.open} onClose={guide.close} />
     </div>
   );
 }
@@ -346,11 +361,13 @@ function RaceResultView({ game, outcome, afterAction }: { game: SuccessGame; out
                 <IconCrown size={22} /> 区間賞
               </span>
             )}
-            {rec.marks.filter((m) => m !== '区間賞').map((m) => (
-              <span key={m} className="chip chip--record">
-                {m}
-              </span>
-            ))}
+            {rec.marks
+              .filter((m) => m !== '区間賞')
+              .map((m) => (
+                <span key={m} className="chip chip--record">
+                  {m}
+                </span>
+              ))}
           </>
         ) : (
           <>

@@ -19,6 +19,7 @@ import type { SuccessState } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
 import { createWebServices } from '../../platform/web/services';
 import type { BackgroundId } from '../../core/types/success';
+import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
 
 export const services = createWebServices();
@@ -44,8 +45,10 @@ export interface UiSettings {
   soundSe: boolean;
   soundBgm: boolean;
   soundVolume: Volume;
+  /** 見終わった「はじめての説明」（4-11）。端末ごと */
+  guidesSeen: GuideId[];
 }
-export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid' };
+export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid', guidesSeen: [] };
 /** テキスト 1 文字あたりの ms（ふつう = --dur-type と同じ 28ms） */
 export const TEXT_MS: Record<TextSpeed, number> = { slow: 45, normal: 28, fast: 12, instant: 0 };
 
@@ -341,7 +344,6 @@ export const useGame = create<GameState>((set, get) => ({
     return out;
   },
 }));
-
 
 export { canOfferAd };
 

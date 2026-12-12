@@ -112,7 +112,7 @@ export function SettingsScreen() {
             <small className="muted">音はすべてこのゲームのために作った合成音です。携帯のマナーモードでは鳴らないことがあります</small>
           </div>
         </Card>
-        <Card title="育成モードの表示">
+        <Card title="表示と説明">
           <div className="setting-row">
             <span className="setting-row__label">テキストの速さ</span>
             <Tabs<TextSpeed>
@@ -139,6 +139,19 @@ export function SettingsScreen() {
               onChange={(v) => void setUi({ fastFx: v === 'on' })}
             />
             <small className="muted">跳ねる数字の止まる時間を半分に、メンバー発表のためを省きます</small>
+          </div>
+          <div className="setting-row">
+            <span className="setting-row__label">はじめての説明</span>
+            <Button
+              className="btn--small"
+              disabled={ui.guidesSeen.length === 0}
+              onClick={() => {
+                void setUi({ guidesSeen: [] });
+                showToast('育成・監督・自分で走るときに、説明をもう一度出します');
+              }}
+            >
+              もう一度見る
+            </Button>
           </div>
         </Card>
         <Card title="データ">

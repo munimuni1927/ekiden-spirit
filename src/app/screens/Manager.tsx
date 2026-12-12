@@ -14,7 +14,9 @@ import { GROUP_IDS, GROUP_LABELS, type GroupId, type YearReview } from '../../co
 import { CONDITION_LABELS } from '../../core/types/runner';
 import { TRAINING_IDS, TRAINING_LABELS } from '../../core/types/success';
 import { UNIVERSITY_MAP } from '../../data';
-import { Button } from '../components/Button';
+import { Button, IconButton } from '../components/Button';
+import { GuideSheet, useGuide } from '../components/GuideSheet';
+import { IconInfo } from '../components/Icons';
 import { Modal } from '../components/Modal';
 import { RunnerFacts } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
@@ -203,12 +205,18 @@ function Home({
   const consult = game.consult;
   const [consultOpen, setConsultOpen] = useState(false);
   const logs = game.state.log.slice(-4).reverse();
+  const guide = useGuide('manager');
 
   return (
     <div className="sx-screen mg-home">
       <SxHeader
         title={`${uni?.name ?? ''} 監督室`}
         onBack={() => navigate('modes')}
+        right={
+          <IconButton label="遊び方" className="screen-header__help" onClick={guide.show}>
+            <IconInfo />
+          </IconButton>
+        }
         sub={
           <span className="mg-date">
             <b>{formatTurnDate(d)}</b>
@@ -289,7 +297,9 @@ function Home({
           )}
           {scoutOpen && (
             <button type="button" className="mg-event mg-event--scout" onClick={onScout}>
-              <b>スカウト（勧誘 {game.scoutAsked}/{BALANCE.manager.scoutMaxAsk}）</b>
+              <b>
+                スカウト（勧誘 {game.scoutAsked}/{BALANCE.manager.scoutMaxAsk}）
+              </b>
               <small>高校生を誘う。返事は2月</small>
             </button>
           )}
@@ -357,6 +367,7 @@ function Home({
         )}
       </div>
 
+      <GuideSheet id="manager" open={guide.open} onClose={guide.close} />
       <Modal open={consultOpen && !!consult} onClose={() => setConsultOpen(false)} title="部員の相談">
         {consult && (
           <div className="mg-consult">
@@ -470,7 +481,10 @@ function Scout({ game, onBack, onChange }: { game: ManagerGame; onBack(): void; 
             <li key={c.id} className={`mg-row ${c.asked ? 'is-asked' : ''}`}>
               <span className="mg-row__who">
                 <b>
-                  {r.name} <span className="mg-stars" aria-label={`有望さ ${c.stars}`}>{'★'.repeat(c.stars)}</span>
+                  {r.name}{' '}
+                  <span className="mg-stars" aria-label={`有望さ ${c.stars}`}>
+                    {'★'.repeat(c.stars)}
+                  </span>
                 </b>
                 <small>
                   総合{abil(overallOf(r.ability))} 速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
@@ -531,7 +545,12 @@ function ReviewBody({ review }: { review: YearReview }) {
         評判 {review.repFrom} → <b>{review.repTo}</b>（{repDiff >= 0 ? '+' : ''}
         {repDiff}）・来年の予算 <b>{review.budget.toLocaleString()}万</b>
       </p>
-      {review.graduates.length > 0 && <p className="mg-review__nums">卒業 {review.graduates.length}人：{review.graduates.slice(0, 4).join('、')}{review.graduates.length > 4 ? ` ほか${review.graduates.length - 4}人` : ''}</p>}
+      {review.graduates.length > 0 && (
+        <p className="mg-review__nums">
+          卒業 {review.graduates.length}人：{review.graduates.slice(0, 4).join('、')}
+          {review.graduates.length > 4 ? ` ほか${review.graduates.length - 4}人` : ''}
+        </p>
+      )}
       {review.freshmen.length > 0 && (
         <p className="mg-review__nums">
           新入生 {review.freshmen.length}人：
@@ -692,7 +711,10 @@ function RaceEntry({
   const info = race.info;
   const focusKm = game.entrySpec(info.choice).km;
   const [ids, setIds] = useState<string[]>(info.entry);
-  const list = useMemo(() => [...game.roster()].sort((a, b) => Number(ids.includes(b.runner.id)) - Number(ids.includes(a.runner.id)) || overallOf(b.runner.ability) - overallOf(a.runner.ability)), [game, ids]);
+  const list = useMemo(
+    () => [...game.roster()].sort((a, b) => Number(ids.includes(b.runner.id)) - Number(ids.includes(a.runner.id)) || overallOf(b.runner.ability) - overallOf(a.runner.ability)),
+    [game, ids],
+  );
   if (info.participation === 'none' && info.notEntered) {
     const out = info.notEntered;
     return (
@@ -714,7 +736,13 @@ function RaceEntry({
   const toggle = (id: string) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length < info.slots ? [...x, id] : x));
   const full = ids.length === info.slots;
   const groupOf = (id: string) => game.state.members.find((x) => x.runner.id === id)?.group;
-  const PRESETS: { label: string; groups?: GroupId[] }[] = [{ label: 'おすすめ' }, { label: 'A中心', groups: ['A'] }, { label: 'B中心', groups: ['B'] }, { label: 'C中心', groups: ['C'] }, { label: 'B・C', groups: ['B', 'C'] }];
+  const PRESETS: { label: string; groups?: GroupId[] }[] = [
+    { label: 'おすすめ' },
+    { label: 'A中心', groups: ['A'] },
+    { label: 'B中心', groups: ['B'] },
+    { label: 'C中心', groups: ['C'] },
+    { label: 'B・C', groups: ['B', 'C'] },
+  ];
   return (
     <div className="sx-screen mg-race">
       <SxHeader title={`${info.name} 登録メンバー`} onBack={onBack} sub={<span className="mg-count">{`${ids.length} / ${info.slots}人`}</span>} />

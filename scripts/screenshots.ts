@@ -38,6 +38,7 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '19-success-new', hash: '#/success-new?anim=0' },
   { name: '21-success-player', hash: '#/success-new?uni=kikyo&step=player&anim=0', mobileOnly: true },
   { name: '20-cards', hash: '#/cards?anim=0' },
+  { name: '22-guide-success', hash: `#/success?${sx}&turn=3&guide=success`, timeoutMs: 90_000 },
 ];
 
 const ALL_VIEWPORTS = [
@@ -76,6 +77,10 @@ async function main() {
         isMobile: vp.isMobile,
         hasTouch: vp.hasTouch,
         reducedMotion: 'reduce',
+      });
+      // はじめての説明（4-11）は見たことにしておく（guide=<id> の画面だけ出る）
+      await ctx.addInitScript(() => {
+        localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'] }));
       });
       const page = await ctx.newPage();
       const errors: string[] = [];

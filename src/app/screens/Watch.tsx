@@ -6,6 +6,7 @@ import { QUALIFIERS } from '../../data';
 import type { RaceChoice } from '../../core/race/session';
 import { CourseCanvas } from '../canvas/CourseCanvas';
 import { Button } from '../components/Button';
+import { GuideSheet, useGuide } from '../components/GuideSheet';
 import { Modal } from '../components/Modal';
 import { Tabs } from '../components/Tabs';
 import { FaceBox } from '../components/success/Widgets';
@@ -49,6 +50,7 @@ export function WatchScreen() {
   const sLink = useGame((s) => s.successRace);
   const sGame = useGame((s) => s.game);
   const fromSuccess = !!(sLink && sLink.key === entry.key && sGame);
+  const runGuide = useGuide('myrun', false);
   const R = useRaceRunner(entry, ready, {
     startT: p.t,
     team: p.team,
@@ -78,6 +80,15 @@ export function WatchScreen() {
   const [drawn, setDrawn] = useState(-1);
 
   const { viewer, snap, info } = R;
+  // はじめて自分で走るとき（予選会・1区のようにスタートから走るとき）は、止めて操作の説明を出す。中継で出番が来たときは「走り出す」で出す
+  const hasControl = !!snap?.control;
+  useEffect(() => {
+    if (hasControl && R.playing && !R.myTurn && !runGuide.seen && !runGuide.open) {
+      R.togglePlay();
+      runGuide.show();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasControl, R.playing, R.myTurn]);
   const kind = viewer?.kind ?? (session.ekidenData ? 'ekiden' : p.choice === 'hakone-qualifier' ? 'qualifier' : 'heats');
   const isEkiden = kind === 'ekiden';
   const q = qualifierData(p.choice);
@@ -270,12 +281,20 @@ export function WatchScreen() {
                   <br />
                   ペースと仕掛けどころは自分で決めよう。
                 </p>
-                <Button variant="primary" onClick={R.goMyTurn}>
+                <Button variant="primary" onClick={() => (runGuide.seen && currentParams().get('guide') !== 'myrun' ? R.goMyTurn() : runGuide.show())}>
                   走り出す
                 </Button>
               </div>
             </div>
           )}
+          <GuideSheet
+            id="myrun"
+            open={runGuide.open}
+            onClose={() => {
+              runGuide.close();
+              R.goMyTurn();
+            }}
+          />
           {R.countdown !== null && (
             <div className="course__overlay" aria-live="assertive">
               <span key={R.countdown} className="countdown">
