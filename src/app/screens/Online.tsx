@@ -12,7 +12,7 @@ import { buildCupSession, sanitizeTeam, teamStrength, type OnlineRunner } from '
 import { SOLO_EVENTS, soloEvent, soloPredict, type SoloEventId } from '../../core/race/solo';
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
-import { parseSoloTicket, parseTicket, type RankingData, type StatusData } from '../../core/services/online';
+import { parseSoloTicket, parseTicket, type RankingData, type RankingRow, type StatusData } from '../../core/services/online';
 import { NG_WORDS, SOLO_RECORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
 import { WORLD } from '../../data/world';
 import { Button } from '../components/Button';
@@ -20,7 +20,7 @@ import { SxHeader } from '../components/success/Rows';
 import { Tabs } from '../components/Tabs';
 
 import { useReady } from '../lib/ready';
-import { navigate } from '../lib/router';
+import { currentParams, navigate } from '../lib/router';
 import { registerEntry } from '../lib/sessions';
 import { showToast, useGame } from '../store/gameStore';
 import { ensureIdentity, identityOf, onlineApi, onlineErrorText, updateOnline, useOnline, type OnlineRun } from '../store/onlineStore';
@@ -31,6 +31,12 @@ const NG = prepareNgList(NG_WORDS);
 const SPECIAL_IDS = new Set(SPECIALS.map((s) => s.id));
 
 type Tab = 'cup' | 'solo' | 'team' | 'ranking';
+type Kind = 'ekiden' | SoloEventId;
+const TABS: Tab[] = ['ranking', 'cup', 'solo', 'team'];
+
+function isKind(s: string | null): s is Kind {
+  return s === 'ekiden' || SOLO_EVENTS.some((e) => e.id === s);
+}
 
 /** 個人種目のトラック種目は 0.1 秒まで出す */
 function soloTime(timeS: number, event: SoloEventId | null | undefined): string {
@@ -53,8 +59,16 @@ export function OnlineScreen() {
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
   const online = save.online;
-  // チームを登録していればまず駅伝、カードが7枚に足りなければ個人種目から
-  const [tab, setTab] = useState<Tab>(online?.teamName ? 'cup' : save.obCards.length < B.minRunners ? 'solo' : 'team');
+  // はじめはランキング（マイページから種目を指定して開くこともある）
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = currentParams().get('tab');
+    return (TABS as string[]).includes(t ?? '') ? (t as Tab) : 'ranking';
+  });
+  const [kind, setKind] = useState<Kind>(() => {
+    const k = currentParams().get('kind');
+    return isKind(k) ? k : 'ekiden';
+  });
+  const [soloEv, setSoloEv] = useState<SoloEventId>(kind === 'ekiden' ? 'm5000' : kind);
   const [status, setStatus] = useState<StatusData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -125,7 +139,7 @@ export function OnlineScreen() {
         const session = buildSoloSession(WORLD, ticket);
         session.prepare();
         const entry = registerEntry('online-solo', session.season, session.seed, session);
-        useOnline.getState().setRun({ key: entry.key, start: r.data, solo: { event, runnerId: ticket.me.runner.id }, result: null, error: null, sending: false });
+        useOnline.getState().setRun({ key: entry.key, start: r.data, solo: { event, runnerId: ticket.me.runner.id, runnerName: ticket.me.runner.name }, result: null, error: null, sending: false });
         navigate('watch', { race: 'online-solo', season: session.season, seed: session.seed, team: ticket.me.teamId });
       } finally {
         setBusy(null);
@@ -144,10 +158,10 @@ export function OnlineScreen() {
         <Tabs<Tab>
           label="オンライン駅伝の画面"
           options={[
+            { id: 'ranking', label: 'ランキング' },
             { id: 'cup', label: '駅伝' },
             { id: 'solo', label: '個人' },
             { id: 'team', label: 'チーム' },
-            { id: 'ranking', label: 'ランキング' },
           ]}
           value={tab}
           onChange={setTab}
@@ -161,11 +175,24 @@ export function OnlineScreen() {
         ) : tab === 'cup' ? (
           <CupPanel status={status} registered={registered} onRun={run} onTeam={() => setTab('team')} disabled={!!busy} />
         ) : tab === 'solo' ? (
-          <SoloPanel status={status} onRun={(ev, r, label) => void runSolo(ev, r, label)} disabled={!!busy} />
+          <SoloPanel status={status} event={soloEv} setEvent={setSoloEv} onRun={(ev, r, label) => void runSolo(ev, r, label)} disabled={!!busy} />
         ) : tab === 'team' ? (
           <TeamPanel status={status} onDone={() => void refresh().then(() => setTab('cup'))} onRemoved={() => void refresh()} setBusy={setBusy} />
         ) : (
-          <RankingPanel pid={online?.pid ?? null} blocked={online?.blocked ?? []} />
+          <RankingPanel
+            pid={online?.pid ?? null}
+            myName={status?.myTeam?.name ?? save.teamName ?? 'あなた'}
+            blocked={online?.blocked ?? []}
+            kind={kind}
+            setKind={setKind}
+            onRun={(k) => {
+              if (k === 'ekiden') setTab('cup');
+              else {
+                setSoloEv(k);
+                setTab('solo');
+              }
+            }}
+          />
         )}
       </div>
       {busy && (
@@ -226,10 +253,22 @@ function CupPanel({ status, registered, onRun, onTeam, disabled }: { status: Sta
   );
 }
 
-function SoloPanel({ status, onRun, disabled }: { status: StatusData | null; onRun(event: SoloEventId, runner: OnlineRunner, label: string): void; disabled: boolean }) {
+function SoloPanel({
+  status,
+  event,
+  setEvent,
+  onRun,
+  disabled,
+}: {
+  status: StatusData | null;
+  event: SoloEventId;
+  setEvent(e: SoloEventId): void;
+  onRun(event: SoloEventId, runner: OnlineRunner, label: string): void;
+  disabled: boolean;
+}) {
   const cards = useGame((s) => s.save.obCards);
   const online = useGame((s) => s.save.online);
-  const [event, setEvent] = useState<SoloEventId>('m5000');
+  const teamName = useGame((s) => s.save.teamName);
   const [confirmErase, setConfirmErase] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
   const ev = soloEvent(event);
@@ -250,8 +289,8 @@ function SoloPanel({ status, onRun, disabled }: { status: StatusData | null; onR
     );
   }
   const uniOf = (id: string) => UNIVERSITY_MAP.get(id)?.short ?? '';
-  // チームを登録していればチーム名、なければ「◯◯大OB」でランキングに出る（サーバーが決める）
-  const label = `${uniOf(chosen.c.runner.universityId)}OB`;
+  // ランキングの名前：チームを登録していればそのチーム名（サーバーが決める）、なければマイページのチーム名か「◯◯大OB」
+  const label = teamName ?? `${uniOf(chosen.c.runner.universityId)}OB`;
   const shownAs = status.myTeam?.name ?? label;
   // チームを登録していない人が、個人種目の記録をサーバーから消す（登録している人はチームのタブの「登録を取り消す」）
   const erase = async () => {
@@ -347,7 +386,8 @@ function TeamPanel({ status, onDone, onRemoved, setBusy }: { status: StatusData 
   const save = useGame((s) => s.save);
   const cards = useMemo(() => [...save.obCards].sort((a, b) => overallOf(b.runner.ability) - overallOf(a.runner.ability)), [save.obCards]);
   const saved = save.online;
-  const [name, setName] = useState(saved?.teamName ?? '');
+  // はじめはマイページのチーム名（なければ前に登録した名前）
+  const [name, setName] = useState(save.teamName ?? saved?.teamName ?? '');
   const [ids, setIds] = useState<string[]>(() => {
     const keep = (saved?.cardIds ?? []).filter((id) => cards.some((c) => c.id === id));
     return keep.length >= B.minRunners ? keep : cards.slice(0, B.maxRunners).map((c) => c.id);
@@ -390,6 +430,8 @@ function TeamPanel({ status, onDone, onRemoved, setBusy }: { status: StatusData 
       return;
     }
     updateOnline({ teamName: upload.name, cardIds: picked.map((c) => c.id) });
+    // 登録した名前をマイページのチーム名にもする（OB駅伝と同じ名前になる）
+    useGame.getState().setTeamName(upload.name);
     const re = r.data.renamed.map((i) => picked[i]?.runner.name).filter(Boolean);
     showToast(re.length > 0 ? `登録しました（${re.join('・')} は使えない言葉があるので、別の名前で出ます）` : '登録しました');
     onDone();
@@ -496,28 +538,46 @@ function TeamPanel({ status, onDone, onRemoved, setBusy }: { status: StatusData 
   );
 }
 
-function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] }) {
+/** ランキング（ui-design 5-23・5-24）。オンライン駅伝の画面のはじめ */
+function RankingPanel({
+  pid,
+  myName,
+  blocked,
+  kind,
+  setKind,
+  onRun,
+}: {
+  pid: string | null;
+  /** 50位より下のとき、自分の行に出す名前 */
+  myName: string;
+  blocked: string[];
+  kind: Kind;
+  setKind(k: Kind): void;
+  onRun(k: Kind): void;
+}) {
   const [week, setWeek] = useState<'this' | 'prev'>('this');
   const [data, setData] = useState<RankingData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
-  const [kind, setKind] = useState<'ekiden' | SoloEventId>('ekiden');
   const cupId = useMemo(() => (week === 'this' ? cupIdOf(Date.now()) : prevCupId(cupIdOf(Date.now()))), [week]);
+  const solo = kind === 'ekiden' ? null : kind;
+  const unit = solo ? '人' : 'チーム';
+  const label = solo ? soloEvent(solo).label : '駅伝（ニューイヤー駅伝）';
+  const t = (timeS: number) => soloTime(timeS, solo);
 
   useEffect(() => {
     let alive = true;
     setData(null);
-    void onlineApi.ranking(cupId, pid, kind === 'ekiden' ? undefined : kind).then((r) => {
+    setError(null);
+    void onlineApi.ranking(cupId, pid, solo ?? undefined).then((r) => {
       if (!alive) return;
-      if (r.ok) {
-        setData(r.data);
-        setError(null);
-      } else setError(onlineErrorText(r.error, r.message));
+      if (r.ok) setData(r.data);
+      else setError(onlineErrorText(r.error, r.message));
     });
     return () => {
       alive = false;
     };
-  }, [cupId, pid, kind]);
+  }, [cupId, pid, solo]);
 
   const hide = (target: string) => {
     const o = ensureIdentity();
@@ -531,93 +591,122 @@ function RankingPanel({ pid, blocked }: { pid: string | null; blocked: string[] 
     setMenu(null);
     const r = await onlineApi.report({ pid: o.pid, secret: o.secret }, target);
     if (!r.ok) {
-      showToast(r.error === 'unknown_player' ? '通報するには、先にチームを登録してください' : onlineErrorText(r.error, r.message));
+      showToast(r.error === 'unknown_player' ? '通報するには、先にオンラインで1回走ってください' : onlineErrorText(r.error, r.message));
       return;
     }
     if (!o.blocked.includes(target)) updateOnline({ blocked: [...o.blocked, target].slice(-500) });
     showToast('通報しました。このチームは非表示になります');
   };
 
+  const top = data?.rows[0]?.timeS ?? 0;
+  const meShown = !!data?.me && data.rows.some((r) => r.pid === pid);
+
+  const row = (r: RankingRow, mine: boolean) => {
+    const hidden = blocked.includes(r.pid);
+    const main = hidden ? '（非表示）' : (r.runner ?? r.name);
+    const sub = hidden ? '' : r.runner ? r.name : '';
+    return (
+      <li key={r.pid} className={`ol-rank__row ${mine ? 'is-me' : ''} ${r.rank <= 3 ? `is-top is-top${r.rank}` : ''}`}>
+        <span className="ol-rank__no">{r.rank}</span>
+        <span className="ol-rank__who">
+          <b>
+            {main}
+            {mine && <i className="ol-rank__you">あなた</i>}
+          </b>
+          {sub && <small>{sub}</small>}
+        </span>
+        <span className="ol-rank__time">
+          <b>{t(r.timeS)}</b>
+          <small>{r.rank === 1 ? 'トップ' : `+${t(r.timeS - top)}`}</small>
+        </span>
+        {!mine && !hidden ? (
+          <span className="ol-rank__more">
+            <button type="button" className="ol-dots" aria-label={`${main} の通報・非表示`} aria-expanded={menu === r.pid} onClick={() => setMenu(menu === r.pid ? null : r.pid)}>
+              …
+            </button>
+            {menu === r.pid && (
+              <span className="ol-menu" role="menu">
+                <button type="button" role="menuitem" onClick={() => hide(r.pid)}>
+                  非表示にする
+                </button>
+                <button type="button" role="menuitem" onClick={() => void report(r.pid)}>
+                  名前がひどいので通報
+                </button>
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="ol-rank__more" />
+        )}
+      </li>
+    );
+  };
+
   return (
-    <div className="ol-panel">
-      <Tabs<'this' | 'prev'>
-        label="週"
-        className="ol-weektabs"
-        options={[
-          { id: 'this', label: '今週' },
-          { id: 'prev', label: '先週' },
-        ]}
-        value={week}
-        onChange={setWeek}
-      />
-      <label className="field ol-kind">
-        <span className="field__label">種目</span>
-        <select className="input" value={kind} onChange={(e) => setKind(e.target.value as 'ekiden' | SoloEventId)} aria-label="ランキングの種目">
-          <option value="ekiden">駅伝（ニューイヤー駅伝）</option>
-          {SOLO_EVENTS.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.label}
-            </option>
+    <div className="ol-panel ol-rankpanel">
+      <div className="ol-kinds" role="radiogroup" aria-label="ランキングの種目">
+        {(['ekiden', ...SOLO_EVENTS.map((e) => e.id)] as Kind[]).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={k === kind} className={`ol-ev ${k === kind ? 'is-on' : ''}`} onClick={() => setKind(k)}>
+            {k === 'ekiden' ? '駅伝' : soloEvent(k).short}
+          </button>
+        ))}
+      </div>
+      <div className="ol-rankhead">
+        <span className="ol-rankhead__title">
+          <b>{label}</b>
+          <small>{data ? `${data.cup.label}・${data.entrants}${unit}` : ' '}</small>
+        </span>
+        <span className="ol-seg" role="radiogroup" aria-label="週">
+          {(['this', 'prev'] as const).map((w) => (
+            <button key={w} type="button" role="radio" aria-checked={week === w} className={week === w ? 'is-on' : ''} onClick={() => setWeek(w)}>
+              {w === 'this' ? '今週' : '先週'}
+            </button>
           ))}
-        </select>
-      </label>
+        </span>
+      </div>
+      <div className="ol-mebar">
+        {data?.me ? (
+          <span className="ol-mebar__rec">
+            <small>あなた</small>
+            <b>
+              {data.me.rank}
+              <i>位</i>
+            </b>
+            <small>
+              / {data.entrants}
+              {unit}
+            </small>
+            <span className="ol-mebar__time">{t(data.me.timeS)}</span>
+          </span>
+        ) : (
+          <span className="ol-mebar__rec">
+            <small>{week === 'this' ? 'あなたの記録はまだありません' : '先週の記録はありません'}</small>
+          </span>
+        )}
+        {week === 'this' && (
+          <Button variant="primary" onClick={() => onRun(kind)}>
+            {solo ? `${soloEvent(solo).short}を走る` : '駅伝を走る'}
+          </Button>
+        )}
+      </div>
       {error ? (
         <p className="mg-note">{error}</p>
       ) : !data ? (
         <p className="mg-note ol-wait">読み込んでいます…</p>
+      ) : data.rows.length === 0 ? (
+        <p className="mg-note ol-empty">まだ記録がありません。最初の1{unit === '人' ? '人' : 'チーム'}になろう！</p>
       ) : (
-        <>
-          <p className="mg-note">
-            {data.cup.label}　{data.entrants}
-            {kind === 'ekiden' ? 'チーム' : '人'}
-            {data.me ? `　あなたは ${data.me.rank}位（${soloTime(data.me.timeS, kind === 'ekiden' ? null : kind)}）` : ''}
-          </p>
-          {data.rows.length === 0 ? (
-            <p className="mg-note ol-empty">まだ記録がありません。最初の1チームになろう！</p>
-          ) : (
-            <ol className="ol-rank">
-              {data.rows.map((r) => {
-                const mine = r.pid === pid;
-                const hidden = blocked.includes(r.pid);
-                return (
-                  <li key={r.pid} className={`ol-rank__row ${mine ? 'is-me' : ''}`}>
-                    <span className="ol-rank__no">{r.rank}</span>
-                    <span className="ol-rank__name">
-                      {hidden ? (
-                        '（非表示のチーム）'
-                      ) : r.runner ? (
-                        <>
-                          {r.runner}
-                          <small>{r.name}</small>
-                        </>
-                      ) : (
-                        r.name
-                      )}
-                    </span>
-                    <span className="ol-rank__time">{soloTime(r.timeS, kind === 'ekiden' ? null : kind)}</span>
-                    {!mine && !hidden && (
-                      <span className="ol-rank__more">
-                        <button type="button" className="ol-dots" aria-label={`${r.name} の通報・非表示`} aria-expanded={menu === r.pid} onClick={() => setMenu(menu === r.pid ? null : r.pid)}>
-                          …
-                        </button>
-                        {menu === r.pid && (
-                          <span className="ol-menu" role="menu">
-                            <button type="button" role="menuitem" onClick={() => hide(r.pid)}>
-                              非表示にする
-                            </button>
-                            <button type="button" role="menuitem" onClick={() => void report(r.pid)}>
-                              名前がひどいので通報
-                            </button>
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+        <ol className="ol-rank">
+          {data.rows.map((r) => row(r, r.pid === pid))}
+          {data.me && !meShown && pid && (
+            <>
+              <li className="ol-rank__gap" aria-hidden="true">
+                …
+              </li>
+              {row({ rank: data.me.rank, pid, name: myName, timeS: data.me.timeS, place: 0 }, true)}
+            </>
           )}
-        </>
+        </ol>
       )}
     </div>
   );

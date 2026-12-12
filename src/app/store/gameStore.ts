@@ -158,6 +158,8 @@ interface GameState {
   recordObResult(key: string, rank: number, timeS: number): void;
   /** オンライン駅伝の身分・登録したチームを保存する（無しなら消す） */
   setOnline(next: OnlineSave | undefined): void;
+  /** 自分で決めたチーム名（マイページ）。空なら消す */
+  setTeamName(name: string | undefined): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
 }
@@ -364,6 +366,15 @@ export const useGame = create<GameState>((set, get) => ({
     const save: SaveData = { ...get().save };
     if (next) save.online = next;
     else delete save.online;
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  setTeamName(name) {
+    const save: SaveData = { ...get().save };
+    const n = name?.trim();
+    if (n) save.teamName = n;
+    else delete save.teamName;
     set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
   },

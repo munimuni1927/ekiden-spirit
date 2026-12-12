@@ -7,7 +7,20 @@ import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
 import { bestRunnerIndex, replaySolo, soloEntrantOf, soloEntrantOfRunner, type SoloTicket } from '../../src/core/online/solo';
 import { overallOf } from '../../src/core/runner/ability';
-import { isPid, isSecret, replayCup, sanitizeLabel, sanitizeRunner, sanitizeTeam, teamIdOf, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../../src/core/online/team';
+import {
+  checkTeamName,
+  isPid,
+  isSecret,
+  replayCup,
+  sanitizeLabel,
+  sanitizeRunner,
+  sanitizeTeam,
+  teamIdOf,
+  teamStrength,
+  type OnlineRunner,
+  type OnlineTeam,
+  type RaceTicket,
+} from '../../src/core/online/team';
 import type { WorldData } from '../../src/core/race/season';
 import { isSoloEvent, SOLO_EVENTS, type SoloEventId } from '../../src/core/race/solo';
 import type { CupInfo, MyTeamInfo, RankingData, RankingRow, StatusData } from '../../src/core/services/online';
@@ -166,8 +179,40 @@ async function status(ctx: ApiContext, body: Record<string, unknown>): Promise<A
     out.runsLeft = Math.max(0, B.runsPerDay - used);
     const soloUsed = Number((await ctx.store.get(K.soloRuns(pid, jstDateKey(now)))) ?? 0);
     out.soloRunsLeft = Math.max(0, SB.runsPerDay - soloUsed);
+    if (body.detail === true) {
+      const week: NonNullable<StatusData['soloWeek']> = {};
+      for (const ev of SOLO_EVENTS) {
+        const rk = K.soloRank(cup, ev.id);
+        const s = await ctx.store.zscore(rk, pid);
+        if (s === null) continue;
+        const r = (await ctx.store.zrank(rk, pid)) ?? 0;
+        week[ev.id] = { timeS: s, rank: r + 1, entrants: await ctx.store.zcard(rk) };
+      }
+      out.soloWeek = week;
+    }
   }
   return ok(out);
+}
+
+/**
+ * チーム名を変える（マイページ）。登録したチームがあればその名前を、今週のランキング（駅伝・個人）に載っていればそこの名前も変える。
+ * 登録していない人も、個人種目のランキングの名前が変わる
+ */
+async function rename(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const bad = checkTeamName(body.name, ctx.ng);
+  if (bad) return fail(400, 'bad_name', bad);
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const name = (body.name as string).trim();
+  const team = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
+  if (team) await ctx.store.set(K.team(a.pid), JSON.stringify({ ...team, name, updatedAt: ctx.now() }));
+  const cup = cupIdOf(ctx.now());
+  for (const key of [K.rankInfo(cup), ...SOLO_EVENTS.map((e) => K.soloRankInfo(cup, e.id))]) {
+    const [cur] = await ctx.store.hmget(key, [a.pid]);
+    const info = parseJson<RankInfo>(cur);
+    if (info) await ctx.store.hset(key, a.pid, JSON.stringify({ ...info, name }));
+  }
+  return ok({ name });
 }
 
 async function register(ctx: ApiContext, body: Record<string, unknown>, ip: string): Promise<ApiResponse> {
@@ -402,7 +447,7 @@ async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<A
   return ok({ hidden });
 }
 
-export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit'] as const;
+export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export function isAction(s: string): s is Action {
@@ -430,6 +475,8 @@ export async function handleOnline(ctx: ApiContext, action: string, body: unknow
       return report(ctx, b);
     case 'solostart':
       return soloStart(ctx, b, ip);
+    case 'rename':
+      return rename(ctx, b);
     case 'solosubmit':
       return soloSubmit(ctx, b);
   }

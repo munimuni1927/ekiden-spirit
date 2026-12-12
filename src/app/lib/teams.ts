@@ -33,8 +33,8 @@ export function makeTeamInfo(session: RaceSession): (id: string) => TeamInfo {
         const name = selectTeamName(session);
         t = { id, name, short: name.length <= 4 ? name : name.slice(0, 4), color: cssVar('--c-ink-2') || '#555b68', isSelect: true };
       } else {
-        // オンライン駅伝のほかの人のチームは、そのレースのデータ（world.corporates）にだけある
-        const u = UNIVERSITY_MAP.get(id) ?? session.world.corporates?.find((c) => c.id === id);
+        // オンライン駅伝のほかの人のチーム・名前をつけたOBチームは、そのレースのデータ（world.corporates）を先に見る
+        const u = session.world.corporates?.find((c) => c.id === id) ?? UNIVERSITY_MAP.get(id);
         t = { id, name: u?.name ?? id, short: u?.short ?? id, color: u?.color ?? (cssVar('--c-ink-2') || '#555b68'), isSelect: false };
       }
       cache.set(id, t);

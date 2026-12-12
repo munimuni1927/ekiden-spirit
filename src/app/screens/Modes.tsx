@@ -88,6 +88,9 @@ export function ModesScreen() {
               {save.online?.teamName ? `${save.online.teamName}で週の大会へ` : save.obCards.length < OB_MIN ? '個人種目はカード1枚から' : 'みんなのOBチームと走る'}
             </span>
           </button>
+          <button type="button" className="mode-card mode-card--mypage" onClick={() => navigate('mypage')}>
+            <span className="mode-card__name">マイページ</span>
+          </button>
           <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
             <span className="mode-card__name">
               <IconGear size={20} /> 設定

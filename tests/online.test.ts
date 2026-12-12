@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cupIdOf, cupLabel, cupRange, cupSeason, prevCupId } from '../src/core/online/cup';
 import { containsNg, prepareNgList } from '../src/core/online/ngwords';
-import { buildCupSession, replayCup, runReportOf, sanitizeTeam, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../src/core/online/team';
+import { buildCupSession, checkTeamName, replayCup, runReportOf, sanitizeTeam, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../src/core/online/team';
 import type { EkidenDayViewer } from '../src/core/race/viewer';
 import { buildSoloSession, replaySolo, soloEntrantOf, soloReportOf, type SoloReport, type SoloTicket } from '../src/core/online/solo';
 import { SOLO_EVENTS, soloEvent } from '../src/core/race/solo';
@@ -306,5 +306,32 @@ describe('オンライン駅伝：個人種目', () => {
     // 記録を消せる
     expect((await call(ctx, 'unregister', id(7))).status).toBe(200);
     expect((await call(ctx, 'ranking', { event: 'm1500' })).body).toMatchObject({ entrants: 0 });
+  });
+
+  it('API：チーム名を変える（登録したチームと、今週の駅伝・個人のランキングの名前）。マイページ用に個人種目の今週の記録', async () => {
+    const ctx = setup();
+    const ng = prepareNgList(NG_WORDS);
+    expect(checkTeamName('さくら走友会', ng)).toBeNull();
+    expect(checkTeamName('', ng)).toBe('チーム名を入れてください');
+    expect(checkTeamName('あいうえおかきくけこさ', ng)).toMatch(/字まで/);
+    // チームを登録していない人：個人種目の名前が変わる
+    const card = sampleRunners('rn', 80)[0];
+    const st = await call(ctx, 'solostart', { ...id(8), event: 'm5000', runner: card, label: '桜川大OB' });
+    const t = parseSoloTicket((st.body as { ticket: string }).ticket)!;
+    const { ticket, sig } = st.body as { ticket: string; sig: string };
+    expect((await call(ctx, 'solosubmit', { ...id(8), ticket, sig, report: playSolo(t).report })).status).toBe(200);
+    expect((await call(ctx, 'rename', { ...id(8), name: 'くそチーム' })).status).toBe(400);
+    expect((await call(ctx, 'rename', { ...id(9), name: 'さくら' })).status).toBe(401);
+    expect((await call(ctx, 'rename', { ...id(8), name: 'さくら走友会' })).body).toEqual({ name: 'さくら走友会' });
+    expect((await call(ctx, 'ranking', { event: 'm5000' })).body).toMatchObject({ rows: [{ name: 'さくら走友会' }] });
+    // 登録したチームの名前も変わる
+    await call(ctx, 'register', { ...id(8), team: { name: '前の名前', runners: sampleRunners('rn2', 80) } });
+    await call(ctx, 'rename', { ...id(8), name: '新しい名前' });
+    expect((await call(ctx, 'status', { pid: pidOf(8) })).body).toMatchObject({ myTeam: { name: '新しい名前' } });
+    // detail をつけると、個人種目の今週の記録
+    const detail = (await call(ctx, 'status', { pid: pidOf(8), detail: true })).body as { soloWeek: Record<string, { rank: number }> };
+    expect(Object.keys(detail.soloWeek)).toEqual(['m5000']);
+    expect(detail.soloWeek.m5000.rank).toBe(1);
+    expect((await call(ctx, 'status', { pid: pidOf(8) })).body).not.toHaveProperty('soloWeek');
   });
 });

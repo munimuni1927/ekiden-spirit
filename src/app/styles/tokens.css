@@ -49,6 +49,9 @@
   --c-record: #b5179e;
   --c-record-soft: #fbe0f5;
   --c-award: #f4c430;
+  --c-medal-1: #f4c430;      /* ランキングの1〜3位の丸 */
+  --c-medal-2: #cfd5de;
+  --c-medal-3: #e0a46e;
   --c-seed: #0b7a75;
   --c-seed-soft: #d7efed;
   --c-kuriage: #6b7280;

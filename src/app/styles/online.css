@@ -124,9 +124,106 @@
   width: 100%;
 }
 
-/* ランキング */
-.ol-weektabs {
-  align-self: flex-start;
+/* ランキング（オンライン駅伝の画面のはじめ。ui-design 5-23） */
+.ol-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.ol-rankhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.ol-rankhead__title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ol-rankhead__title b {
+  font-size: var(--fs-h3, 18px);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ol-rankhead__title small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.ol-seg {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-surface-2);
+}
+.ol-seg button {
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.ol-seg button.is-on {
+  background: var(--c-ink);
+  color: var(--c-on-ink);
+}
+/* 自分の順位と「走る」 */
+.ol-mebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-brand-soft);
+  box-shadow: var(--sh-stamp);
+}
+.ol-mebar__rec {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-1);
+  min-width: 0;
+}
+.ol-mebar__rec small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.ol-mebar__rec b {
+  font-family: var(--font-num);
+  font-size: 28px;
+  font-weight: var(--fw-black);
+  line-height: 1.1;
+}
+.ol-mebar__rec b i {
+  font-style: normal;
+  font-size: var(--fs-sm);
+}
+.ol-mebar__time {
+  font-family: var(--font-num);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.ol-mebar__rec {
+  flex: 1 1 auto;
+}
+.ol-mebar .btn {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+}
+.ol-mebar .btn__label {
+  padding: 0 var(--sp-4);
+  white-space: nowrap;
 }
 .ol-rank {
   margin: 0;
@@ -139,12 +236,12 @@
 .ol-rank__row {
   position: relative;
   display: grid;
-  grid-template-columns: 2.4em minmax(0, 1fr) auto 32px;
+  grid-template-columns: 36px minmax(0, 1fr) auto 28px;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 44px;
-  padding: 0 var(--sp-2);
-  border: var(--bw) solid var(--c-line, rgba(0, 0, 0, 0.12));
+  min-height: 52px;
+  padding: 4px var(--sp-1) 4px var(--sp-2);
+  border: 2px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-surface);
 }
@@ -153,28 +250,81 @@
   background: var(--c-brand-soft);
 }
 .ol-rank__no {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-family: var(--font-num);
   font-weight: var(--fw-black);
-  text-align: center;
 }
-.ol-rank__row:nth-child(-n + 3) .ol-rank__no {
-  color: var(--c-award, #c8102e);
+.ol-rank__row.is-top {
+  border-color: var(--c-ink);
 }
-.ol-rank__name {
-  font-weight: var(--fw-bold);
+.ol-rank__row.is-top1 .ol-rank__no {
+  background: var(--c-medal-1);
+  border: 2px solid var(--c-ink);
+}
+.ol-rank__row.is-top2 .ol-rank__no {
+  background: var(--c-medal-2);
+  border: 2px solid var(--c-ink);
+}
+.ol-rank__row.is-top3 .ol-rank__no {
+  background: var(--c-medal-3);
+  border: 2px solid var(--c-ink);
+}
+.ol-rank__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ol-rank__who b {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-black);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ol-rank__who small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ol-rank__you {
+  margin-left: var(--sp-1);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  vertical-align: 2px;
+}
 .ol-rank__time {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-num);
+}
+.ol-rank__time b {
+  font-size: var(--fs-body);
+}
+.ol-rank__time small {
+  font-size: var(--fs-2xs);
+  color: var(--c-ink-2);
+}
+.ol-rank__gap {
+  text-align: center;
+  color: var(--c-ink-2);
+  line-height: 1;
 }
 .ol-rank__more {
-  grid-column: 4;
   justify-self: end;
 }
 .ol-dots {
-  width: 32px;
+  width: 28px;
   height: 32px;
   border: 0;
   border-radius: 50%;
@@ -248,11 +398,13 @@
   margin-top: var(--sp-1);
 }
 
-/* モード選択：カードが5枚になったので、設定は横いっぱいの細い帯に */
+/* マイページと設定は、背の低い札を横に2つ（モード選択の高さを増やさない） */
+.mode-card--mypage,
 .mode-card--settings {
-  grid-column: 1 / -1;
   min-height: 0;
   height: auto;
+  align-items: center;
+  justify-content: center;
   padding-top: var(--sp-2);
   padding-bottom: var(--sp-2);
 }
@@ -308,21 +460,141 @@
   color: var(--c-on-brand);
   font-size: var(--fs-xs);
 }
-.ol-kind {
+
+/* マイページ（ui-design 5-25） */
+.my-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-6);
+}
+.my-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--sh-stamp);
+}
+.my-card__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-black);
+}
+.my-card__title small {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.my-card > .btn {
+  align-self: flex-start;
+  width: auto;
+  min-height: 40px;
+}
+.my-name {
+  display: flex;
+  gap: var(--sp-2);
+}
+.my-name .input {
+  flex: 1;
+  min-width: 0;
+}
+.my-name .btn {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+}
+.my-name .btn__label {
+  padding: 0 var(--sp-4);
+  white-space: nowrap;
+}
+.my-note {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  line-height: 1.5;
+}
+.my-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.my-stats.mg-status small {
+  display: block;
+}
+.my-line {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.my-line b {
+  font-family: var(--font-num);
+}
+.my-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.my-table th,
+.my-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--c-line, rgba(0, 0, 0, 0.12));
+  text-align: left;
+  vertical-align: middle;
+}
+.my-table thead th {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  font-weight: var(--fw-bold);
+}
+.my-table tbody tr {
+  cursor: pointer;
+}
+.my-table tbody tr:active {
+  background: var(--c-surface-2);
+}
+.my-table tbody th {
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.my-table td {
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.my-table td b {
+  display: block;
+}
+.my-table td small {
+  display: block;
+  font-family: inherit;
+  font-size: var(--fs-2xs);
+  color: var(--c-ink-2);
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.my-table td:last-child {
+  text-align: right;
+}
+.my-aces {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.my-aces li {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-}
-.ol-kind .field__label {
-  flex: none;
-}
-.ol-kind .input {
-  flex: 1 1 auto;
   min-width: 0;
 }
-.ol-rank__name small {
-  margin-left: var(--sp-1);
-  color: var(--c-ink-2);
-  font-weight: 400;
-  font-size: var(--fs-xs);
+.my-aces b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

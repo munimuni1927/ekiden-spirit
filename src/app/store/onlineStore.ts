@@ -8,7 +8,7 @@ import { runReportOf } from '../../core/online/team';
 import type { SoloEventId } from '../../core/race/solo';
 import type { RaceSession } from '../../core/race/session';
 import { EkidenDayViewer, type RaceViewer } from '../../core/race/viewer';
-import type { OnlineSave } from '../../core/save/save';
+import type { OnlineBestKind, OnlineSave } from '../../core/save/save';
 import type { OnlineIdentity, StartData, SubmitData } from '../../core/services/online';
 import { HttpOnlineService } from '../../platform/web/httpOnline';
 import { useGame } from './gameStore';
@@ -51,7 +51,7 @@ export interface OnlineRun {
   key: string;
   start: StartData;
   /** 個人種目のとき：種目と、自分で操作する選手 */
-  solo?: { event: SoloEventId; runnerId: string };
+  solo?: { event: SoloEventId; runnerId: string; runnerName: string };
   /** 送った結果（送る前は null） */
   result: SubmitData | null;
   /** 送ったときのまちがい */
@@ -85,6 +85,15 @@ export function onlineErrorText(error: string, message?: string): string {
   return `うまくいきませんでした（${error}）`;
 }
 
+/** 公式記録の自己ベストをこの端末に残す（マイページ）。速くなったときだけ */
+function recordBest(kind: OnlineBestKind, timeS: number, runner?: string): void {
+  const o = useGame.getState().save.online;
+  if (!o) return;
+  const cur = o.bests?.[kind];
+  if (cur && cur.timeS <= timeS) return;
+  updateOnline({ bests: { ...(o.bests ?? {}), [kind]: { timeS, ...(runner ? { runner } : {}), at: new Date().toISOString() } } });
+}
+
 /** 走り終えたレースのオーダーと指示を送って、公式記録をもらう（結果画面から1回） */
 export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer | null): Promise<void> {
   const st = useOnline.getState();
@@ -99,8 +108,10 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
     }
     st.patchRun({ sending: true, error: null });
     const r = await onlineApi.soloSubmit(id, run.start, soloReportOf(viewer, run.solo.runnerId));
-    if (r.ok) useOnline.getState().patchRun({ sending: false, result: r.data });
-    else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
+    if (r.ok) {
+      useOnline.getState().patchRun({ sending: false, result: r.data });
+      recordBest(run.solo.event, r.data.timeS, run.solo.runnerName);
+    } else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
     return;
   }
   if (!(viewer instanceof EkidenDayViewer)) {
@@ -109,6 +120,8 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
   }
   st.patchRun({ sending: true, error: null });
   const r = await onlineApi.submit(id, run.start, runReportOf(session, viewer));
-  if (r.ok) useOnline.getState().patchRun({ sending: false, result: r.data });
-  else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
+  if (r.ok) {
+    useOnline.getState().patchRun({ sending: false, result: r.data });
+    recordBest('ekiden', r.data.timeS);
+  } else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
 }

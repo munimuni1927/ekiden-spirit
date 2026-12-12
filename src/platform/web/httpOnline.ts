@@ -37,8 +37,11 @@ export class HttpOnlineService implements OnlineService {
     }
   }
 
-  status(id: OnlineIdentity | null) {
-    return this.post<StatusData>('status', id ? { pid: id.pid } : {});
+  status(id: OnlineIdentity | null, detail = false) {
+    return this.post<StatusData>('status', id ? { pid: id.pid, ...(detail ? { detail: true } : {}) } : {});
+  }
+  rename(id: OnlineIdentity, name: string) {
+    return this.post<{ name: string }>('rename', { ...id, name });
   }
   register(id: OnlineIdentity, team: TeamUpload) {
     return this.post<RegisterData>('register', { ...id, team });

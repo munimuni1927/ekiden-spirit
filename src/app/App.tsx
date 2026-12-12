@@ -8,6 +8,7 @@ import { ManagerScreen } from './screens/Manager';
 import { ManagerNewScreen } from './screens/ManagerNew';
 import { ObEkidenScreen } from './screens/ObEkiden';
 import { OnlineScreen } from './screens/Online';
+import { MyPageScreen } from './screens/MyPage';
 import { ModesScreen } from './screens/Modes';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
@@ -89,6 +90,9 @@ export function App() {
       break;
     case 'online':
       screen = <OnlineScreen />;
+      break;
+    case 'mypage':
+      screen = <MyPageScreen />;
       break;
     default:
       screen = <TitleScreen />;

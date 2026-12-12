@@ -6,6 +6,7 @@ import type { StorageService } from '../services/storage';
 import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
 import type { ManagerState } from '../types/manager';
+import type { SoloEventId } from '../race/solo';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'ekiden-game/save';
@@ -40,6 +41,18 @@ export interface SaveData {
   obEkiden?: ObEkidenRecord;
   /** オンライン駅伝（spec 6-9）の身分と、最後に登録したチーム */
   online?: OnlineSave;
+  /** 自分で決めたチーム名（マイページ。OB駅伝のチーム名、オンライン駅伝のチーム名・個人種目の名前に使う） */
+  teamName?: string;
+}
+
+/** オンラインの自己ベストを数える種目（駅伝と個人の7種目） */
+export type OnlineBestKind = 'ekiden' | SoloEventId;
+
+export interface OnlineBest {
+  timeS: number;
+  /** 個人種目：走った選手の名前 */
+  runner?: string;
+  at: string;
 }
 
 export interface OnlineSave {
@@ -51,6 +64,8 @@ export interface OnlineSave {
   cardIds?: string[];
   /** 非表示にしたプレイヤー（ランキングで名前を隠し、相手にも選ばれない） */
   blocked: string[];
+  /** 公式記録の自己ベスト（週をまたいで、この端末に残す） */
+  bests?: Partial<Record<OnlineBestKind, OnlineBest>>;
 }
 
 export interface ObEkidenRecord {

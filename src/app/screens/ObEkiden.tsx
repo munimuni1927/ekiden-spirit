@@ -8,10 +8,12 @@ import { RaceSession } from "../../core/race/session";
 import { BALANCE } from "../../core/balance";
 import { overallOf, rankOf } from "../../core/runner/ability";
 import { generateRoster } from "../../core/teams/generate";
+import { shortTeamName } from "../../core/online/team";
 import { formatTime } from "../../core/runner/performance";
 import type { Runner } from "../../core/types/runner";
 import { OB_TEAM, RACES, UNIVERSITY_MAP } from "../../data";
 import { WORLD } from "../../data/world";
+import type { University } from "../../core/teams/generate";
 import { Button } from "../components/Button";
 import { SxHeader } from "../components/success/Rows";
 import { useReady } from "../lib/ready";
@@ -33,6 +35,8 @@ function abil(v: number): string {
 export function ObEkidenScreen() {
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
+  // マイページで決めたチーム名（なければ「OB選抜」）
+  const obTeam: University = save.teamName ? { ...OB_TEAM, name: save.teamName, short: shortTeamName(save.teamName) } : OB_TEAM;
   const cards = useMemo(
     () =>
       [...save.obCards].sort(
@@ -91,7 +95,8 @@ export function ObEkidenScreen() {
                 return r;
               });
         const session = new RaceSession({
-          world: WORLD,
+          // 名前をつけたOBチームを、そのレースのデータに入れて表示に使う（走る選手は overrides の部員）
+          world: { ...WORLD, corporates: [...(WORLD.corporates ?? []), obTeam] },
           choice: "newyear",
           season: OB_SEASON,
           seed,
@@ -158,7 +163,7 @@ export function ObEkidenScreen() {
         ) : (
           <>
             <p className="mg-note">
-              卒業したOBで{OB_TEAM.name}
+              卒業したOBで「{obTeam.name}」
               を組み、架空の実業団39チームと元日の駅伝を走ります。{OB_MIN}〜
               {OB_MAX}人を選んでください（区間はこのあと決めます）
             </p>

@@ -46,6 +46,8 @@ export interface StatusData {
   runsLeft: number;
   /** 個人種目：今日あと何回走れるか（駅伝とは別） */
   soloRunsLeft: number;
+  /** 個人種目の今週の自分の記録（detail をつけて聞いたときだけ。マイページ用） */
+  soloWeek?: Partial<Record<SoloEventId, { timeS: number; rank: number; entrants: number }>>;
 }
 
 export interface RegisterData {
@@ -96,7 +98,10 @@ export interface TeamUpload {
 }
 
 export interface OnlineService {
-  status(id: OnlineIdentity | null): Promise<OnlineResult<StatusData>>;
+  /** detail：個人種目の今週の記録もいっしょに（マイページ） */
+  status(id: OnlineIdentity | null, detail?: boolean): Promise<OnlineResult<StatusData>>;
+  /** チーム名を変える（登録したチームと、今週のランキングの名前も） */
+  rename(id: OnlineIdentity, name: string): Promise<OnlineResult<{ name: string }>>;
   register(id: OnlineIdentity, team: TeamUpload): Promise<OnlineResult<RegisterData>>;
   unregister(id: OnlineIdentity): Promise<OnlineResult<{ removed: boolean }>>;
   start(id: OnlineIdentity, blocked: string[]): Promise<OnlineResult<StartData>>;

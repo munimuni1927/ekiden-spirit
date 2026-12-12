@@ -87,6 +87,21 @@ export function teamStrength(runners: readonly { ability: Ability }[]): number {
   return Math.round((top.reduce((s, x) => s + x, 0) / top.length) * 10) / 10;
 }
 
+/** チーム名を確かめる。だめならその理由、よければ null（チームの登録・名前の変更・OB駅伝の名前で使う） */
+export function checkTeamName(input: unknown, ng: readonly string[]): string | null {
+  const name = typeof input === 'string' ? input.trim() : '';
+  if (charLength(name) < 1) return 'チーム名を入れてください';
+  if (charLength(name) > B.teamNameMax) return `チーム名は${B.teamNameMax}字までです`;
+  if (hasBadChars(name)) return 'チーム名に使えない文字があります';
+  if (containsNg(name, ng)) return 'チーム名に使えない言葉があります';
+  return null;
+}
+
+/** 表の中で使う短い名前（4字） */
+export function shortTeamName(name: string): string {
+  return [...name].slice(0, 4).join('');
+}
+
 export type SanitizeResult = { ok: true; name: string; runners: OnlineRunner[]; /** 使えない名前を置きかえた選手（0始まりの位置） */ renamed: number[] } | { ok: false; error: string };
 
 /**
@@ -97,10 +112,8 @@ export function sanitizeTeam(input: unknown, ng: readonly string[], specials: Re
   if (!input || typeof input !== 'object') return { ok: false, error: 'チームの形が正しくありません' };
   const raw = input as { name?: unknown; runners?: unknown };
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
-  if (charLength(name) < 1) return { ok: false, error: 'チーム名を入れてください' };
-  if (charLength(name) > B.teamNameMax) return { ok: false, error: `チーム名は${B.teamNameMax}字までです` };
-  if (hasBadChars(name)) return { ok: false, error: 'チーム名に使えない文字があります' };
-  if (containsNg(name, ng)) return { ok: false, error: 'チーム名に使えない言葉があります' };
+  const bad = checkTeamName(name, ng);
+  if (bad) return { ok: false, error: bad };
   if (!Array.isArray(raw.runners)) return { ok: false, error: '選手がいません' };
   if (raw.runners.length < B.minRunners || raw.runners.length > B.maxRunners) return { ok: false, error: `選手は${B.minRunners}〜${B.maxRunners}人です` };
 
@@ -167,7 +180,7 @@ function colorOf(id: string): string {
 
 /** チームを大学と同じ形にする（表示とレースの出場チームの一覧に入れる） */
 export function teamAsUniversity(t: OnlineTeam): University {
-  return { id: t.id, name: t.name, short: [...t.name].slice(0, 4).join(''), region: '実業団', tier: 'mid', strength: 0, color: colorOf(t.id) };
+  return { id: t.id, name: t.name, short: shortTeamName(t.name), region: '実業団', tier: 'mid', strength: 0, color: colorOf(t.id) };
 }
 
 /** レースで走る選手にする。ID はチームの中の位置から作る（端末が送る ID は使わない） */
