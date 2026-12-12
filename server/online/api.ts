@@ -5,8 +5,9 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
-import { bestRunnerIndex, replaySolo, soloEntrantOf, type SoloTicket } from '../../src/core/online/solo';
-import { isPid, isSecret, replayCup, sanitizeTeam, teamIdOf, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../../src/core/online/team';
+import { bestRunnerIndex, replaySolo, soloEntrantOf, soloEntrantOfRunner, type SoloTicket } from '../../src/core/online/solo';
+import { overallOf } from '../../src/core/runner/ability';
+import { isPid, isSecret, replayCup, sanitizeLabel, sanitizeRunner, sanitizeTeam, teamIdOf, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../../src/core/online/team';
 import type { WorldData } from '../../src/core/race/season';
 import { isSoloEvent, SOLO_EVENTS, type SoloEventId } from '../../src/core/race/solo';
 import type { CupInfo, MyTeamInfo, RankingData, RankingRow, StatusData } from '../../src/core/services/online';
@@ -298,11 +299,11 @@ async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<
 }
 
 /** 個人種目の相手：強さの近いチームから、その種目にいちばん合う選手を1人ずつ */
-async function pickSoloOpponents(ctx: ApiContext, me: StoredTeam, event: SoloEventId, blocked: Set<string>): Promise<SoloTicket['opponents']> {
-  const usable = (ids: string[]) => ids.filter((id) => id !== me.pid && !blocked.has(id));
+async function pickSoloOpponents(ctx: ApiContext, pid: string, strength: number, event: SoloEventId, blocked: Set<string>): Promise<SoloTicket['opponents']> {
+  const usable = (ids: string[]) => ids.filter((id) => id !== pid && !blocked.has(id));
   let ids: string[] = [];
   for (const w of [B.strengthWindow, B.strengthWindow * 3]) {
-    ids = usable(await ctx.store.zrangeByScore(K.teams, me.strength - w, me.strength + w, B.candidates));
+    ids = usable(await ctx.store.zrangeByScore(K.teams, strength - w, strength + w, B.candidates));
     if (ids.length >= SB.opponents) break;
   }
   if (ids.length < SB.opponents) ids = usable((await ctx.store.zrange(K.teams, 0, B.candidates - 1)).map((x) => x.member));
@@ -320,14 +321,19 @@ async function pickSoloOpponents(ctx: ApiContext, me: StoredTeam, event: SoloEve
     });
 }
 
-async function soloStart(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
-  const a = await auth(ctx, body);
-  if (isResp(a)) return a;
+/**
+ * 個人種目の出走券。チームの登録はいらない（選手カード1枚を送る。はじめての人はここでプレイヤーを作る）。
+ * ランキングに出す名前は、登録したチームがあればそのチーム名、なければ送られた名前（「◯◯大OB」）
+ */
+async function soloStart(ctx: ApiContext, body: Record<string, unknown>, ip: string): Promise<ApiResponse> {
+  // 形を先に確かめる（だめなら、新しいプレイヤーも作らない）
   if (!isSoloEvent(body.event)) return fail(400, 'bad_event');
-  const me = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
-  if (!me) return fail(400, 'no_team', 'チームが登録されていません');
-  const idx = body.runner;
-  if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= me.runners.length) return fail(400, 'bad_runner');
+  const rr = sanitizeRunner(body.runner, 0, ctx.ng, ctx.specialIds);
+  if (!rr.ok) return fail(400, 'bad_runner', rr.error);
+  const a = await auth(ctx, body, true, ip);
+  if (isResp(a)) return a;
+  const team = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
+  const label = team?.name ?? sanitizeLabel(body.label, ctx.ng) ?? 'OB';
   const now = ctx.now();
   const runs = await ctx.store.incr(K.soloRuns(a.pid, jstDateKey(now)), 2 * DAY_S);
   if (runs > SB.runsPerDay) return fail(429, 'daily_limit', `個人種目の公式のレースは1日${SB.runsPerDay}回までです`);
@@ -340,8 +346,8 @@ async function soloStart(ctx: ApiContext, body: Record<string, unknown>): Promis
     event: body.event,
     pid: a.pid,
     issuedAt: now,
-    me: soloEntrantOf(toOnlineTeam(me), idx),
-    opponents: await pickSoloOpponents(ctx, me, body.event, blocked),
+    me: soloEntrantOfRunner(a.pid, label, rr.runner),
+    opponents: await pickSoloOpponents(ctx, a.pid, overallOf(rr.runner.ability), body.event, blocked),
   };
   const text = JSON.stringify(ticket);
   return ok({ ticket: text, sig: signTicket(ctx.signKey, text) });
@@ -366,11 +372,11 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   const rk = K.soloRank(cup, ticket.event);
   const ik = K.soloRankInfo(cup, ticket.event);
   const keep = B.keepCupDays * DAY_S;
+  // 個人種目はチームを登録していなくてもランキングに載る（通報で隠された人は載らない）
   const hidden = await ctx.store.sismember(K.hidden, a.pid);
-  const registered = (await ctx.store.get(K.team(a.pid))) !== null;
   const before = await ctx.store.zscore(rk, a.pid);
   const isBest = before === null || r.timeS < before;
-  if (!hidden && registered) {
+  if (!hidden) {
     await ctx.store.zadd(rk, r.timeS, a.pid, 'lt');
     if (isBest) {
       const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, timeS: r.timeS, place: r.place, at: now };
@@ -423,7 +429,7 @@ export async function handleOnline(ctx: ApiContext, action: string, body: unknow
     case 'report':
       return report(ctx, b);
     case 'solostart':
-      return soloStart(ctx, b);
+      return soloStart(ctx, b, ip);
     case 'solosubmit':
       return soloSubmit(ctx, b);
   }

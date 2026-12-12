@@ -107,35 +107,53 @@ export function sanitizeTeam(input: unknown, ng: readonly string[], specials: Re
   const runners: OnlineRunner[] = [];
   const renamed: number[] = [];
   for (let i = 0; i < raw.runners.length; i++) {
-    const r = raw.runners[i] as { name?: unknown; ability?: unknown; specials?: unknown; pb?: unknown } | null;
-    if (!r || typeof r !== 'object' || !r.ability || typeof r.ability !== 'object') return { ok: false, error: '選手の形が正しくありません' };
-    const ability = {} as Ability;
-    for (const k of ABILITY_KEYS) {
-      const v = (r.ability as Record<string, unknown>)[k];
-      if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: '能力の値が正しくありません' };
-      const n = Math.round(v);
-      if (n < BALANCE.stat.min || n > BALANCE.stat.max) return { ok: false, error: '能力の値が正しくありません' };
-      ability[k] = n;
-    }
-    const sp = Array.isArray(r.specials) ? r.specials : [];
-    const okSpecials = [...new Set(sp.filter((x): x is string => typeof x === 'string' && specials.has(x)))];
-    if (okSpecials.length > B.specialsMax) return { ok: false, error: '特殊能力が多すぎます' };
-    const pb: PersonalBests = {};
-    if (r.pb && typeof r.pb === 'object') {
-      for (const k of Object.keys(PB_RANGE) as (keyof PersonalBests)[]) {
-        const v = (r.pb as Record<string, unknown>)[k];
-        const [lo, hi] = PB_RANGE[k];
-        if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) pb[k] = Math.round(v * 10) / 10;
-      }
-    }
-    let rn = typeof r.name === 'string' ? r.name.trim() : '';
-    if (charLength(rn) < 1 || charLength(rn) > B.runnerNameMax || hasBadChars(rn) || containsNg(rn, ng)) {
-      rn = `OB選手${i + 1}`;
-      renamed.push(i);
-    }
-    runners.push({ name: rn, ability, specials: okSpecials, pb });
+    const r = sanitizeRunner(raw.runners[i], i, ng, specials);
+    if (!r.ok) return r;
+    if (r.renamed) renamed.push(i);
+    runners.push(r.runner);
   }
   return { ok: true, name, runners, renamed };
+}
+
+/** 表示に使う短い名前（個人種目の「◯◯大OB」など）。使えなければ null */
+export function sanitizeLabel(input: unknown, ng: readonly string[]): string | null {
+  const s = typeof input === 'string' ? input.trim() : '';
+  if (charLength(s) < 1 || charLength(s) > B.teamNameMax || hasBadChars(s) || containsNg(s, ng)) return null;
+  return s;
+}
+
+export type SanitizeRunnerResult = { ok: true; runner: OnlineRunner; /** 使えない名前を置きかえた */ renamed: boolean } | { ok: false; error: string };
+
+/** 選手1人の形を確かめて作り直す（チームの登録と、個人種目で使う）。i は置きかえる名前の番号（0始まり） */
+export function sanitizeRunner(input: unknown, i: number, ng: readonly string[], specials: ReadonlySet<string>): SanitizeRunnerResult {
+  let renamed = false;
+  const r = input as { name?: unknown; ability?: unknown; specials?: unknown; pb?: unknown } | null;
+  if (!r || typeof r !== 'object' || !r.ability || typeof r.ability !== 'object') return { ok: false, error: '選手の形が正しくありません' };
+  const ability = {} as Ability;
+  for (const k of ABILITY_KEYS) {
+    const v = (r.ability as Record<string, unknown>)[k];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, error: '能力の値が正しくありません' };
+    const n = Math.round(v);
+    if (n < BALANCE.stat.min || n > BALANCE.stat.max) return { ok: false, error: '能力の値が正しくありません' };
+    ability[k] = n;
+  }
+  const sp = Array.isArray(r.specials) ? r.specials : [];
+  const okSpecials = [...new Set(sp.filter((x): x is string => typeof x === 'string' && specials.has(x)))];
+  if (okSpecials.length > B.specialsMax) return { ok: false, error: '特殊能力が多すぎます' };
+  const pb: PersonalBests = {};
+  if (r.pb && typeof r.pb === 'object') {
+    for (const k of Object.keys(PB_RANGE) as (keyof PersonalBests)[]) {
+      const v = (r.pb as Record<string, unknown>)[k];
+      const [lo, hi] = PB_RANGE[k];
+      if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) pb[k] = Math.round(v * 10) / 10;
+    }
+  }
+  let rn = typeof r.name === 'string' ? r.name.trim() : '';
+  if (charLength(rn) < 1 || charLength(rn) > B.runnerNameMax || hasBadChars(rn) || containsNg(rn, ng)) {
+    rn = `OB選手${i + 1}`;
+    renamed = true;
+  }
+  return { ok: true, runner: { name: rn, ability, specials: okSpecials, pb }, renamed };
 }
 
 /** チームの色（ID から決める。ほかの人のチームを見分けやすく） */

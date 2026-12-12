@@ -7,12 +7,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BALANCE } from '../../core/balance';
 import { cupIdOf, prevCupId } from '../../core/online/cup';
 import { prepareNgList } from '../../core/online/ngwords';
-import { bestRunnerIndex, buildSoloSession } from '../../core/online/solo';
+import { buildSoloSession } from '../../core/online/solo';
 import { buildCupSession, sanitizeTeam, teamStrength, type OnlineRunner } from '../../core/online/team';
 import { SOLO_EVENTS, soloEvent, soloPredict, type SoloEventId } from '../../core/race/solo';
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
-import type { SaveData } from '../../core/save/save';
 import { parseSoloTicket, parseTicket, type RankingData, type StatusData } from '../../core/services/online';
 import { NG_WORDS, SOLO_RECORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
 import { WORLD } from '../../data/world';
@@ -32,14 +31,6 @@ const NG = prepareNgList(NG_WORDS);
 const SPECIAL_IDS = new Set(SPECIALS.map((s) => s.id));
 
 type Tab = 'cup' | 'solo' | 'team' | 'ranking';
-
-/** 登録したチームの選手（登録したときの並び。サーバーの選手の番号と同じ）。カードが消えていたら null */
-function myTeamRunners(save: SaveData): (OnlineRunner | null)[] {
-  return (save.online?.cardIds ?? []).map((id) => {
-    const r = save.obCards.find((c) => c.id === id)?.runner;
-    return r ? { name: r.name, ability: r.ability, specials: r.specials, pb: r.pb } : null;
-  });
-}
 
 /** 個人種目のトラック種目は 0.1 秒まで出す */
 function soloTime(timeS: number, event: SoloEventId | null | undefined): string {
@@ -62,7 +53,8 @@ export function OnlineScreen() {
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
   const online = save.online;
-  const [tab, setTab] = useState<Tab>(online?.teamName ? 'cup' : 'team');
+  // チームを登録していればまず駅伝、カードが7枚に足りなければ個人種目から
+  const [tab, setTab] = useState<Tab>(online?.teamName ? 'cup' : save.obCards.length < B.minRunners ? 'solo' : 'team');
   const [status, setStatus] = useState<StatusData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -112,10 +104,10 @@ export function OnlineScreen() {
     }, 50);
   };
 
-  const runSolo = async (event: SoloEventId, runner: number) => {
+  const runSolo = async (event: SoloEventId, runner: OnlineRunner, label: string) => {
     const o = ensureIdentity();
     setBusy('相手の選手を集めています…');
-    const r = await onlineApi.soloStart({ pid: o.pid, secret: o.secret }, event, runner, o.blocked);
+    const r = await onlineApi.soloStart({ pid: o.pid, secret: o.secret }, event, runner, label, o.blocked);
     if (!r.ok) {
       setBusy(null);
       showToast(onlineErrorText(r.error, r.message));
@@ -169,7 +161,7 @@ export function OnlineScreen() {
         ) : tab === 'cup' ? (
           <CupPanel status={status} registered={registered} onRun={run} onTeam={() => setTab('team')} disabled={!!busy} />
         ) : tab === 'solo' ? (
-          <SoloPanel status={status} registered={registered} onRun={(ev, i) => void runSolo(ev, i)} onTeam={() => setTab('team')} disabled={!!busy} />
+          <SoloPanel status={status} onRun={(ev, r, label) => void runSolo(ev, r, label)} disabled={!!busy} />
         ) : tab === 'team' ? (
           <TeamPanel status={status} onDone={() => void refresh().then(() => setTab('cup'))} onRemoved={() => void refresh()} setBusy={setBusy} />
         ) : (
@@ -234,56 +226,51 @@ function CupPanel({ status, registered, onRun, onTeam, disabled }: { status: Sta
   );
 }
 
-function SoloPanel({
-  status,
-  registered,
-  onRun,
-  onTeam,
-  disabled,
-}: {
-  status: StatusData | null;
-  registered: boolean;
-  onRun(event: SoloEventId, runner: number): void;
-  onTeam(): void;
-  disabled: boolean;
-}) {
-  const save = useGame((s) => s.save);
-  const runners = useMemo(() => myTeamRunners(save), [save]);
+function SoloPanel({ status, onRun, disabled }: { status: StatusData | null; onRun(event: SoloEventId, runner: OnlineRunner, label: string): void; disabled: boolean }) {
+  const cards = useGame((s) => s.save.obCards);
+  const online = useGame((s) => s.save.online);
   const [event, setEvent] = useState<SoloEventId>('m5000');
-  const [pick, setPick] = useState<number | null>(null);
+  const [confirmErase, setConfirmErase] = useState(false);
+  const [pick, setPick] = useState<string | null>(null);
   const ev = soloEvent(event);
-  const usable = runners.map((r, i) => (r ? { r, i } : null)).filter((x): x is { r: OnlineRunner; i: number } => !!x);
-  const best = usable.length > 0 ? usable[bestRunnerIndex({ runners: usable.map((x) => x.r) }, event)].i : 0;
-  const idx = pick !== null && runners[pick] ? pick : best;
+  // その種目の目安のタイムが速い順（いちばん上が「おすすめ」）
+  const list = useMemo(() => cards.map((c) => ({ c, t: soloPredict(c.runner.ability, ev) })).sort((x, y) => x.t - y.t), [cards, ev]);
+  const chosen = list.find((x) => x.c.id === pick) ?? list[0];
   const rec = SOLO_RECORDS[event] ?? {};
   if (!status) return <p className="mg-note ol-wait">読み込んでいます…</p>;
-  if (!registered || usable.length === 0) {
+  if (list.length === 0) {
     return (
-      <div className="ol-panel">
-        <p className="mg-note">個人種目は、登録したチームの選手から1人をえらんで走ります。まずチームを登録してください。</p>
-        <div className="bottom-bar ol-bar">
-          <Button variant="primary" onClick={onTeam}>
-            チームを登録する
-          </Button>
-        </div>
+      <div className="announce__notin ob-locked">
+        <b>まだ走れません</b>
+        <p>個人種目は、選手カードの選手1人で走ります。育成モードで選手を卒業させると、カードができます。</p>
+        <Button variant="primary" onClick={() => navigate('success')}>
+          育成モードへ
+        </Button>
       </div>
     );
   }
+  const uniOf = (id: string) => UNIVERSITY_MAP.get(id)?.short ?? '';
+  // チームを登録していればチーム名、なければ「◯◯大OB」でランキングに出る（サーバーが決める）
+  const label = `${uniOf(chosen.c.runner.universityId)}OB`;
+  const shownAs = status.myTeam?.name ?? label;
+  // チームを登録していない人が、個人種目の記録をサーバーから消す（登録している人はチームのタブの「登録を取り消す」）
+  const erase = async () => {
+    setConfirmErase(false);
+    const id = identityOf(online);
+    if (!id) return;
+    const r = await onlineApi.unregister(id);
+    if (r.ok) showToast('今週の個人種目の記録を消しました');
+    else showToast(r.error === 'unknown_player' ? '消す記録はありません' : onlineErrorText(r.error, r.message));
+  };
+  const run = () => {
+    const r = chosen.c.runner;
+    onRun(event, { name: r.name, ability: r.ability, specials: r.specials, pb: r.pb }, label);
+  };
   return (
     <div className="ol-panel">
       <div className="ol-events" role="radiogroup" aria-label="種目">
         {SOLO_EVENTS.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            role="radio"
-            aria-checked={e.id === event}
-            className={`ol-ev ${e.id === event ? 'is-on' : ''}`}
-            onClick={() => {
-              setEvent(e.id);
-              setPick(null);
-            }}
-          >
+          <button key={e.id} type="button" role="radio" aria-checked={e.id === event} className={`ol-ev ${e.id === event ? 'is-on' : ''}`} onClick={() => setEvent(e.id)}>
             {e.short}
           </button>
         ))}
@@ -297,38 +284,58 @@ function SoloPanel({
         {rec.student && <span>学生記録 {soloTime(rec.student, event)}</span>}
       </p>
       <ul className="mg-list ol-runners">
-        {runners.map((r, i) =>
-          r ? (
-            <li key={i}>
-              <button type="button" className={`mg-row mg-row--pick ${i === idx ? 'is-on' : ''}`} aria-pressed={i === idx} onClick={() => setPick(i)}>
+        {list.map(({ c, t }, i) => {
+          const r = c.runner;
+          const on = c.id === chosen.c.id;
+          return (
+            <li key={c.id}>
+              <button type="button" className={`mg-row mg-row--pick ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => setPick(c.id)}>
                 <span className="mg-check" aria-hidden="true">
-                  {i === idx ? '✓' : ''}
+                  {on ? '✓' : ''}
                 </span>
                 <span className="mg-row__who">
                   <b>
                     <span className="mg-row__name">{r.name}</span>
-                    {i === best && <small className="ol-best">おすすめ</small>}
+                    <small className="ob-uni">{uniOf(r.universityId)}OB</small>
+                    {i === 0 && <small className="ol-best">おすすめ</small>}
                   </b>
                   <small>
-                    目安 {formatTime(soloPredict(r.ability, ev))}　速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
+                    目安 {formatTime(t)}　速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
                     {ev.steeple ? ` 上${abil(r.ability.uphill)} 安${abil(r.ability.stability)}` : ` 根${abil(r.ability.guts)}`}
                   </small>
                 </span>
               </button>
             </li>
-          ) : null,
-        )}
+          );
+        })}
       </ul>
       <div className="ol-howto">
         <b>遊び方</b>
         <ul>
-          <li>自分で操作して走ります（ペース・仕掛ける・ついていく・スパート）。相手はほかの人の選手（{S.opponents}人まで）と招待選手</li>
-          <li>種目ごとに、その週のいちばん良いタイムでランキングに載ります。駅伝とは別に1日{S.runsPerDay}回まで</li>
+          <li>選手カードから1人をえらんで、自分で操作して走ります（ペース・仕掛ける・ついていく・スパート）。チームの登録はいりません</li>
+          <li>
+            相手はほかの人の選手（{S.opponents}人まで）と招待選手。種目ごとに、その週のいちばん良いタイムでランキングに載ります（名前は「{shownAs}」）。駅伝とは別に1日{S.runsPerDay}回まで
+          </li>
           {ev.steeple && <li>3000m障害は、上り適性と安定感が高いほど障害で遅れにくくなります</li>}
         </ul>
+        {online &&
+          !status.myTeam &&
+          (confirmErase ? (
+            <span className="ol-confirm">
+              <small>今週の個人種目の記録をサーバーから消しますか？</small>
+              <span className="ol-confirm__btns">
+                <Button onClick={() => setConfirmErase(false)}>やめる</Button>
+                <Button onClick={() => void erase()}>消す</Button>
+              </span>
+            </span>
+          ) : (
+            <button type="button" className="ol-link" onClick={() => setConfirmErase(true)}>
+              個人種目の記録を消す
+            </button>
+          ))}
       </div>
       <div className="bottom-bar ol-bar">
-        <Button variant="primary" disabled={disabled || status.soloRunsLeft <= 0} onClick={() => onRun(event, idx)}>
+        <Button variant="primary" disabled={disabled || status.soloRunsLeft <= 0} onClick={run}>
           {status.soloRunsLeft > 0 ? `${ev.label}を走る（今日あと${status.soloRunsLeft}回）` : '今日はここまで（明日また走れます）'}
         </Button>
       </div>

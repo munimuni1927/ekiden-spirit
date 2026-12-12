@@ -29,7 +29,13 @@ export function ModesScreen() {
     : last
       ? { parts: partsFromSeed(last.faceSeed ?? cardFaces[last.id] ?? last.runner.id), color: UNIVERSITY_MAP.get(last.runner.universityId)?.color }
       : null;
-  const resumeText = st ? (st.turn >= TOTAL_TURNS ? 'つづきから 卒業後（世界選手権）' : `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}`) : ending ? 'つづきから 4年間の終わり' : '選手を育てて、三大駅伝を走ろう';
+  const resumeText = st
+    ? st.turn >= TOTAL_TURNS
+      ? 'つづきから 卒業後（世界選手権）'
+      : `つづきから ${formatTurnDate(turnDate(st.turn, st.startYear))}`
+    : ending
+      ? 'つづきから 4年間の終わり'
+      : '選手を育てて、三大駅伝を走ろう';
 
   const start = () => navigate(st || ending ? 'success' : 'success-new');
   const mg = save.manager;
@@ -75,10 +81,12 @@ export function ModesScreen() {
             <span className="mode-card__name">OB駅伝</span>
             <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? 'ニューイヤー駅伝に挑む' : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
           </button>
-          <button type="button" className={`mode-card mode-card--online ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('online')}>
+          <button type="button" className={`mode-card mode-card--online ${save.obCards.length === 0 ? 'is-locked' : ''}`} onClick={() => navigate('online')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">オンライン駅伝</span>
-            <span className="mode-card__sub">{save.online?.teamName ? `${save.online.teamName}で週の大会へ` : 'みんなのOBチームと走る'}</span>
+            <span className="mode-card__sub">
+              {save.online?.teamName ? `${save.online.teamName}で週の大会へ` : save.obCards.length < OB_MIN ? '個人種目はカード1枚から' : 'みんなのOBチームと走る'}
+            </span>
           </button>
           <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
             <span className="mode-card__name">

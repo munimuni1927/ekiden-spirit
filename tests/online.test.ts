@@ -250,13 +250,17 @@ describe('オンライン駅伝：個人種目', () => {
     const ctx = setup();
     await call(ctx, 'register', { ...id(2), team: { name: '相手', runners: sampleRunners('o2', 79) } });
     await call(ctx, 'register', { ...id(1), team: { name: '自分OB', runners: sampleRunners('me', 80) } });
-    expect((await call(ctx, 'solostart', { ...id(1), event: 'm800', runner: 0 })).status).toBe(400);
-    expect((await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: 99 })).status).toBe(400);
-    const st = await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: 3 });
+    const card = sampleRunners('me', 80)[3];
+    expect((await call(ctx, 'solostart', { ...id(1), event: 'm800', runner: card })).status).toBe(400);
+    expect((await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: { ...card, ability: { ...card.ability, speed: 150 } } })).status).toBe(400);
+    const st = await call(ctx, 'solostart', { ...id(1), event: 'm5000', runner: card, label: 'ほかの名前' });
     expect(st.status).toBe(200);
     const { ticket, sig } = st.body as { ticket: string; sig: string };
     const t = parseSoloTicket(ticket)!;
-    expect(t.me.runner.id).toBe(`on-${pidOf(1)}~3`);
+    expect(t.me.runner.id).toBe(`on-${pidOf(1)}~s`);
+    expect(t.me.runner.name).toBe(card.name);
+    // チームを登録していれば、ランキングの名前はチーム名
+    expect(t.me.teamName).toBe('自分OB');
     expect(t.opponents.map((o) => o.pid)).toEqual([pidOf(2)]);
     expect(parseTicket(ticket)).toBeNull();
 
@@ -278,5 +282,29 @@ describe('オンライン駅伝：個人種目', () => {
     // チームを消すと個人のランキングからも消える
     await call(ctx, 'unregister', id(1));
     expect((await call(ctx, 'ranking', { event: 'm5000' })).body).toMatchObject({ entrants: 0 });
+  });
+
+  it('API：チームを登録しなくても、選手カード1枚で走ってランキングに載る。名前がだめなら「OB」', async () => {
+    const ctx = setup();
+    await call(ctx, 'register', { ...id(2), team: { name: '相手', runners: sampleRunners('o2', 79) } });
+    const card = { ...sampleRunners('solo', 82)[0], name: 'しね太郎' };
+    const st = await call(ctx, 'solostart', { ...id(7), event: 'm1500', runner: card, label: '桜川大OB' });
+    expect(st.status).toBe(200);
+    const { ticket, sig } = st.body as { ticket: string; sig: string };
+    const t = parseSoloTicket(ticket)!;
+    expect(t.me.teamName).toBe('桜川大OB');
+    expect(t.me.runner.name).toBe('OB選手1');
+    const client = playSolo(t);
+    const sub = await call(ctx, 'solosubmit', { ...id(7), ticket, sig, report: client.report });
+    expect(sub.status).toBe(200);
+    expect((await call(ctx, 'ranking', { pid: pidOf(7), event: 'm1500' })).body).toMatchObject({ me: { rank: 1 }, rows: [{ name: '桜川大OB', runner: 'OB選手1' }] });
+    // 駅伝はチームが要る
+    expect((await call(ctx, 'start', id(7))).status).toBe(400);
+    // 使えない名前は「OB」
+    const st2 = await call(ctx, 'solostart', { ...id(7), event: 'm1500', runner: card, label: 'くそ大OB' });
+    expect(parseSoloTicket((st2.body as { ticket: string }).ticket)!.me.teamName).toBe('OB');
+    // 記録を消せる
+    expect((await call(ctx, 'unregister', id(7))).status).toBe(200);
+    expect((await call(ctx, 'ranking', { event: 'm1500' })).body).toMatchObject({ entrants: 0 });
   });
 });

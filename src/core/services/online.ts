@@ -103,8 +103,8 @@ export interface OnlineService {
   submit(id: OnlineIdentity, start: StartData, report: RunReport): Promise<OnlineResult<SubmitData>>;
   /** event を渡すと個人種目のランキング */
   ranking(cupId: string | null, pid: string | null, event?: SoloEventId): Promise<OnlineResult<RankingData>>;
-  /** 個人種目：登録したチームの runner 番目の選手で走る */
-  soloStart(id: OnlineIdentity, event: SoloEventId, runner: number, blocked: string[]): Promise<OnlineResult<StartData>>;
+  /** 個人種目：選手カード1枚で走る（チームの登録はいらない）。label はチームを登録していないときにランキングに出す名前 */
+  soloStart(id: OnlineIdentity, event: SoloEventId, runner: OnlineRunner, label: string, blocked: string[]): Promise<OnlineResult<StartData>>;
   soloSubmit(id: OnlineIdentity, start: StartData, report: SoloReport): Promise<OnlineResult<SubmitData>>;
   report(id: OnlineIdentity, target: string): Promise<OnlineResult<{ hidden: boolean }>>;
 }

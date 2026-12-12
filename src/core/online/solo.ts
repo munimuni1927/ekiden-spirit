@@ -8,7 +8,7 @@ import { buildSoloSpec, soloEvent, soloPredict, type SoloEntrant, type SoloEvent
 import { QualifierViewer, type RaceViewer } from '../race/viewer';
 import type { RunnerCommand } from '../types/race';
 import { cupLabel, cupSeason, cupSeed } from './cup';
-import { teamAsUniversity, type OnlineTeam } from './team';
+import { teamAsUniversity, teamIdOf, type OnlineRunner, type OnlineTeam } from './team';
 
 /** 個人種目の出走券。駅伝の出走券と取りちがえないように kind: 'solo' */
 export interface SoloTicket {
@@ -57,6 +57,17 @@ export function soloEntrantOf(team: OnlineTeam, index: number): SoloEntrant {
     teamName: team.name,
     color: teamAsUniversity(team).color,
     runner: { id: `${team.id}~${index}`, name: r.name, ability: { ...r.ability }, specials: [...r.specials] },
+  };
+}
+
+/** 選手カード1枚で出るとき（チームの登録はいらない）。label はランキングに出す名前（登録したチーム名か「◯◯大OB」） */
+export function soloEntrantOfRunner(pid: string, label: string, r: OnlineRunner): SoloEntrant {
+  const id = teamIdOf(pid);
+  return {
+    teamId: id,
+    teamName: label,
+    color: teamAsUniversity({ id, pid, name: label, runners: [], strength: 0 }).color,
+    runner: { id: `${id}~s`, name: r.name, ability: { ...r.ability }, specials: [...r.specials] },
   };
 }
 
