@@ -33,7 +33,7 @@
 - フェーズ4-9（3D観戦をもっと駅伝らしく：白バイ・中継車・監督の車と声、テレビのカメラ（前から・ヘリ）、抜いた字幕と並走、雨・雪・白い息・日ざしの影）：完了。画面は docs/ui-design.md 5-20、本体は src/app/three/extras.ts
 - フェーズ4-10（音：自作の合成音の効果音とBGM、設定でオンオフ・音量）：完了。画面は docs/ui-design.md 5-21、本体は src/app/audio/
 - フェーズ4-11（はじめての人向けの説明：育成・監督のはじめと、はじめて自分で走るときに短い案内）：完了。画面は docs/ui-design.md 5-22、文は src/app/lib/guides.ts
-- フェーズ5-1（公開と収益化：AdSense のリワード広告のしくみ、プライバシーポリシー・利用規約、PWA）：完了。仕様と公開の手順は docs/spec.md の 6-7。広告は環境変数 VITE_ADSENSE_CLIENT で本物に切りかわる
+- フェーズ5-1（公開と収益化：AdSense のリワード広告のしくみ、プライバシーポリシー・利用規約、PWA）：完了。仕様と公開の手順は docs/spec.md の 6-7。公開先は https://ekispi.munimuniq.com 。広告の番号は .env、本物の広告への切りかえは .env.production の VITE_ADSENSE_LIVE=1（AdSense の審査待ち）
 - 次は 5-2（Capacitor でスマホアプリ）の予定。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成

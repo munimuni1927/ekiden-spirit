@@ -23,13 +23,15 @@ import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
 
 /**
- * 広告：本番の公開版で VITE_ADSENSE_CLIENT（ca-pub-…）があれば AdSense、無ければ見本の広告。
+ * 広告：番号は .env の VITE_ADSENSE_CLIENT。公開版で VITE_ADSENSE_LIVE=1（.env.production）なら AdSense、それ以外は見本の広告。
  * URL に adtest=1 を付けると AdSense のテスト広告（審査前の確認用）
  */
 const AD_CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.trim() || undefined;
 const AD_TEST = typeof location !== 'undefined' && /[?&]adtest=1/.test(location.href);
+/** AdSense の審査が通ったら .env.production の VITE_ADSENSE_LIVE を 1 にする。それまでは見本の広告（ごほうびが出ない時期を作らない） */
+const AD_LIVE = import.meta.env.VITE_ADSENSE_LIVE === '1';
 export const services = createWebServices({
-  adClient: import.meta.env.PROD || AD_TEST ? AD_CLIENT : undefined,
+  adClient: (import.meta.env.PROD && AD_LIVE) || AD_TEST ? AD_CLIENT : undefined,
   adTest: AD_TEST,
   onAdPause: () => pauseSoundForAd(true),
   onAdResume: () => pauseSoundForAd(false),

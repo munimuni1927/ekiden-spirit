@@ -640,7 +640,7 @@ interface AdRewardLedger {   // セーブデータに保存
 
 - **運営者**：MUNIMUNIQ（https://munimuniq.com/ ）、問い合わせは contact@munimuniq.com。ページは `public/privacy.html`・`public/terms.html`（見た目は `public/legal.css`）。タイトル画面の下と設定の「その他」からリンク
 - **広告**：`src/platform/web/adsense.ts`（AdSense の H5 ゲーム向け広告。adBreak の type: 'reward'）。
-  - 公開版のビルドで環境変数 `VITE_ADSENSE_CLIENT=ca-pub-…` があれば本物の広告、無ければ今までの見本の広告（MockAdService）
+  - 番号は `.env` の `VITE_ADSENSE_CLIENT`（ca-pub-2843404266198359。公開してよい値）。公開版で `.env.production` の `VITE_ADSENSE_LIVE=1` なら本物の広告、0 のあいだは見本の広告（MockAdService）。**AdSense の審査が通ったら 1 にする**
   - 番号があると、ビルドのときに `ads.txt` と `<meta name="google-adsense-account">` も自動で入る（vite.config.ts）
   - 広告のコードが読めない（広告ブロックなど）ときは、広告のボタンを出さない（ストアの adsReady）。在庫が無いときは「いま広告を出せません」で、回数は減らない
   - 広告を見ている間は、ゲームの音を止める
@@ -649,10 +649,10 @@ interface AdRewardLedger {   // セーブデータに保存
 - **PWA**：`public/manifest.webmanifest`、アイコンは `npx vite-node scripts/make-icons.ts` で `public/assets/icon.svg` から作る。サービスワーカーは `pwa/sw.template.js` をもとに、ビルドのときに `dist/sw.js`（ファイルの一覧つき・約1.5MB）を作る。公開版だけ登録する
   - ページは「まずネット」、ほかのファイルは「しまった分を先に」。新しい版を出すと、次に開いたときに新しくなる
 - **公開のときに人の手でやること**（コードではできない）
-  1. ゲームを munimuniq.com の下に置く（例：ekiden.munimuniq.com を Vercel のこのプロジェクトに追加し、DNS を設定）。AdSense は自分のドメインでないと広告が出ない
-  2. AdSense の「サイト」に munimuniq.com を登録（まだなら）し、H5 ゲーム向け広告（Ad Placement API）の利用を申し込む
-  3. Vercel の環境変数に `VITE_ADSENSE_CLIENT` を入れて、もう一度デプロイ
-  4. munimuniq.com/ads.txt（いちばん上のドメイン）に `google.com, pub-…, DIRECT, f08c47fec0942fa0` を置く（ポータルサイトのリポジトリ）
+  1. ✅ ゲームを https://ekispi.munimuniq.com に置いた（2026-12-12。DNS は Cloudflare の CNAME、Proxy は灰色＝DNS only）
+  2. ✅ AdSense に munimuniq.com を登録。ポータルに ads.txt と確認用の meta を置いた。→ 審査の結果を待つ。通ったら H5 ゲーム向け広告（Ad Placement API）も申し込む
+  3. 審査が通ったら `.env.production` の `VITE_ADSENSE_LIVE` を 1 にしてデプロイ
+  4. ✅ munimuniq.com/ads.txt（ポータルのリポジトリ C:\Users\yuito\Documents\munimuniq-portal の public/ads.txt）
   5. AdSense の「プライバシーとメッセージ」で、欧州向けの同意のメッセージ（GDPR）を有効にする
 - **5-2 以降**：Capacitor でスマホアプリ（AdMob）。
 
