@@ -1,0 +1,12 @@
+{
+  "appId": "com.munimuniq.ekispi",
+  "appName": "えきすぴ",
+  "webDir": "dist",
+  "backgroundColor": "#f7f3e8",
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "style": "DARK" }
+  }
+}

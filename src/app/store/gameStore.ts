@@ -17,7 +17,9 @@ import type { ManagerRaceResult } from '../../core/types/manager';
 import { MANAGER_DATA } from '../../data/manager';
 import type { SuccessState } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
+import { Capacitor } from '@capacitor/core';
 import { createWebServices } from '../../platform/web/services';
+import { createCapacitorServices } from '../../platform/capacitor/services';
 import type { BackgroundId } from '../../core/types/success';
 import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
@@ -30,12 +32,25 @@ const AD_CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.t
 const AD_TEST = typeof location !== 'undefined' && /[?&]adtest=1/.test(location.href);
 /** AdSense の審査が通ったら .env.production の VITE_ADSENSE_LIVE を 1 にする。それまでは見本の広告（ごほうびが出ない時期を作らない） */
 const AD_LIVE = import.meta.env.VITE_ADSENSE_LIVE === '1';
-export const services = createWebServices({
-  adClient: (import.meta.env.PROD && AD_LIVE) || AD_TEST ? AD_CLIENT : undefined,
-  adTest: AD_TEST,
-  onAdPause: () => pauseSoundForAd(true),
-  onAdResume: () => pauseSoundForAd(false),
-});
+/**
+ * アプリ版（iPhone・Android）では AdMob と端末の保存場所を使う。
+ * 広告の番号は .env の VITE_ADMOB_REWARDED_ANDROID / _IOS、本物の広告は .env.production の VITE_ADMOB_LIVE=1（それまではテスト広告）
+ */
+const NATIVE = Capacitor.isNativePlatform();
+export const services = NATIVE
+  ? createCapacitorServices({
+      platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
+      rewardedId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_REWARDED_IOS : import.meta.env.VITE_ADMOB_REWARDED_ANDROID) as string | undefined)?.trim() || undefined,
+      testing: !(import.meta.env.PROD && import.meta.env.VITE_ADMOB_LIVE === '1'),
+      onPause: () => pauseSoundForAd(true),
+      onResume: () => pauseSoundForAd(false),
+    })
+  : createWebServices({
+      adClient: (import.meta.env.PROD && AD_LIVE) || AD_TEST ? AD_CLIENT : undefined,
+      adTest: AD_TEST,
+      onAdPause: () => pauseSoundForAd(true),
+      onAdResume: () => pauseSoundForAd(false),
+    });
 const saveRepo = new SaveRepository(services.storage);
 /** 最後にセーブした時刻（セーブデータ本体には持たないので、別のキーで保存する） */
 const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';

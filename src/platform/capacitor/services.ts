@@ -1,0 +1,149 @@
+/**
+ * アプリ版（Capacitor：iPhone・Android）のサービス実装。ブラウザ版（src/platform/web）と同じ形。
+ * - セーブ：Capacitor の Preferences（端末のアプリ用の保存場所。WebView の localStorage は OS に消されることがあるため）
+ * - 広告：AdMob のリワード広告（@capacitor-community/admob）
+ */
+import { Preferences } from '@capacitor/preferences';
+import type { AdPlacement, AdService, AdShowResult } from '../../core/services/ad';
+import type { StorageService } from '../../core/services/storage';
+
+/** Preferences に保存する。キーの頭に prefix を付けて、ほかのデータと混ざらないようにする */
+export class PreferencesStorageService implements StorageService {
+  constructor(private readonly prefix = 'ekiden:') {}
+
+  async get<T>(key: string): Promise<T | null> {
+    const { value } = await Preferences.get({ key: this.prefix + key });
+    return value == null ? null : (JSON.parse(value) as T);
+  }
+
+  async set<T>(key: string, value: T): Promise<void> {
+    await Preferences.set({ key: this.prefix + key, value: JSON.stringify(value) });
+  }
+
+  async remove(key: string): Promise<void> {
+    await Preferences.remove({ key: this.prefix + key });
+  }
+
+  async keys(): Promise<string[]> {
+    const { keys } = await Preferences.keys();
+    return keys.filter((k) => k.startsWith(this.prefix)).map((k) => k.slice(this.prefix.length));
+  }
+}
+
+/** Google が公開しているテスト用のリワード広告の番号（本物の番号が無いとき・審査前に使う） */
+export const ADMOB_TEST_REWARDED = { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' } as const;
+
+export interface AdMobOptions {
+  platform: 'android' | 'ios';
+  /** リワード広告ユニットの番号（ca-app-pub-…/…）。無ければテスト広告 */
+  rewardedId?: string;
+  /** true のあいだはテスト広告（本物の広告を自分で押すと AdMob の規約違反になるため、開発中はかならず true） */
+  testing: boolean;
+  onPause?(): void;
+  onResume?(): void;
+}
+
+type AdMobModule = typeof import('@capacitor-community/admob');
+
+/**
+ * AdMob のリワード広告。
+ * 起動時に初期化と同意の確認（ヨーロッパなどで必要な UMP の同意画面）をして、広告を1本読み込んでおく。
+ * 最後まで見て Rewarded が来たときだけ completed: true を返す。
+ */
+export class AdMobAdService implements AdService {
+  private mod: AdMobModule | null = null;
+  private ready: Promise<boolean>;
+  private loaded = false;
+  private loading: Promise<boolean> | null = null;
+  private showing = false;
+
+  constructor(private readonly opts: AdMobOptions) {
+    this.ready = this.init();
+  }
+
+  private get adId(): string {
+    return this.opts.testing || !this.opts.rewardedId ? ADMOB_TEST_REWARDED[this.opts.platform] : this.opts.rewardedId;
+  }
+
+  private async init(): Promise<boolean> {
+    try {
+      const mod = await import('@capacitor-community/admob');
+      const { AdMob, AdmobConsentStatus } = mod;
+      await AdMob.initialize({ initializeForTesting: this.opts.testing });
+      // 同意の確認（必要な地域だけ画面が出る）
+      try {
+        const info = await AdMob.requestConsentInfo();
+        if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) await AdMob.showConsentForm();
+      } catch {
+        // 同意の確認に失敗しても、広告を読み込めるかは AdMob 側が決める
+      }
+      // iPhone：追跡の許可（断られても、追跡しない広告が出る）
+      if (this.opts.platform === 'ios') {
+        try {
+          const { status } = await AdMob.trackingAuthorizationStatus();
+          if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
+        } catch {
+          // 古い iOS などでは何もしない
+        }
+      }
+      this.mod = mod;
+      void this.preload();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 広告を1本読み込んでおく（読み込み済みなら何もしない） */
+  private preload(): Promise<boolean> {
+    if (!this.mod) return Promise.resolve(false);
+    if (this.loaded) return Promise.resolve(true);
+    if (this.loading) return this.loading;
+    const { AdMob } = this.mod;
+    this.loading = AdMob.prepareRewardVideoAd({ adId: this.adId, isTesting: this.opts.testing })
+      .then(() => (this.loaded = true))
+      .catch(() => false)
+      .finally(() => (this.loading = null));
+    return this.loading;
+  }
+
+  async isAvailable(_placement: AdPlacement): Promise<boolean> {
+    return this.ready;
+  }
+
+  async showRewarded(_placement: AdPlacement): Promise<AdShowResult> {
+    if (this.showing) return { completed: false, reason: 'unavailable' };
+    if (!(await this.ready) || !this.mod) return { completed: false, reason: 'unavailable' };
+    if (!(await this.preload())) return { completed: false, reason: 'unavailable' };
+    const { AdMob, RewardAdPluginEvents } = this.mod;
+    this.showing = true;
+    this.opts.onPause?.();
+    let rewarded = false;
+    const handles = [
+      await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+        rewarded = true;
+      }),
+    ];
+    try {
+      let finish: (r: AdShowResult) => void = () => undefined;
+      const closed = new Promise<AdShowResult>((resolve) => (finish = resolve));
+      handles.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => finish(rewarded ? { completed: true } : { completed: false, reason: 'closed' })));
+      handles.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => finish({ completed: false, reason: 'error' })));
+      this.loaded = false;
+      // 出せなかったときは Dismissed が来ないので、ここで終える
+      AdMob.showRewardVideoAd().catch(() => finish({ completed: false, reason: 'error' }));
+      return await closed;
+    } catch {
+      return { completed: false, reason: 'error' };
+    } finally {
+      for (const h of handles) void h.remove();
+      this.showing = false;
+      this.opts.onResume?.();
+      void this.preload();
+    }
+  }
+}
+
+export function createCapacitorServices(opts: AdMobOptions): { storage: StorageService; ads: AdService } {
+  return { storage: new PreferencesStorageService(), ads: new AdMobAdService(opts) };
+}

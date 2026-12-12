@@ -1,7 +1,7 @@
 /**
  * 広告のインターフェース。
  * 実装：見本は MockAdService、ブラウザ版の本番は AdSenseH5AdService（src/platform/web/adsense.ts）、
- * アプリ版（AdMob）はフェーズ5-2で src/platform/capacitor に作る。
+ * アプリ版は AdMobAdService（src/platform/capacitor/services.ts）。
  *
  * ルール：
  * - 広告はプレイヤーがボタンを押したときだけ出す（canOfferAd が true のときだけボタンを表示）

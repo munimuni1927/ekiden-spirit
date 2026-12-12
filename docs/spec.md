@@ -490,7 +490,7 @@ interface AdRewardLedger {   // セーブデータに保存
 | **4-3** ✅ | 3D観戦（Three.js、選手モデルは図形から自作、2Dコース図と切り替え） | 観戦画面で「3D」を選ぶと、道を走る選手を後ろ・横から見られる（docs/ui-design.md 5-12） |
 | **4-4** | 監督モード（チーム全体を育てて、オーダーを組み、三大駅伝を戦う） | |
 | **5-1** ✅ | 広告の本番のしくみ（AdSense）、プライバシーポリシー・規約・ads.txt、PWA本対応 | 6-7 |
-| **5-2** | Capacitor でスマホアプリ（AdMob） | |
+| **5-2** 🔧 | Capacitor でスマホアプリ（AdMob） | 6-8。形は完成、実機での確認はこれから |
 
 各フェーズの最後に `npm run build` と `npm test` を通し、git にコミットして報告する。
 
@@ -654,7 +654,30 @@ interface AdRewardLedger {   // セーブデータに保存
   3. 審査が通ったら `.env.production` の `VITE_ADSENSE_LIVE` を 1 にしてデプロイ
   4. ✅ munimuniq.com/ads.txt（ポータルのリポジトリ C:\Users\yuito\Documents\munimuniq-portal の public/ads.txt）
   5. AdSense の「プライバシーとメッセージ」で、欧州向けの同意のメッセージ（GDPR）を有効にする
-- **5-2 以降**：Capacitor でスマホアプリ（AdMob）。
+- **5-2**：Capacitor でスマホアプリ（AdMob）。6-8 を参照。
+
+### 6-8. スマホアプリ（フェーズ5-2）（2026-12-12）
+
+- **しくみ**：Capacitor 8（Node 22 で動く版。9 は Node 24 が要る）。ブラウザ版の dist をそのままアプリに入れる。アプリの ID は **com.munimuniq.ekispi**、名前は「えきすぴ」。設定は `capacitor.config.json`
+- **アプリだけの違い**（`src/platform/capacitor/`）
+  - セーブ：Capacitor の Preferences（端末のアプリ用の保存場所）。`PreferencesStorageService`
+  - 広告：AdMob のリワード広告（@capacitor-community/admob）。`AdMobAdService`。起動時に初期化・同意の確認（欧州など）・iPhone の追跡の確認をして、広告を1本読み込んでおく。最後まで見て Rewarded が来たときだけごほうび
+  - サービスワーカーは使わない。viewport-fit=cover を外して、時計の帯・ノッチにゲームが重ならないようにする
+  - Android の「戻る」ボタン：前の画面へ。タイトル画面ならアプリを裏へ回す
+  - 選び分けは `gameStore.ts` の `Capacitor.isNativePlatform()`
+- **広告の番号**
+  - アプリの番号（App ID）：Android は `android/app/src/main/res/values/strings.xml` の `admob_app_id`、iPhone は `ios/App/App/Info.plist` の `GADApplicationIdentifier`。**いまは Google のテスト用**
+  - リワード広告ユニット：`.env` の `VITE_ADMOB_REWARDED_ANDROID` / `VITE_ADMOB_REWARDED_IOS`。本物の広告は `.env.production` の `VITE_ADMOB_LIVE=1`（それまではテスト広告。自分で本物の広告を押すと規約違反）
+- **アイコン・起動画面**：`npx vite-node scripts/make-app-icons.ts`（public/assets/icon.svg から。iPhone のアイコンは透明なし）
+- **作り方**
+  - 中身を変えたら `npm run cap:sync`（ビルドしてアプリに写す）
+  - Android：Android Studio を入れて `npm run cap:android`（Android Studio が開く）→ ▶ で実機かエミュレーターに入れる。ストア用は Build → Generate Signed App Bundle（鍵のファイルはなくさない・Git に入れない）
+  - iPhone：Mac で `npm install` → `npx cap sync ios` → `npx cap open ios`（Xcode）。Signing でチームを選んで実機へ。追加のライブラリは Swift Package Manager（CocoaPods は要らない）
+- **ストアに出すまで**
+  1. AdMob で「えきすぴ」を Android・iOS の2つのアプリとして登録し、リワード広告ユニットを作る → 番号を上の場所に入れる
+  2. 実機で遊んで確かめる（画面のふち・戻るボタン・セーブ・テスト広告・音）
+  3. Google Play Console（登録料 25ドル）・App Store Connect（年 99ドル）で、アプリの説明・スクショ・プライバシーポリシーの URL（https://ekispi.munimuniq.com/privacy.html）・データの扱い（広告 ID を広告に使う）を書いて提出
+  4. ストアに公開されたら、ポータルの app-ads.txt（munimuniq.com/app-ads.txt）に AdMob の行があるか確かめ、ストアの「開発者のサイト」を munimuniq.com にする
 
 ## 7. データの書き方ルール
 

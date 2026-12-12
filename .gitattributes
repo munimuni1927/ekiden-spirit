@@ -1,0 +1,3 @@
+# Mac・Linux で動かすシェルのファイルは LF のまま
+android/gradlew text eol=lf
+*.sh text eol=lf

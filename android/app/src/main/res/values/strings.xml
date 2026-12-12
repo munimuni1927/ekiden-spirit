@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">えきすぴ</string>
+    <string name="title_activity_main">えきすぴ</string>
+    <string name="package_name">com.munimuniq.ekispi</string>
+    <string name="custom_url_scheme">com.munimuniq.ekispi</string>
+    <!-- AdMob のアプリの番号。AdMob でアプリを登録したら本物（ca-app-pub-2843404266198359~…）に変える -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

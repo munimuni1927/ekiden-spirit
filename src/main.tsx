@@ -6,12 +6,16 @@ import './app/styles/tokens.css';
 import './app/styles.css';
 import './app/styles/success.css';
 import './app/styles/manager.css';
+import { isNativeApp, setupNativeApp } from './platform/capacitor/app';
 
 // 起動できたことを index.html の見張りに知らせる
 (window as unknown as { __ekidenBooted?: boolean }).__ekidenBooted = true;
 
-// 公開版だけ：サービスワーカーを登録して、ホーム画面に置けて電波がなくても開けるようにする（pwa/sw.template.js）
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// アプリ版（iPhone・Android）だけの準備
+setupNativeApp();
+
+// ブラウザの公開版だけ：サービスワーカーを登録して、ホーム画面に置けて電波がなくても開けるようにする（pwa/sw.template.js）
+if (import.meta.env.PROD && !isNativeApp() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       // 登録できなくても、ふつうに遊べる
