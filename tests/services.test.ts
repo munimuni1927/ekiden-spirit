@@ -47,6 +47,17 @@ describe('広告の回数管理', () => {
     const inRace = await watchRewardedAd(new MockAdService(0), 'exp_boost', emptyLedger('2027-01-02'), { inRace: true, inEvent: false }, now);
     expect(inRace.ok).toBe(false);
   });
+
+  it('広告の在庫が無かったときは「出せない」にする（「途中で閉じた」と分ける）', async () => {
+    const ctx = { inRace: false, inEvent: false };
+    const noFill: AdService = { isAvailable: async () => true, showRewarded: async () => ({ completed: false, reason: 'unavailable' }) };
+    const a = await watchRewardedAd(noFill, 'exp_boost', emptyLedger('2027-01-02'), ctx, now);
+    expect(a.ok ? null : a.reason).toBe('unavailable');
+    expect(a.ledger.counts.exp_boost ?? 0).toBe(0);
+    const closed: AdService = { isAvailable: async () => true, showRewarded: async () => ({ completed: false, reason: 'closed' }) };
+    const b = await watchRewardedAd(closed, 'exp_boost', emptyLedger('2027-01-02'), ctx, now);
+    expect(b.ok ? null : b.reason).toBe('not-completed');
+  });
 });
 
 describe('セーブ', () => {
@@ -71,12 +82,7 @@ describe('セーブ', () => {
 describe('実況', () => {
   it('イベントからテンプレートの文章を作る', () => {
     const ctx = { label: '箱根駅伝', runnerName: (id: string) => `選手${id}`, teamName: (id: string) => `${id}大` };
-    const text = describeEvent(
-      { t: 10, type: 'pass', legIndex: 0, runnerId: '1', teamId: 'A', passedRunnerId: '2', passedTeamId: 'B' },
-      ctx,
-      COMMENTARY,
-      Rng.fromSeed('c'),
-    );
+    const text = describeEvent({ t: 10, type: 'pass', legIndex: 0, runnerId: '1', teamId: 'A', passedRunnerId: '2', passedTeamId: 'B' }, ctx, COMMENTARY, Rng.fromSeed('c'));
     expect(text).toMatch(/A大/);
     expect(text).not.toMatch(/\{/);
   });

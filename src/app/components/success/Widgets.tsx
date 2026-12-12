@@ -59,15 +59,7 @@ export function CostChips({ cost, have }: { cost: ExpPoints; have: ExpPoints }) 
 const MAX_POPS = 5;
 
 /** 「スピード +5！」の列。舞台から下へ順に跳ねる。タップで飛ばせる（残りを一度に出して 600ms で消す） */
-export function PopNumbers({
-  changes,
-  onDone,
-  className = '',
-}: {
-  changes: { text: string; good: boolean }[];
-  onDone?: () => void;
-  className?: string;
-}) {
+export function PopNumbers({ changes, onDone, className = '' }: { changes: { text: string; good: boolean }[]; onDone?: () => void; className?: string }) {
   const reduced = useReducedMotion();
   const items = useMemo<PopItem[]>(() => changes.map(popOf), [changes]);
   const shown = items.slice(0, MAX_POPS);
@@ -83,11 +75,7 @@ export function PopNumbers({
 
   useEffect(() => {
     if (urlOff || gone || items.length === 0) return;
-    const total = skip
-      ? 600
-      : reduced
-        ? 1200
-        : (shown.length - 1) * cssMs('--dur-stagger') + cssMs('--dur-pop') + cssMs('--dur-hold') + cssMs('--dur-base');
+    const total = skip ? 600 : reduced ? 1200 : (shown.length - 1) * cssMs('--dur-stagger') + cssMs('--dur-pop') + cssMs('--dur-hold') + cssMs('--dur-base');
     const id = window.setTimeout(() => {
       setGone(true);
       onDone?.();
@@ -98,11 +86,7 @@ export function PopNumbers({
   if (items.length === 0 || gone) return null;
   const summary = items.map((i) => i.text).join('。');
   return (
-    <div
-      className={`pops ${reduced ? 'is-reduced' : ''} ${skip ? 'is-skip' : ''} ${className}`}
-      onClick={() => setSkip(true)}
-      aria-hidden="false"
-    >
+    <div className={`pops ${reduced ? 'is-reduced' : ''} ${skip ? 'is-skip' : ''} ${className}`} onClick={() => setSkip(true)} aria-hidden="false">
       <span className="visually-hidden" role="status" aria-live="polite">
         {summary}
       </span>
@@ -154,27 +138,16 @@ const AD_LABEL: Record<AdPlacement, { title: string; reward: string }> = {
  * ごほうび広告の枠。canOfferAd が true で、今日の回数が残っているときだけ出す（無効の見た目でも出さない）。
  * 押してすぐ広告は流さず、確認シートを出してから AdService を呼ぶ。
  */
-export function AdBox({
-  placement,
-  ctx,
-  onReward,
-  compact = false,
-  className = '',
-}: {
-  placement: AdPlacement;
-  ctx: AdContext;
-  onReward(): void;
-  compact?: boolean;
-  className?: string;
-}) {
+export function AdBox({ placement, ctx, onReward, compact = false, className = '' }: { placement: AdPlacement; ctx: AdContext; onReward(): void; compact?: boolean; className?: string }) {
   const adRemaining = useGame((s) => s.adRemaining);
   const watchAd = useGame((s) => s.watchAd);
   const ledger = useGame((s) => s.save.adLedger);
+  const adsReady = useGame((s) => s.adsReady);
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const rem = useMemo(() => adRemaining(placement), [adRemaining, placement, ledger]);
   const left = rem.limit - rem.used;
-  if (!canOfferAd(ctx) || left <= 0) return null;
+  if (!adsReady || !canOfferAd(ctx) || left <= 0) return null;
   const info = AD_LABEL[placement];
 
   const go = async () => {

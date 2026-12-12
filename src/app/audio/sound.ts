@@ -105,9 +105,18 @@ export function installSound(): void {
   );
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
+    if (document.hidden || adPaused) void ctx.suspend();
     else if (unlocked) void ctx.resume();
   });
+}
+
+let adPaused = false;
+/** 広告を出している間は音を止める（広告の音とまざらないように） */
+export function pauseSoundForAd(paused: boolean): void {
+  adPaused = paused;
+  if (!ctx) return;
+  if (paused) void ctx.suspend();
+  else if (unlocked && !document.hidden) void ctx.resume();
 }
 
 // ------------------------------------------------------------------ 音を作る部品

@@ -1,0 +1,51 @@
+/* プライバシーポリシー・利用規約のページ（ゲームの色に合わせた、読みやすい1列） */
+:root {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  background: #f7f3e8;
+  color: #16181d;
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+  background: #fff;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+h1 {
+  font-size: 1.6rem;
+  margin: 8px 0 4px;
+  border-left: 6px solid #ff6b1a;
+  padding-left: 10px;
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 28px 0 6px;
+}
+ul {
+  padding-left: 1.3em;
+}
+li + li {
+  margin-top: 6px;
+}
+.date {
+  color: #555b68;
+  font-size: 0.875rem;
+  margin: 0 0 16px;
+}
+a {
+  color: #1d4ed8;
+}
+.back,
+.links {
+  font-size: 0.95rem;
+}
+.links {
+  margin-top: 32px;
+}

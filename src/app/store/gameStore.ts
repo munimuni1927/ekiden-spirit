@@ -3,7 +3,7 @@
  * セーブは SaveRepository（StorageService 経由）で扱い、localStorage を直接触らない。
  */
 import { create } from 'zustand';
-import { setSoundPrefs, type Volume } from '../audio/sound';
+import { pauseSoundForAd, setSoundPrefs, type Volume } from '../audio/sound';
 import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
@@ -22,7 +22,18 @@ import type { BackgroundId } from '../../core/types/success';
 import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
 
-export const services = createWebServices();
+/**
+ * 広告：本番の公開版で VITE_ADSENSE_CLIENT（ca-pub-…）があれば AdSense、無ければ見本の広告。
+ * URL に adtest=1 を付けると AdSense のテスト広告（審査前の確認用）
+ */
+const AD_CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.trim() || undefined;
+const AD_TEST = typeof location !== 'undefined' && /[?&]adtest=1/.test(location.href);
+export const services = createWebServices({
+  adClient: import.meta.env.PROD || AD_TEST ? AD_CLIENT : undefined,
+  adTest: AD_TEST,
+  onAdPause: () => pauseSoundForAd(true),
+  onAdResume: () => pauseSoundForAd(false),
+});
 const saveRepo = new SaveRepository(services.storage);
 /** 最後にセーブした時刻（セーブデータ本体には持たないので、別のキーで保存する） */
 const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';
@@ -79,6 +90,8 @@ interface GameState {
   lastSavedAt: string | null;
   toast: Toast | null;
   ui: UiSettings;
+  /** 広告を出せる（広告のコードが読めた）。false なら広告のボタンを出さない */
+  adsReady: boolean;
   /** カード ID → 顔のシード */
   cardFaces: Record<string, string>;
   /** 育成中のゲーム本体（SuccessGame は state を直接書きかえるので、rev で再描画する） */
@@ -145,6 +158,7 @@ export const useGame = create<GameState>((set, get) => ({
   lastSavedAt: null,
   toast: null,
   ui: DEFAULT_UI,
+  adsReady: false,
   cardFaces: {},
   game: null,
   rev: 0,
@@ -161,6 +175,7 @@ export const useGame = create<GameState>((set, get) => ({
     const ui = { ...DEFAULT_UI, ...((await services.storage.get<Partial<UiSettings>>(UI_KEY)) ?? {}) };
     const cardFaces = (await services.storage.get<Record<string, string>>(FACES_KEY)) ?? {};
     set({ save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
+    void services.ads.isAvailable('exp_boost').then((adsReady) => set({ adsReady }));
     applyUi(ui);
   },
 

@@ -91,7 +91,7 @@ Ekiden-game/
 │  │  ├─ characters/          #   仲間キャラ
 │  │  └─ commentary/          #   実況テンプレート
 │  ├─ platform/               # ★環境ごとの実装（差し替え部分）
-│  │  ├─ web/                 #   LocalStorageService, MockAdService（→フェーズ5で本番広告）
+│  │  ├─ web/                 #   LocalStorageService, MockAdService, AdSenseH5AdService（adsense.ts）
 │  │  └─ capacitor/           #   アプリ版（フェーズ5）
 │  ├─ app/                    # React（UI）
 │  │  ├─ store/               #   Zustand（core を呼ぶだけ。ロジックは書かない）
@@ -489,7 +489,8 @@ interface AdRewardLedger {   // セーブデータに保存
 | **4-2** ✅ | 大事な大会で自分の選手を操作（仕掛ける・抑える・スパートなど。体力ゲージ・メンタルを見て判断）、絆の強い仲間とのタスキリレーで効果アップ | 箱根などで自分の区間を操作して走れる |
 | **4-3** ✅ | 3D観戦（Three.js、選手モデルは図形から自作、2Dコース図と切り替え） | 観戦画面で「3D」を選ぶと、道を走る選手を後ろ・横から見られる（docs/ui-design.md 5-12） |
 | **4-4** | 監督モード（チーム全体を育てて、オーダーを組み、三大駅伝を戦う） | |
-| **5** | 広告の本番実装、プライバシーポリシー・規約・ads.txt・Cookie同意、PWA本対応、Capacitor 準備 | |
+| **5-1** ✅ | 広告の本番のしくみ（AdSense）、プライバシーポリシー・規約・ads.txt、PWA本対応 | 6-7 |
+| **5-2** | Capacitor でスマホアプリ（AdMob） | |
 
 各フェーズの最後に `npm run build` と `npm test` を通し、git にコミットして報告する。
 
@@ -632,6 +633,28 @@ interface AdRewardLedger {   // セーブデータに保存
 - 自動で4年間遊ばせると（8本）、世界学生大会に選ばれたのは5本、世界選手権は2本
 
 ---
+
+### 6-7. 公開と収益化（フェーズ5-1）（2026-12-12）
+
+**ひとことで**：本物の広告（Google AdSense のリワード広告）をつなぐしくみ、プライバシーポリシー・利用規約、PWA（ホーム画面に置ける・電波がなくても開ける）。
+
+- **運営者**：MUNIMUNIQ（https://munimuniq.com/ ）、問い合わせは contact@munimuniq.com。ページは `public/privacy.html`・`public/terms.html`（見た目は `public/legal.css`）。タイトル画面の下と設定の「その他」からリンク
+- **広告**：`src/platform/web/adsense.ts`（AdSense の H5 ゲーム向け広告。adBreak の type: 'reward'）。
+  - 公開版のビルドで環境変数 `VITE_ADSENSE_CLIENT=ca-pub-…` があれば本物の広告、無ければ今までの見本の広告（MockAdService）
+  - 番号があると、ビルドのときに `ads.txt` と `<meta name="google-adsense-account">` も自動で入る（vite.config.ts）
+  - 広告のコードが読めない（広告ブロックなど）ときは、広告のボタンを出さない（ストアの adsReady）。在庫が無いときは「いま広告を出せません」で、回数は減らない
+  - 広告を見ている間は、ゲームの音を止める
+  - URL に `adtest=1` を付けると、Google のテスト広告を出す（開発中も番号があれば確認できる）
+  - 出す場所は今までどおり、プレイヤーが「▶広告」を押したときだけ（3章の決まり）
+- **PWA**：`public/manifest.webmanifest`、アイコンは `npx vite-node scripts/make-icons.ts` で `public/assets/icon.svg` から作る。サービスワーカーは `pwa/sw.template.js` をもとに、ビルドのときに `dist/sw.js`（ファイルの一覧つき・約1.5MB）を作る。公開版だけ登録する
+  - ページは「まずネット」、ほかのファイルは「しまった分を先に」。新しい版を出すと、次に開いたときに新しくなる
+- **公開のときに人の手でやること**（コードではできない）
+  1. ゲームを munimuniq.com の下に置く（例：ekiden.munimuniq.com を Vercel のこのプロジェクトに追加し、DNS を設定）。AdSense は自分のドメインでないと広告が出ない
+  2. AdSense の「サイト」に munimuniq.com を登録（まだなら）し、H5 ゲーム向け広告（Ad Placement API）の利用を申し込む
+  3. Vercel の環境変数に `VITE_ADSENSE_CLIENT` を入れて、もう一度デプロイ
+  4. munimuniq.com/ads.txt（いちばん上のドメイン）に `google.com, pub-…, DIRECT, f08c47fec0942fa0` を置く（ポータルサイトのリポジトリ）
+  5. AdSense の「プライバシーとメッセージ」で、欧州向けの同意のメッセージ（GDPR）を有効にする
+- **5-2 以降**：Capacitor でスマホアプリ（AdMob）。
 
 ## 7. データの書き方ルール
 

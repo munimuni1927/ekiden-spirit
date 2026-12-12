@@ -31,7 +31,8 @@
 - フェーズ4-9（3D観戦をもっと駅伝らしく：白バイ・中継車・監督の車と声、テレビのカメラ（前から・ヘリ）、抜いた字幕と並走、雨・雪・白い息・日ざしの影）：完了。画面は docs/ui-design.md 5-20、本体は src/app/three/extras.ts
 - フェーズ4-10（音：自作の合成音の効果音とBGM、設定でオンオフ・音量）：完了。画面は docs/ui-design.md 5-21、本体は src/app/audio/
 - フェーズ4-11（はじめての人向けの説明：育成・監督のはじめと、はじめて自分で走るときに短い案内）：完了。画面は docs/ui-design.md 5-22、文は src/app/lib/guides.ts
-- 6-1 の要望はすべて入った。次はフェーズ5（広告の本番・プライバシーポリシー・PWA など）の予定。あとで入れる要望は docs/spec.md の 6-1
+- フェーズ5-1（公開と収益化：AdSense のリワード広告のしくみ、プライバシーポリシー・利用規約、PWA）：完了。仕様と公開の手順は docs/spec.md の 6-7。広告は環境変数 VITE_ADSENSE_CLIENT で本物に切りかわる
+- 次は 5-2（Capacitor でスマホアプリ）の予定。あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
 - `src/core/` ゲームロジック（純粋な TypeScript）
@@ -49,7 +50,7 @@
   - `commentary/` 実況（イベント→テンプレートの文章）
   - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
 - `src/data/` JSON（大会・記録会・大学・実業団（`corporate/`）・世界大会（`world/`）・特殊能力・名前・実況、監督モードの相談（`manager/`）、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
-- `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService）。アプリ版は `platform/capacitor/` に同じ形で作る
+- `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService・本番広告の `adsense.ts`）。サービスワーカーのもとは `pwa/sw.template.js`、ポリシー・規約は `public/`。アプリ版は `platform/capacitor/` に同じ形で作る
 - `src/app/` React の画面と Zustand ストア。`three/` は3D観戦（`path.ts` 道の形、`Race3D.tsx` 描画、`extras.ts` 車・天気・影。選んだときだけ読み込む）。`audio/` は音（`sound.ts` 鳴らす、`music.ts` BGM の譜面）
 - `tests/` Vitest。`architecture.test.ts` が core の依存ルールを自動チェックする
 - `scripts/` 確認用（`npx vite-node scripts/fuzz-success.ts 500 1` で育成の画面をボタン連打で遊ばせてエラー・真っ白を探す、`npx vite-node scripts/success-autoplay.ts kikyo s1` で育成を自動で4年間、`npx vite-node scripts/screenshots.ts` で全画面をスクショ、`npm run sim:hakone`、`npx vite-node scripts/calibrate.ts hakone 6`）

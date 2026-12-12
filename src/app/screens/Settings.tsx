@@ -170,10 +170,14 @@ export function SettingsScreen() {
           </ul>
         </Card>
         <Card title="その他">
-          <button type="button" className="link-row" onClick={() => showToast('公開時にプライバシーポリシーを掲載します')}>
+          <a className="link-row" href="./privacy.html" target="_blank" rel="noopener">
             <span>プライバシーポリシー</span>
             <IconExternal size={20} />
-          </button>
+          </a>
+          <a className="link-row" href="./terms.html" target="_blank" rel="noopener">
+            <span>利用規約</span>
+            <IconExternal size={20} />
+          </a>
           <div className="link-row link-row--static">
             <span>バージョン</span>
             <span className="link-row__value">{APP_VERSION}</span>

@@ -3,6 +3,7 @@
  */
 import type { AdPlacement, AdService, AdShowResult } from '../../core/services/ad';
 import { MemoryStorageService, type StorageService } from '../../core/services/storage';
+import { AdSenseH5AdService } from './adsense';
 
 /** localStorage に保存する（使えない環境ではメモリに保存） */
 export class LocalStorageService implements StorageService {
@@ -42,8 +43,8 @@ export class LocalStorageService implements StorageService {
 }
 
 /**
- * 開発用のモック広告：何も表示せず、少し待って「最後まで見た」ことにする。
- * フェーズ5で本番の広告 SDK を使う実装に差し替える。
+ * 見本の広告：何も表示せず、少し待って「最後まで見た」ことにする。
+ * 開発中と、AdSense の番号（VITE_ADSENSE_CLIENT）が無い公開版で使う。
  */
 export class MockAdService implements AdService {
   constructor(private readonly delayMs = 800) {}
@@ -58,7 +59,18 @@ export class MockAdService implements AdService {
   }
 }
 
-export function createWebServices(): { storage: StorageService; ads: AdService } {
+export interface WebServiceOptions {
+  /** AdSense の番号（ca-pub-…）。無ければ見本の広告（MockAdService） */
+  adClient?: string;
+  /** テスト用の広告を出す */
+  adTest?: boolean;
+  onAdPause?(): void;
+  onAdResume?(): void;
+}
+
+export function createWebServices(opts: WebServiceOptions = {}): { storage: StorageService; ads: AdService } {
   const storage = typeof localStorage !== 'undefined' ? new LocalStorageService() : new MemoryStorageService();
-  return { storage, ads: new MockAdService() };
+  const ads =
+    opts.adClient && typeof window !== 'undefined' ? new AdSenseH5AdService({ client: opts.adClient, test: opts.adTest, onPause: opts.onAdPause, onResume: opts.onAdResume }) : new MockAdService();
+  return { storage, ads };
 }

@@ -20,23 +20,34 @@ export function TitleScreen() {
     }));
   }, []);
   return (
-    <button type="button" className="title-screen" aria-label="スタート" onClick={() => navigate('modes')}>
-      <span className="title-screen__band" aria-hidden="true" />
-      <span className="title-screen__runners" aria-hidden="true">
-        {runners.map((r, i) => (
-          <i key={i} className="title-screen__runner" style={{ animationDelay: `${i * -1.5}s`, '--i': i } as CSSProperties}>
-            <FullRunner parts={r.parts} uniform={r.color} height={120} />
-          </i>
-        ))}
-      </span>
-      <span className="title-screen__head">
-        <span className="title-screen__name">駅伝育成ゲーム</span>
-        <span className="title-screen__en">EKIDEN (仮)</span>
-      </span>
-      <span className="title-screen__tap">
-        <span className="title-screen__tap-text">タップしてスタート</span>
-      </span>
-      <span className="title-screen__foot">v0.3　© 架空の大学のみ登場</span>
-    </button>
+    <div className="title-wrap">
+      <button type="button" className="title-screen" aria-label="スタート" onClick={() => navigate('modes')}>
+        <span className="title-screen__band" aria-hidden="true" />
+        <span className="title-screen__runners" aria-hidden="true">
+          {runners.map((r, i) => (
+            <i key={i} className="title-screen__runner" style={{ animationDelay: `${i * -1.5}s`, '--i': i } as CSSProperties}>
+              <FullRunner parts={r.parts} uniform={r.color} height={120} />
+            </i>
+          ))}
+        </span>
+        <span className="title-screen__head">
+          <span className="title-screen__name">駅伝育成ゲーム</span>
+          <span className="title-screen__en">EKIDEN (仮)</span>
+        </span>
+        <span className="title-screen__tap">
+          <span className="title-screen__tap-text">タップしてスタート</span>
+        </span>
+        <span className="title-screen__foot">v0.3　© 架空の大学のみ登場</span>
+      </button>
+      {/* 画面全体がボタンなので、リンクはその外に重ねる */}
+      <nav className="title-legal" aria-label="規約">
+        <a href="./privacy.html" target="_blank" rel="noopener">
+          プライバシーポリシー
+        </a>
+        <a href="./terms.html" target="_blank" rel="noopener">
+          利用規約
+        </a>
+      </nav>
+    </div>
   );
 }

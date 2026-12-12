@@ -68,10 +68,7 @@ export function toDateKey(d: Date): string {
 }
 
 export type AdReward =
-  | { kind: 'expMultiplier'; multiplier: number }
-  | { kind: 'stamina'; amount: number; injuryWeeksReduce: number }
-  | { kind: 'meetBonusExp'; amount: number }
-  | { kind: 'endingBonus' };
+  { kind: 'expMultiplier'; multiplier: number } | { kind: 'stamina'; amount: number; injuryWeeksReduce: number } | { kind: 'meetBonusExp'; amount: number } | { kind: 'endingBonus' };
 
 /** 広告の種類ごとの報酬（数値は balance.ts） */
 export function rewardFor(placement: AdPlacement): AdReward {
@@ -88,25 +85,17 @@ export function rewardFor(placement: AdPlacement): AdReward {
   }
 }
 
-export type WatchOutcome =
-  | { ok: true; reward: AdReward; ledger: AdRewardLedger }
-  | { ok: false; reason: 'not-allowed-now' | 'limit' | 'unavailable' | 'not-completed'; ledger: AdRewardLedger };
+export type WatchOutcome = { ok: true; reward: AdReward; ledger: AdRewardLedger } | { ok: false; reason: 'not-allowed-now' | 'limit' | 'unavailable' | 'not-completed'; ledger: AdRewardLedger };
 
 /**
  * 広告を見て報酬をもらう一連の流れ。
  * 最後まで再生された（completed）ときだけ報酬と回数の記録を返す。
  */
-export async function watchRewardedAd(
-  service: AdService,
-  placement: AdPlacement,
-  ledger: AdRewardLedger,
-  ctx: AdContext,
-  now: Date,
-): Promise<WatchOutcome> {
+export async function watchRewardedAd(service: AdService, placement: AdPlacement, ledger: AdRewardLedger, ctx: AdContext, now: Date): Promise<WatchOutcome> {
   if (!canOfferAd(ctx)) return { ok: false, reason: 'not-allowed-now', ledger };
   if (!canWatch(ledger, placement, now)) return { ok: false, reason: 'limit', ledger };
   if (!(await service.isAvailable(placement))) return { ok: false, reason: 'unavailable', ledger };
   const res = await service.showRewarded(placement);
-  if (!res.completed) return { ok: false, reason: 'not-completed', ledger };
+  if (!res.completed) return { ok: false, reason: res.reason === 'unavailable' || res.reason === 'error' ? 'unavailable' : 'not-completed', ledger };
   return { ok: true, reward: rewardFor(placement), ledger: recordWatch(ledger, placement, now) };
 }
