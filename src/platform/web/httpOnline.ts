@@ -1,0 +1,59 @@
+/**
+ * オンライン駅伝のサーバー（server/online/）を HTTP で呼ぶ。ブラウザ版・アプリ版で共通。
+ * base：ブラウザ版は同じサイトの /api/online、アプリ版は https://ekispi.munimuniq.com/api/online。
+ */
+import type { RunReport } from '../../core/online/team';
+import type { OnlineIdentity, OnlineResult, OnlineService, RankingData, RegisterData, StartData, StatusData, SubmitData, TeamUpload } from '../../core/services/online';
+
+/** 待つ長さ（ミリ秒）。記録を送るときはサーバーでレースを再現するので長め */
+const TIMEOUT_MS = 15_000;
+const SUBMIT_TIMEOUT_MS = 45_000;
+
+export class HttpOnlineService implements OnlineService {
+  constructor(private readonly base: string) {}
+
+  private async post<T>(action: string, body: unknown, timeoutMs = TIMEOUT_MS): Promise<OnlineResult<T>> {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${this.base}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctl.signal,
+        cache: 'no-store',
+      });
+      const json = (await res.json().catch(() => null)) as (T & { error?: string; message?: string }) | null;
+      if (res.ok && json) return { ok: true, data: json };
+      // サーバーが無い（npm run play など）・準備中
+      if (res.status === 404 && !json?.error) return { ok: false, error: 'not_configured' };
+      return { ok: false, error: json?.error ?? `http_${res.status}`, message: json?.message };
+    } catch {
+      return { ok: false, error: 'network' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  status(id: OnlineIdentity | null) {
+    return this.post<StatusData>('status', id ? { pid: id.pid } : {});
+  }
+  register(id: OnlineIdentity, team: TeamUpload) {
+    return this.post<RegisterData>('register', { ...id, team });
+  }
+  unregister(id: OnlineIdentity) {
+    return this.post<{ removed: boolean }>('unregister', id);
+  }
+  start(id: OnlineIdentity, blocked: string[]) {
+    return this.post<StartData>('start', { ...id, blocked });
+  }
+  submit(id: OnlineIdentity, start: StartData, report: RunReport) {
+    return this.post<SubmitData>('submit', { ...id, ticket: start.ticket, sig: start.sig, report }, SUBMIT_TIMEOUT_MS);
+  }
+  ranking(cupId: string | null, pid: string | null) {
+    return this.post<RankingData>('ranking', { cupId, pid });
+  }
+  report(id: OnlineIdentity, target: string) {
+    return this.post<{ hidden: boolean }>('report', { ...id, target });
+  }
+}

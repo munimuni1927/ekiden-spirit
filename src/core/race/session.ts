@@ -458,6 +458,18 @@ export class RaceSession {
     return false;
   }
 
+  /**
+   * オーダーをまとめて決める（オンライン駅伝のサーバーが、送られたオーダーを入れる）。
+   * 区間の数だけ、エントリーの中の別々の選手でなければ false で何もしない。
+   */
+  setMyOrder(ids: readonly string[]): boolean {
+    if (!this.canEditOrder || ids.length !== this.myOrderIds.length) return false;
+    if (new Set(ids).size !== ids.length) return false;
+    if (!ids.every((id) => this.myEntryList.some((r) => r.id === id))) return false;
+    this.myOrderIds = [...ids];
+    return true;
+  }
+
   /** 自分のオーダーの区間ごとの予想タイム（坂を考えたもの） */
   predictedTimes(): number[] {
     const courses = this.courses();

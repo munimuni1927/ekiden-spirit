@@ -75,6 +75,11 @@ export function ModesScreen() {
             <span className="mode-card__name">OB駅伝</span>
             <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? 'ニューイヤー駅伝に挑む' : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
           </button>
+          <button type="button" className={`mode-card mode-card--online ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('online')}>
+            <i className="mode-card__stripe" aria-hidden="true" />
+            <span className="mode-card__name">オンライン駅伝</span>
+            <span className="mode-card__sub">{save.online?.teamName ? `${save.online.teamName}で週の大会へ` : 'みんなのOBチームと走る'}</span>
+          </button>
           <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
             <span className="mode-card__name">
               <IconGear size={20} /> 設定

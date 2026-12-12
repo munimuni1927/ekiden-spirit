@@ -7,6 +7,7 @@ import { CardsScreen } from './screens/Cards';
 import { ManagerScreen } from './screens/Manager';
 import { ManagerNewScreen } from './screens/ManagerNew';
 import { ObEkidenScreen } from './screens/ObEkiden';
+import { OnlineScreen } from './screens/Online';
 import { ModesScreen } from './screens/Modes';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
@@ -85,6 +86,9 @@ export function App() {
       break;
     case 'ob':
       screen = <ObEkidenScreen />;
+      break;
+    case 'online':
+      screen = <OnlineScreen />;
       break;
     default:
       screen = <TitleScreen />;

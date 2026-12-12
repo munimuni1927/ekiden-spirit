@@ -153,6 +153,14 @@ class GapTable {
 
 // ---------------------------------------------------------------- 駅伝
 
+/** 出した監督の指示の記録（オンライン駅伝で、サーバーが同じレースを再現するために送る） */
+export interface DirectiveLogEntry {
+  /** 指示を出したときのレースの秒（その日のスタートから） */
+  t: number;
+  teamId: string;
+  kind: Directive;
+}
+
 export interface EkidenViewerOptions {
   title: string;
   dayLabel: string;
@@ -174,6 +182,8 @@ export class EkidenDayViewer implements RaceViewer {
   private readonly lastGap = new Map<string, number>();
   /** 選手ごとに出した指示の数（directiveLimit があるときに数える） */
   private readonly used = new Map<string, number>();
+  /** 通った指示の記録（出した順） */
+  readonly directiveLog: DirectiveLogEntry[] = [];
 
   constructor(
     readonly sim: EkidenDaySim,
@@ -298,6 +308,7 @@ export class EkidenDayViewer implements RaceViewer {
     if (id && this.o.directiveLimit && this.limitLeft(id, 1) <= 0) return false;
     const ok = this.sim.directive(teamId, kind);
     if (ok && id) this.used.set(id, (this.used.get(id) ?? 0) + 1);
+    if (ok) this.directiveLog.push({ t: this.sim.t, teamId, kind });
     return ok;
   }
 

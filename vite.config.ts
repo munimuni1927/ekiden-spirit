@@ -41,11 +41,34 @@ function publishExtras(adClient: string | undefined): Plugin {
   };
 }
 
+/**
+ * npm run dev のとき、オンライン駅伝の API（/api/online/*）を開発サーバーの中で動かす（保存先はメモリ。server/online/dev.ts）。
+ * 公開版は Vercel の関数（scripts/vercel-output.ts）。
+ */
+function onlineDevApi(): Plugin {
+  return {
+    name: 'ekiden-online-dev-api',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/online', (req, res) => {
+        server
+          .ssrLoadModule('/server/online/dev.ts')
+          .then((m) => (m as typeof import('./server/online/dev')).handle(req, res))
+          .catch((e: unknown) => {
+            console.error(e);
+            res.statusCode = 500;
+            res.end('{"error":"server"}');
+          });
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const adClient = (process.env.VITE_ADSENSE_CLIENT || env.VITE_ADSENSE_CLIENT || '').trim() || undefined;
   return {
-    plugins: [react(), publishExtras(adClient)],
+    plugins: [react(), publishExtras(adClient), onlineDevApi()],
     base: './',
     test: {
       include: ['tests/**/*.test.ts'],

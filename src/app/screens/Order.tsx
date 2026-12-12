@@ -137,7 +137,7 @@ export function OrderScreen() {
         <div className="leg-card__top">
           <FaceBox
             parts={r.isPlayer && sGame ? playerParts(sGame) : partsFromSeed(r.id)}
-            uniform={UNIVERSITY_MAP.get(r.universityId)?.color ?? '#555b68'}
+            uniform={UNIVERSITY_MAP.get(r.universityId)?.color ?? info(r.universityId).color}
             size="sm"
             tone={r.isPlayer ? 'me' : 'other'}
           />

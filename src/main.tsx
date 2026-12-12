@@ -6,6 +6,7 @@ import './app/styles/tokens.css';
 import './app/styles.css';
 import './app/styles/success.css';
 import './app/styles/manager.css';
+import './app/styles/online.css';
 import { isNativeApp, setupNativeApp } from './platform/capacitor/app';
 
 // 起動できたことを index.html の見張りに知らせる

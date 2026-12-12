@@ -1,0 +1,315 @@
+/**
+ * オンライン駅伝（spec 6-9）のサーバーの中身。HTTP の形には依存しない（node.ts がつなぐ）。
+ * 大事なこと：タイムは端末から受け取らない。出走券（署名つき）とオーダー・指示から、サーバーでレースを再現する。
+ */
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { BALANCE } from '../../src/core/balance';
+import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
+import { isPid, isSecret, replayCup, sanitizeTeam, teamIdOf, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../../src/core/online/team';
+import type { WorldData } from '../../src/core/race/season';
+import type { CupInfo, MyTeamInfo, RankingData, RankingRow, StatusData } from '../../src/core/services/online';
+import type { Store } from './store';
+
+const B = BALANCE.online;
+const DAY_S = 86_400;
+
+export interface ApiContext {
+  store: Store;
+  /** 出走券に署名する鍵 */
+  signKey: string;
+  world: WorldData;
+  /** prepareNgList した使えない言葉 */
+  ng: readonly string[];
+  /** 実在する特殊能力の ID */
+  specialIds: ReadonlySet<string>;
+  now(): number;
+}
+
+export interface ApiResponse {
+  status: number;
+  body: unknown;
+}
+
+/** サーバーに残すチーム */
+interface StoredTeam {
+  pid: string;
+  name: string;
+  runners: OnlineRunner[];
+  strength: number;
+  updatedAt: number;
+}
+
+interface RankInfo {
+  name: string;
+  timeS: number;
+  place: number;
+  at: number;
+}
+
+/** 保存先のキーの名前 */
+export const K = {
+  auth: (pid: string) => `ek:auth:${pid}`,
+  team: (pid: string) => `ek:team:${pid}`,
+  teams: 'ek:teams',
+  hidden: 'ek:hidden',
+  reports: (pid: string) => `ek:reports:${pid}`,
+  runs: (pid: string, day: string) => `ek:runs:${pid}:${day}`,
+  newPlayers: (ip: string, day: string) => `ek:newp:${ip}:${day}`,
+  used: (runId: string) => `ek:used:${runId}`,
+  rank: (cup: string) => `ek:rank:${cup}`,
+  rankInfo: (cup: string) => `ek:rinfo:${cup}`,
+};
+
+/** 1つの IP から1日に作れる新しいプレイヤーの数（いたずらの大量登録を防ぐ） */
+const NEW_PLAYERS_PER_IP = 30;
+
+const ok = (body: unknown): ApiResponse => ({ status: 200, body });
+const fail = (status: number, error: string, message?: string): ApiResponse => ({ status, body: { error, message } });
+
+function sha256(s: string): string {
+  return createHash('sha256').update(s).digest('hex');
+}
+
+export function signTicket(key: string, ticket: string): string {
+  return createHmac('sha256', key).update(ticket).digest('base64url');
+}
+
+function sameSig(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+function cupInfo(id: string): CupInfo {
+  const { startMs, endMs } = cupRange(id);
+  return { id, label: cupLabel(id), startMs, endMs };
+}
+
+function teamInfo(t: StoredTeam): MyTeamInfo {
+  return { name: t.name, count: t.runners.length, strength: t.strength, updatedAt: t.updatedAt };
+}
+
+function parseJson<T>(s: string | null): T | null {
+  if (!s) return null;
+  try {
+    return JSON.parse(s) as T;
+  } catch {
+    return null;
+  }
+}
+
+function toOnlineTeam(t: StoredTeam): OnlineTeam {
+  return { id: teamIdOf(t.pid), pid: t.pid, name: t.name, runners: t.runners, strength: t.strength };
+}
+
+/** 身分の確かめ。register のときだけ、はじめてのプレイヤーを作れる */
+async function auth(ctx: ApiContext, body: Record<string, unknown>, create = false, ip = ''): Promise<{ pid: string } | ApiResponse> {
+  const { pid, secret } = body;
+  if (!isPid(pid) || !isSecret(secret)) return fail(400, 'bad_identity');
+  const want = sha256(secret);
+  const have = await ctx.store.get(K.auth(pid));
+  if (have === null) {
+    if (!create) return fail(401, 'unknown_player', 'チームが登録されていません');
+    const day = jstDateKey(ctx.now());
+    if (ip && (await ctx.store.incr(K.newPlayers(ip, day), 2 * DAY_S)) > NEW_PLAYERS_PER_IP) return fail(429, 'too_many', 'しばらくしてからもう一度ためしてください');
+    if (!(await ctx.store.set(K.auth(pid), want, { nx: true }))) return fail(401, 'bad_identity');
+    return { pid };
+  }
+  if (!sameSig(have, want)) return fail(401, 'bad_identity');
+  return { pid };
+}
+
+const isResp = (x: unknown): x is ApiResponse => !!x && typeof x === 'object' && 'status' in x;
+
+/** 通報がたまったチームを、相手の候補と今週のランキングから外す */
+async function hideTeam(ctx: ApiContext, pid: string): Promise<void> {
+  const cup = cupIdOf(ctx.now());
+  await ctx.store.sadd(K.hidden, pid);
+  await ctx.store.zrem(K.teams, pid);
+  await ctx.store.zrem(K.rank(cup), pid);
+  await ctx.store.hdel(K.rankInfo(cup), pid);
+}
+
+async function status(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const now = ctx.now();
+  const cup = cupIdOf(now);
+  const pid = isPid(body.pid) ? body.pid : null;
+  const out: StatusData = { cup: cupInfo(cup), teamCount: await ctx.store.zcard(K.teams), myTeam: null, myBest: null, runsLeft: B.runsPerDay };
+  if (pid) {
+    const team = parseJson<StoredTeam>(await ctx.store.get(K.team(pid)));
+    if (team) out.myTeam = teamInfo(team);
+    const best = await ctx.store.zscore(K.rank(cup), pid);
+    if (best !== null) {
+      const rank = (await ctx.store.zrank(K.rank(cup), pid)) ?? 0;
+      out.myBest = { timeS: best, rank: rank + 1, entrants: await ctx.store.zcard(K.rank(cup)) };
+    }
+    const used = Number((await ctx.store.get(K.runs(pid, jstDateKey(now)))) ?? 0);
+    out.runsLeft = Math.max(0, B.runsPerDay - used);
+  }
+  return ok(out);
+}
+
+async function register(ctx: ApiContext, body: Record<string, unknown>, ip: string): Promise<ApiResponse> {
+  // 形を先に確かめる（だめなら、新しいプレイヤーも作らない）
+  const s = sanitizeTeam(body.team, ctx.ng, ctx.specialIds);
+  if (!s.ok) return fail(400, 'bad_team', s.error);
+  const a = await auth(ctx, body, true, ip);
+  if (isResp(a)) return a;
+  const team: StoredTeam = { pid: a.pid, name: s.name, runners: s.runners, strength: teamStrength(s.runners), updatedAt: ctx.now() };
+  await ctx.store.set(K.team(a.pid), JSON.stringify(team));
+  if (!(await ctx.store.sismember(K.hidden, a.pid))) await ctx.store.zadd(K.teams, team.strength, a.pid);
+  return ok({ team: teamInfo(team), renamed: s.renamed });
+}
+
+async function unregister(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const cup = cupIdOf(ctx.now());
+  const had = (await ctx.store.get(K.team(a.pid))) !== null;
+  await ctx.store.del([K.team(a.pid)]);
+  await ctx.store.zrem(K.teams, a.pid);
+  await ctx.store.zrem(K.rank(cup), a.pid);
+  await ctx.store.hdel(K.rankInfo(cup), a.pid);
+  return ok({ removed: had });
+}
+
+/** 相手を選ぶ：強さの近いチームから。足りなければ幅を広げる */
+async function pickOpponents(ctx: ApiContext, me: StoredTeam, blocked: Set<string>): Promise<OnlineTeam[]> {
+  const usable = (ids: string[]) => ids.filter((id) => id !== me.pid && !blocked.has(id));
+  let ids: string[] = [];
+  for (const w of [B.strengthWindow, B.strengthWindow * 3]) {
+    ids = usable(await ctx.store.zrangeByScore(K.teams, me.strength - w, me.strength + w, B.candidates));
+    if (ids.length >= B.opponents) break;
+  }
+  if (ids.length < B.opponents) ids = usable((await ctx.store.zrange(K.teams, 0, B.candidates - 1)).map((x) => x.member));
+  // 無作為に並べかえて先頭から
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  const picked = ids.slice(0, B.opponents);
+  const raw = await ctx.store.mget(picked.map(K.team));
+  return raw
+    .map((s) => parseJson<StoredTeam>(s))
+    .filter((t): t is StoredTeam => !!t)
+    .map(toOnlineTeam);
+}
+
+async function start(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const me = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
+  if (!me) return fail(400, 'no_team', 'チームが登録されていません');
+  const now = ctx.now();
+  const runs = await ctx.store.incr(K.runs(a.pid, jstDateKey(now)), 2 * DAY_S);
+  if (runs > B.runsPerDay) return fail(429, 'daily_limit', `公式のレースは1日${B.runsPerDay}回までです`);
+  const blocked = new Set(Array.isArray(body.blocked) ? body.blocked.filter(isPid).slice(0, 500) : []);
+  const ticket: RaceTicket = {
+    v: 1,
+    runId: randomBytes(12).toString('base64url'),
+    cupId: cupIdOf(now),
+    pid: a.pid,
+    issuedAt: now,
+    me: toOnlineTeam(me),
+    opponents: await pickOpponents(ctx, me, blocked),
+  };
+  const text = JSON.stringify(ticket);
+  return ok({ ticket: text, sig: signTicket(ctx.signKey, text) });
+}
+
+async function submit(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const { ticket: text, sig } = body;
+  if (typeof text !== 'string' || typeof sig !== 'string' || text.length > 600_000) return fail(400, 'bad_ticket');
+  if (!sameSig(signTicket(ctx.signKey, text), sig)) return fail(400, 'bad_ticket', '出走券が正しくありません');
+  const ticket = parseJson<RaceTicket>(text);
+  if (!ticket || ticket.pid !== a.pid || !isCupId(ticket.cupId)) return fail(400, 'bad_ticket');
+  const now = ctx.now();
+  if (now > ticket.issuedAt + B.ticketHours * 3600_000) return fail(400, 'expired', '出走券の期限が切れました（24時間）');
+  if (!(await ctx.store.set(K.used(ticket.runId), '1', { nx: true, exSec: (B.ticketHours + 1) * 3600 }))) return fail(409, 'used', 'このレースの記録はもう送ってあります');
+
+  const r = replayCup(ctx.world, ticket, body.report);
+  if (!r.ok) return fail(400, r.error, '記録を確かめられませんでした');
+
+  const cup = ticket.cupId;
+  const keep = B.keepCupDays * DAY_S;
+  const hidden = await ctx.store.sismember(K.hidden, a.pid);
+  const registered = (await ctx.store.get(K.team(a.pid))) !== null;
+  const before = await ctx.store.zscore(K.rank(cup), a.pid);
+  const isBest = before === null || r.timeS < before;
+  if (!hidden && registered) {
+    await ctx.store.zadd(K.rank(cup), r.timeS, a.pid, 'lt');
+    if (isBest) {
+      const info: RankInfo = { name: ticket.me.name, timeS: r.timeS, place: r.place, at: now };
+      await ctx.store.hset(K.rankInfo(cup), a.pid, JSON.stringify(info));
+    }
+    await ctx.store.expire(K.rank(cup), keep);
+    await ctx.store.expire(K.rankInfo(cup), keep);
+  }
+  const best = (await ctx.store.zscore(K.rank(cup), a.pid)) ?? r.timeS;
+  const rank = await ctx.store.zrank(K.rank(cup), a.pid);
+  return ok({ timeS: r.timeS, place: r.place, weekRank: rank === null ? 0 : rank + 1, entrants: await ctx.store.zcard(K.rank(cup)), bestTimeS: best, isBest });
+}
+
+async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const cup = isCupId(body.cupId) ? body.cupId : cupIdOf(ctx.now());
+  const top = await ctx.store.zrange(K.rank(cup), 0, B.rankingTop - 1);
+  const infos = await ctx.store.hmget(
+    K.rankInfo(cup),
+    top.map((x) => x.member),
+  );
+  const rows: RankingRow[] = top.map((x, i) => {
+    const info = parseJson<RankInfo>(infos[i]);
+    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', timeS: x.score, place: info?.place ?? 0 };
+  });
+  let me: RankingData['me'] = null;
+  if (isPid(body.pid)) {
+    const s = await ctx.store.zscore(K.rank(cup), body.pid);
+    const r = await ctx.store.zrank(K.rank(cup), body.pid);
+    if (s !== null && r !== null) me = { rank: r + 1, timeS: s };
+  }
+  const out: RankingData = { cup: cupInfo(cup), rows, me, entrants: await ctx.store.zcard(K.rank(cup)) };
+  return ok(out);
+}
+
+async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const a = await auth(ctx, body);
+  if (isResp(a)) return a;
+  const target = body.target;
+  if (!isPid(target) || target === a.pid) return fail(400, 'bad_target');
+  await ctx.store.sadd(K.reports(target), a.pid);
+  const n = await ctx.store.scard(K.reports(target));
+  const hidden = n >= B.reportsToHide;
+  if (hidden) await hideTeam(ctx, target);
+  return ok({ hidden });
+}
+
+export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report'] as const;
+export type Action = (typeof ACTIONS)[number];
+
+export function isAction(s: string): s is Action {
+  return (ACTIONS as readonly string[]).includes(s);
+}
+
+/** 1つの API 呼び出し。body は JSON を読んだもの。ip は新しいプレイヤーの数の制限に使う */
+export async function handleOnline(ctx: ApiContext, action: string, body: unknown, ip = ''): Promise<ApiResponse> {
+  if (!isAction(action)) return fail(404, 'not_found');
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  switch (action) {
+    case 'status':
+      return status(ctx, b);
+    case 'register':
+      return register(ctx, b, ip);
+    case 'unregister':
+      return unregister(ctx, b);
+    case 'start':
+      return start(ctx, b);
+    case 'submit':
+      return submit(ctx, b);
+    case 'ranking':
+      return ranking(ctx, b);
+    case 'report':
+      return report(ctx, b);
+  }
+}

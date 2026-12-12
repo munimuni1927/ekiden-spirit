@@ -6,8 +6,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { raceMenu, type RaceChoice } from '../../core/race/session';
 import { WORLD } from '../../data/world';
 
-export type RouteName = 'title' | 'modes' | 'select' | 'order' | 'watch' | 'result' | 'settings' | 'success' | 'success-new' | 'cards' | 'manager' | 'manager-new' | 'ob';
-const ROUTE_NAMES: RouteName[] = ['title', 'modes', 'select', 'order', 'watch', 'result', 'settings', 'success', 'success-new', 'cards', 'manager', 'manager-new', 'ob'];
+export type RouteName = 'title' | 'modes' | 'select' | 'order' | 'watch' | 'result' | 'settings' | 'success' | 'success-new' | 'cards' | 'manager' | 'manager-new' | 'ob' | 'online';
+const ROUTE_NAMES: RouteName[] = ['title', 'modes', 'select', 'order', 'watch', 'result', 'settings', 'success', 'success-new', 'cards', 'manager', 'manager-new', 'ob', 'online'];
 /** 画面をまたいで引き継ぐクエリ */
 const CARRY = ['season', 'seed', 'anim'];
 

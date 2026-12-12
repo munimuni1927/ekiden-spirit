@@ -1,0 +1,261 @@
+/* オンライン駅伝（docs/ui-design.md 5-23）。OB駅伝の部品（mg-*・ob-*）に、足りない分だけ足す */
+
+.ol-screen {
+  padding-bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.ol-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.ol-wait,
+.ol-empty {
+  padding: var(--sp-4) 0;
+  text-align: center;
+}
+
+/* つながらない */
+.ol-offline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: var(--bw) dashed var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+.ol-offline b {
+  font-size: var(--fs-body);
+}
+.ol-offline p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+  line-height: 1.5;
+}
+
+/* 今週の大会 */
+.ol-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* 監督室の帯は狭い画面で見出しを消すが、ここは数字だけだと分からないので残す */
+.mg-status.ol-stats small {
+  display: block;
+}
+.ol-howto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+.ol-howto b {
+  font-size: var(--fs-body);
+}
+.ol-howto ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.ol-howto small {
+  align-self: flex-end;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+
+/* チーム */
+.ol-myteam {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: end;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-brand-soft);
+  border: var(--bw) solid var(--c-brand);
+}
+.ol-myteam > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ol-myteam small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.ol-myteam b {
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ol-link {
+  grid-column: 1 / -1;
+  justify-self: end;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-xs);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ol-confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ol-confirm__btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.ol-name .input {
+  width: 100%;
+}
+
+/* ランキング */
+.ol-weektabs {
+  align-self: flex-start;
+}
+.ol-rank {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ol-rank__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: var(--bw) solid var(--c-line, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+.ol-rank__row.is-me {
+  border-color: var(--c-brand);
+  background: var(--c-brand-soft);
+}
+.ol-rank__no {
+  font-weight: var(--fw-black);
+  text-align: center;
+}
+.ol-rank__row:nth-child(-n + 3) .ol-rank__no {
+  color: var(--c-award, #c8102e);
+}
+.ol-rank__name {
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ol-rank__time {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-sm);
+}
+.ol-rank__more {
+  grid-column: 4;
+  justify-self: end;
+}
+.ol-dots {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-ink-2);
+  font-weight: var(--fw-black);
+  cursor: pointer;
+}
+.ol-dots:hover,
+.ol-dots[aria-expanded='true'] {
+  background: var(--c-surface-2);
+}
+.ol-menu {
+  position: absolute;
+  right: var(--sp-2);
+  top: calc(100% - 4px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 12em;
+  padding: 4px;
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+.ol-menu button {
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm, 6px);
+  background: none;
+  text-align: left;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.ol-menu button:hover {
+  background: var(--c-surface-2);
+}
+
+/* 結果画面の公式記録 */
+.ol-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  text-align: center;
+}
+.ol-result.is-best {
+  border-color: var(--c-brand);
+  background: var(--c-brand-soft);
+}
+.ol-result__title {
+  font-size: var(--fs-body);
+}
+.ol-result__time {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+}
+.ol-result small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.ol-result .btn {
+  margin-top: var(--sp-1);
+}
+
+/* モード選択：カードが5枚になったので、設定は横いっぱいの細い帯に */
+.mode-card--settings {
+  grid-column: 1 / -1;
+  min-height: 0;
+  height: auto;
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
+}
+.mode-card--online.is-locked .mode-card__sub {
+  color: var(--c-ink-2);
+}

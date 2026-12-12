@@ -34,6 +34,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // オンライン駅伝の API はしまわない（いつもネットから）
+  if (url.pathname.startsWith('/api/')) return;
 
   // ページを開く：まずネット。つながらなければ、しまっておいたそのページ（ポリシーなど）か、ゲーム本体の index.html
   if (req.mode === 'navigate') {

@@ -14,6 +14,8 @@ import { useReady } from '../lib/ready';
 import { applyTeam, dropEntry, runToEnd, usePreparedEntry } from '../lib/sessions';
 import { makeTeamInfo, teamWord, type TeamInfo } from '../lib/teams';
 import { useGame } from '../store/gameStore';
+import { submitOnlineRun, useOnline } from '../store/onlineStore';
+import { OnlineResultBox } from './Online';
 import { kmText } from '../lib/format';
 
 type Tab = 'overall' | 'awards' | 'mine' | 'indiv';
@@ -159,6 +161,13 @@ export function ResultScreen() {
     if (mine && mine.rank !== null && mine.rank !== undefined) useGame.getState().recordObResult(entry.key, mine.rank, mine.timeS);
   }, [fromOb, obTrial, ekiden, myTeamId, entry.key]);
 
+  // オンライン駅伝から来たとき：オーダーと指示をサーバーに送り、再現したタイムを公式記録にする
+  const onlineRun = useOnline((st) => st.run);
+  const fromOnline = !!onlineRun && onlineRun.key === entry.key;
+  useEffect(() => {
+    if (finished && fromOnline) void submitOnlineRun(session, entry.viewer);
+  }, [finished, fromOnline, session, entry]);
+
   if (!finished || !info) {
     return (
       <div className="result">
@@ -293,6 +302,7 @@ export function ResultScreen() {
       </div>
 
       <div className="result__actions">
+        {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
         {fromSuccess ? (
           <Button variant="primary" onClick={goBackToSuccess}>
             つづける
@@ -301,6 +311,20 @@ export function ResultScreen() {
           <Button variant="primary" onClick={goBackToManager}>
             監督室にもどる
           </Button>
+        ) : fromOnline ? (
+          <>
+            <Button onClick={() => navigate('modes')}>モード選択へ</Button>
+            <Button
+              variant="primary"
+              disabled={onlineRun?.sending}
+              onClick={() => {
+                useOnline.getState().setRun(null);
+                navigate('online');
+              }}
+            >
+              オンライン駅伝にもどる
+            </Button>
+          </>
         ) : fromOb ? (
           <>
             <Button onClick={() => navigate('modes')}>モード選択へ</Button>

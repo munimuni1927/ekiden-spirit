@@ -38,6 +38,19 @@ export interface SaveData {
   manager?: ManagerState;
   /** OB駅伝（ニューイヤー駅伝）の戦績 */
   obEkiden?: ObEkidenRecord;
+  /** オンライン駅伝（spec 6-9）の身分と、最後に登録したチーム */
+  online?: OnlineSave;
+}
+
+export interface OnlineSave {
+  /** プレイヤーID（20字）と鍵（32字）。端末で作るランダムの文字 */
+  pid: string;
+  secret: string;
+  /** 最後に登録したチーム名とカード（組みなおすときのはじめの選び） */
+  teamName?: string;
+  cardIds?: string[];
+  /** 非表示にしたプレイヤー（ランキングで名前を隠し、相手にも選ばれない） */
+  blocked: string[];
 }
 
 export interface ObEkidenRecord {

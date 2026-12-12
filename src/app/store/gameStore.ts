@@ -7,7 +7,7 @@ import { pauseSoundForAd, setSoundPrefs, type Volume } from '../audio/sound';
 import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
-import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type SaveData } from '../../core/save/save';
+import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type SaveData } from '../../core/save/save';
 import { applyBundle, makeBundle, type TransferBundle, type TransferMode } from '../../core/save/transfer';
 import { encodeTransfer } from '../lib/transferCode';
 import type { AdPlacement } from '../../core/services/ad';
@@ -156,6 +156,8 @@ interface GameState {
   setObRaceKey(key: string | null, trial?: boolean): void;
   /** OB駅伝の結果を戦績に残す（同じ大会は1回だけ） */
   recordObResult(key: string, rank: number, timeS: number): void;
+  /** オンライン駅伝の身分・登録したチームを保存する（無しなら消す） */
+  setOnline(next: OnlineSave | undefined): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
 }
@@ -354,6 +356,14 @@ export const useGame = create<GameState>((set, get) => ({
       history: [{ key, rank, timeS, at: new Date().toISOString() }, ...rec.history].slice(0, 10),
     };
     const save: SaveData = { ...old, obEkiden: next };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  setOnline(next) {
+    const save: SaveData = { ...get().save };
+    if (next) save.online = next;
+    else delete save.online;
     set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
   },

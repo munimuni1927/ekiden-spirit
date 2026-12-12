@@ -22,6 +22,7 @@ import specialsJson from './abilities/specials.json';
 import universitiesJson from './universities/fictional.json';
 import namesJson from './names/ja.json';
 import commentaryJson from './commentary/ja.json';
+import ngWordsJson from './online/ngwords.json';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
 
@@ -65,3 +66,6 @@ export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVE
 export const NAMES: NamePool = namesJson as unknown as NamePool;
 
 export const COMMENTARY: CommentaryTemplates = commentaryJson as unknown as CommentaryTemplates;
+
+/** オンライン駅伝：ほかの人に見える名前に使えない言葉（core/online/ngwords.ts の prepareNgList に渡す） */
+export const NG_WORDS: string[] = (ngWordsJson as { words: string[] }).words;
