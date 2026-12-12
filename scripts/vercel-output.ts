@@ -26,6 +26,7 @@ async function main(): Promise<void> {
   cpSync(dist, join(out, 'static'), { recursive: true });
 
   const fn = join(out, 'functions', 'api', 'online.func');
+  // 関数は東京（hnd1）で動かす。保存先の Upstash も東京にして、やりとりを近くにする
   await build({
     configFile: false,
     root,
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
       rollupOptions: { output: { format: 'es', entryFileNames: 'index.mjs' } },
     },
   });
-  writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30 }, null, 2));
+  writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30, regions: ['hnd1'] }, null, 2));
 
   const config = {
     version: 3,
