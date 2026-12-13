@@ -4,7 +4,7 @@ import { containsNg, prepareNgList } from '../src/core/online/ngwords';
 import { buildCupSession, checkTeamName, replayCup, runReportOf, sanitizeTeam, teamStrength, type OnlineRunner, type OnlineTeam, type RaceTicket } from '../src/core/online/team';
 import type { EkidenDayViewer } from '../src/core/race/viewer';
 import { buildSoloSession, replaySolo, soloEntrantOf, soloReportOf, type SoloReport, type SoloTicket } from '../src/core/online/solo';
-import { SOLO_EVENTS, soloEvent } from '../src/core/race/solo';
+import { SOLO_EVENTS, soloEvent, soloPredict } from '../src/core/race/solo';
 import { parseSoloTicket, parseTicket } from '../src/core/services/online';
 import { generateRoster } from '../src/core/teams/generate';
 import { NG_WORDS, OB_TEAM, SPECIALS } from '../src/data';
@@ -183,6 +183,16 @@ describe('オンライン駅伝：API', () => {
 });
 
 describe('オンライン駅伝：個人種目', () => {
+  it('種目ごとに速いカードが変わる（スピード型は短い種目、スタミナ型は長い種目）', () => {
+    const rest = { guts: 80, stability: 80, judgment: 80, uphill: 80, downhill: 80, heatTolerance: 80, coldTolerance: 80 };
+    const speedy = { ...rest, speed: 95, stamina: 78 };
+    const steady = { ...rest, speed: 78, stamina: 95 };
+    expect(soloPredict(speedy, soloEvent('m1500'))).toBeLessThan(soloPredict(steady, soloEvent('m1500')));
+    expect(soloPredict(speedy, soloEvent('m5000'))).toBeLessThan(soloPredict(steady, soloEvent('m5000')));
+    expect(soloPredict(steady, soloEvent('half'))).toBeLessThan(soloPredict(speedy, soloEvent('half')));
+    expect(soloPredict(steady, soloEvent('marathon'))).toBeLessThan(soloPredict(speedy, soloEvent('marathon')));
+  });
+
   function setup(): ApiContext {
     const clock = { t: Date.UTC(2026, 11, 10, 3) };
     return { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };

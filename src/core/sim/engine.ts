@@ -101,6 +101,8 @@ export interface StartLegOptions {
   relayFromRunnerId?: string;
   /** その日の出来のばらつきの倍率（なければ 1。オンラインの個人種目は小さくして、実力どおりの集団のレースにする） */
   dayFormScale?: number;
+  /** 速さと持久力の重み（0〜1。持久力の割合）。あれば flatTime をこの重みで計算する（オンラインの個人種目） */
+  staminaWeight?: number;
 }
 
 export class RaceEngine {
@@ -127,7 +129,7 @@ export class RaceEngine {
     const bondBoost = o.relayFromRunnerId ? (p.bondWith?.[o.relayFromRunnerId] ?? 0) : 0;
     // 障害（3000m障害）：障害と水濠を越える分だけ遅くなる
     const steeple = course.steeple ? 1 + steepleSlow(a) : 1;
-    const vSus = ((course.distanceM / flatTime(a, legKm)) * conditionSpeedMul(p.condition) * (1 + dayForm) * (1 + bondBoost)) / steeple;
+    const vSus = ((course.distanceM / flatTime(a, legKm, o.staminaWeight)) * conditionSpeedMul(p.condition) * (1 + dayForm) * (1 + bondBoost)) / steeple;
 
     // ブレーキ：区間のはじめに「起きるかどうか」と「どこで起きるか」を決めておく
     const brakeP =

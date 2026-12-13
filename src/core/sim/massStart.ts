@@ -22,6 +22,8 @@ export interface MassStartInput {
   followChance?: number;
   /** その日の出来のばらつきの倍率（なければ 1） */
   dayFormScale?: number;
+  /** 速さと持久力の重み（なければ駅伝と同じ計算） */
+  staminaWeight?: number;
 }
 
 export interface MassStartRow extends IndividualResult {
@@ -56,6 +58,7 @@ export class MassStartSim {
         pacingShift: input.pacingShift ?? BALANCE.sim.massStartPacingShift,
         followChance: input.followChance ?? BALANCE.sim.massStartFollowChance,
         dayFormScale: input.dayFormScale,
+        staminaWeight: input.staminaWeight,
       });
     }
     this.engine.events.push({ t: 0, type: 'start', legIndex: 0 });

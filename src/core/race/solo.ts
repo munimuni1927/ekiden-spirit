@@ -70,7 +70,7 @@ export interface SoloSpec {
 
 /** その種目の予想タイム（平坦。障害は遅れを足す）。相手の中から種目に合う選手を選ぶのに使う */
 export function soloPredict(a: Ability, ev: SoloEventDef): number {
-  const t = flatTime(a, ev.km);
+  const t = flatTime(a, ev.km, S.staminaWeight[ev.id]);
   return ev.steeple ? t * (1 + steepleSlow(a)) : t;
 }
 

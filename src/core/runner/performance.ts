@@ -17,7 +17,12 @@ export function riegelK(stamina: number): number {
  * 平坦なコースを均等なペースで走ったときの予想タイム（秒）。
  * レースの「基本ペース」の元になる。
  */
-export function flatTime(ability: Pick<Ability, 'speed' | 'stamina'>, distanceKm: number): number {
+export function flatTime(ability: Pick<Ability, 'speed' | 'stamina'>, distanceKm: number, staminaWeight?: number): number {
+  // 種目ごとの重み（オンラインの個人種目）：速さと持久力を混ぜた「その種目の力」1つで、ふつうの型の選手として計算する
+  if (staminaWeight !== undefined) {
+    const r = ability.speed * (1 - staminaWeight) + ability.stamina * staminaWeight;
+    return flatTime({ speed: r, stamina: r }, distanceKm);
+  }
   // 5000m より短い：スピード型ほど速くなる指数（5000m ちょうどでは同じ値につながる）
   const k = distanceKm < 5 ? P.shortRiegelBase + P.shortRiegelPerGap * (ability.stamina - ability.speed) : riegelK(ability.stamina);
   const t = base5000Time(ability.speed) * Math.pow(distanceKm / 5, k);

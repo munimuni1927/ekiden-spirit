@@ -287,6 +287,7 @@ export class RaceSession {
           splitsKm: sp.splitsKm,
           followChance: BALANCE.online.solo.followChance,
           dayFormScale: BALANCE.online.solo.dayFormScale,
+          staminaWeight: BALANCE.online.solo.staminaWeight[sp.event.id],
         });
         this.teamList = sp.starters.map((t) => ({ teamId: t.teamId, ranked: true }));
         this.title = sp.title;
