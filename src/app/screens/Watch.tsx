@@ -353,6 +353,7 @@ export function WatchScreen() {
         onTogglePlay={R.togglePlay}
         onSpeed={R.setSpeed}
         onSkip={() => setConfirmSkip(true)}
+        onSkipToMe={R.canSkipToMe ? R.skipToMyTurn : undefined}
         onNextDay={R.nextDay}
         onResult={goResult}
       />

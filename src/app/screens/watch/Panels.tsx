@@ -320,6 +320,7 @@ export function Controls({
   onSkip,
   onNextDay,
   onResult,
+  onSkipToMe,
 }: {
   playing: boolean;
   done: boolean;
@@ -330,6 +331,8 @@ export function Controls({
   onSkip(): void;
   onNextDay(): void;
   onResult(): void;
+  /** 自分の選手が走り始めるところまで進める（出せるときだけ） */
+  onSkipToMe?: () => void;
 }) {
   return (
     <div className="controls">
@@ -337,7 +340,12 @@ export function Controls({
         {playing ? <IconPause size={26} /> : <IconPlay size={26} />}
       </IconButton>
       <Tabs onPanel label="再生速度" options={SPEEDS.map((s) => ({ id: s.id, label: s.label }))} value={String(speed)} onChange={(id) => onSpeed(Number(id) as Speed)} />
-      {done ? (
+      {/* 自分の選手がこのあと走るときは「結果へ」のかわりに「自分の番へ」（自分が走り終えたら「結果へ」にもどる） */}
+      {onSkipToMe && !done ? (
+        <Button variant="primary" className="controls__tome" onClick={onSkipToMe} aria-label="自分の番まで進める">
+          自分の番へ <IconSkip size={16} />
+        </Button>
+      ) : done ? (
         <Button variant="primary" className="controls__next" onClick={hasNext ? onNextDay : onResult}>
           {hasNext ? '復路へ' : '結果へ'}
         </Button>

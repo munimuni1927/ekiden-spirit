@@ -117,3 +117,27 @@ describe('予選会・選考会を観戦する', () => {
     expect(s.qualifierResult()!.teams.filter((t) => t.passed)).toHaveLength(7);
   });
 });
+
+describe('自分の番へ（runsLater）', () => {
+  it('駅伝：あとの区間の選手は走り始めるまで true、走り始めたら false。1区の選手ははじめから false', () => {
+    const s = new RaceSession({ world: WORLD, choice: 'izumo', season: 2026, seed: 'me' });
+    s.prepare();
+    const order = s.myOrder();
+    const v = s.start();
+    v.advance(0);
+    expect(v.runsLater(order[0])).toBe(false);
+    expect(v.runsLater(order[2])).toBe(true);
+    let n = 0;
+    while (!v.done && !v.controlState(order[2]) && n++ < 100000) v.advance(1);
+    expect(v.controlState(order[2])).not.toBeNull();
+    expect(v.runsLater(order[2])).toBe(false);
+    expect(v.runsLater('nobody')).toBe(false);
+  });
+
+  it('予選会（一斉スタート）は false', () => {
+    const s = new RaceSession({ world: WORLD, choice: 'hakone-qualifier', season: 2026, seed: 'me' });
+    s.prepare();
+    const v = s.start();
+    expect(v.runsLater(s.myOrder()[0] ?? 'x')).toBe(false);
+  });
+});

@@ -207,6 +207,11 @@ export class RaceEngine {
     return true;
   }
 
+  /** その選手（runnerId）がもう走り始めた（走り終えた）か */
+  hasStarted(runnerId: string): boolean {
+    return this.active.some((x) => x.p.runnerId === runnerId && x.startT <= this.t) || this.finished.some((x) => x.p.runnerId === runnerId);
+  }
+
   /** 今走っている、その選手（runnerId）の区間 */
   private runningOf(runnerId: string): LegRunner | null {
     return this.active.find((x) => x.p.runnerId === runnerId && x.finishT === null && x.startT <= this.t) ?? null;

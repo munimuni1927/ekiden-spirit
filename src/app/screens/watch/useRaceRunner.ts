@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSe } from '../../audio/sound';
 import { describeEvent, isNotable } from '../../../core/commentary/commentary';
 import { Rng } from '../../../core/rng';
-import { QualifierViewer, type LiveStanding, type RaceViewer } from '../../../core/race/viewer';
+import { HeatsViewer, QualifierViewer, type LiveStanding, type RaceViewer } from '../../../core/race/viewer';
 import { formatTime } from '../../../core/runner/performance';
 import type { ControlState, Directive, RaceEvent, RunnerCommand } from '../../../core/types/race';
 import { COMMENTARY } from '../../../data';
@@ -383,8 +383,9 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
       const turnKey = control ? `${v.dayLabel}:${myRow?.sectionNo ?? ''}` : null;
       if (turnKey && R.turnShownFor !== turnKey && R.inited) {
         R.turnShownFor = turnKey;
-        // スタートから自分が走る（予選会・1区など）ときは知らせない。スタートの操作がそのまま出番になる
-        if (v.t > 0) {
+        // スタートから自分が走る（予選会・1区・1組目など）ときは知らせない。スタートの操作がそのまま出番になる
+        // （選考会は組ごとに時計が0にもどるので、2組目より後は組の番号で見る）
+        if (v.t > 0 || (v instanceof HeatsViewer && v.sim.heatIndex > 0)) {
           setPlaying(false);
           setMyTurn(true);
           force = true;
@@ -561,10 +562,13 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     clearTimers();
     [2, 1].forEach((n, i) =>
       R.timers.push(
-        window.setTimeout(() => {
-          setCountdown(n);
-          playSe('count');
-        }, COUNT_STEP_MS * (i + 1)),
+        window.setTimeout(
+          () => {
+            setCountdown(n);
+            playSe('count');
+          },
+          COUNT_STEP_MS * (i + 1),
+        ),
       ),
     );
     R.timers.push(
@@ -584,11 +588,14 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     setPlaying((p) => !p);
   }, [viewer, started, countdown, start]);
 
-  const setSpeed = useCallback((s: Speed) => {
-    setSpeedState(s);
-    speedRef.current = s;
-    void useGame.getState().setRaceSpeed(s);
-  }, [R]);
+  const setSpeed = useCallback(
+    (s: Speed) => {
+      setSpeedState(s);
+      speedRef.current = s;
+      void useGame.getState().setRaceSpeed(s);
+    },
+    [R],
+  );
 
   const directive = useCallback(
     (kind: Directive) => {
@@ -642,6 +649,32 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     setPlaying(false);
   }, [entry, R, handleEvents, refresh]);
 
+  /** 自分の選手が走り始めるところまで一気に進める（そこで止まって「あなたの出番！」が出る） */
+  const skipToMyTurn = useCallback(() => {
+    if (!viewer || !controlId || countdown !== null) return;
+    setPlaying(false);
+    window.setTimeout(() => {
+      if (!started) {
+        setStarted(true);
+        handleEvents(viewer, R.pending);
+        R.pending = [];
+      }
+      // 1秒ずつ進めて、走り始めた秒で止める（駅伝の4区でも数万回なので一瞬で終わる）
+      let n = 0;
+      while (!viewer.done && !viewer.controlState(controlId) && n < 200000) {
+        handleEvents(viewer, viewer.advance(1));
+        n++;
+      }
+      R.snapId += 1;
+      R.changes.clear();
+      R.prevRank = new Map();
+      refresh(viewer, true);
+      setSnapId(R.snapId);
+    }, 30);
+  }, [viewer, controlId, countdown, started, handleEvents, refresh, R]);
+  /** 「自分の番へ」を出せるか（この日・この組のあとで自分の選手が走る） */
+  const canSkipToMe = !!viewer && !!controlId && !myTurn && !!snap && !snap.control && viewer.runsLater(controlId);
+
   /** 結果までスキップして結果画面へ */
   const skipToResult = useCallback(
     (race: string, season: number) => {
@@ -654,5 +687,28 @@ export function useRaceRunner(entry: SessionEntry, ready: boolean, opts: RunnerO
     [entry, myTeamId],
   );
 
-  return { viewer, started, playing, countdown, speed, snap, flash, snapId, live, info, myTeamId, start, togglePlay, setSpeed, directive, nextDay, skipToResult, command, myTurn, goMyTurn };
+  return {
+    viewer,
+    started,
+    playing,
+    countdown,
+    speed,
+    snap,
+    flash,
+    snapId,
+    live,
+    info,
+    myTeamId,
+    start,
+    togglePlay,
+    setSpeed,
+    directive,
+    nextDay,
+    skipToResult,
+    command,
+    myTurn,
+    goMyTurn,
+    skipToMyTurn,
+    canSkipToMe,
+  };
 }

@@ -94,6 +94,8 @@ export interface RaceViewer {
   command(runnerId: string, kind: RunnerCommand): boolean;
   /** 自分の選手の今の状態。走っていなければ null */
   controlState(runnerId: string): ControlState | null;
+  /** 自分の選手が、このレース（その日・その組）でこのあと走る（まだ走り始めていない）か。「自分の番へ」の判定に使う */
+  runsLater(runnerId: string): boolean;
   board(): QualifierBoard | null;
   /** そのチームの今の先頭との差（実況用） */
   gapOf(teamId: string): number;
@@ -320,6 +322,12 @@ export class EkidenDayViewer implements RaceViewer {
     return this.sim.engine.controlState(runnerId);
   }
 
+  runsLater(runnerId: string): boolean {
+    if (this.done) return false;
+    // その日の最初の区間（1区・6区）はスタートの号砲から走るので、飛ばす先がない
+    return this.sim.cfg.teams.some((t) => t.runners.some((r, i) => i > 0 && r.runnerId === runnerId)) && !this.sim.engine.hasStarted(runnerId);
+  }
+
   board(): QualifierBoard | null {
     return null;
   }
@@ -332,11 +340,7 @@ export class EkidenDayViewer implements RaceViewer {
 
 // ---------------------------------------------------------------- 一斉スタート（個人の順位表）
 
-function individualStandings(
-  runners: readonly LegRunner[],
-  table: GapTable,
-  rankedTeams: ReadonlySet<string> | null,
-): LiveStanding[] {
+function individualStandings(runners: readonly LegRunner[], table: GapTable, rankedTeams: ReadonlySet<string> | null): LiveStanding[] {
   const sorted = [...runners].sort((a, b) => {
     const af = a.finishT !== null;
     const bf = b.finishT !== null;
@@ -451,6 +455,11 @@ export class QualifierViewer implements RaceViewer {
 
   controlState(runnerId: string): ControlState | null {
     return this.sim.sim.engine.controlState(runnerId);
+  }
+
+  /** 一斉スタートなので、みんなはじめから走っている */
+  runsLater(): boolean {
+    return false;
   }
 
   directive(): boolean {
@@ -580,6 +589,13 @@ export class HeatsViewer implements RaceViewer {
 
   controlState(runnerId: string): ControlState | null {
     return this.sim.current?.engine.controlState(runnerId) ?? null;
+  }
+
+  /** あとの組に自分の選手がいる */
+  runsLater(runnerId: string): boolean {
+    if (this.done) return false;
+    const now = this.sim.heatIndex;
+    return this.sim.input.teams.some((t) => t.heats.some((h, i) => i > now && h.some((p) => p.runnerId === runnerId)));
   }
 
   directive(): boolean {

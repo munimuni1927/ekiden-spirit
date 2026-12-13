@@ -1600,6 +1600,35 @@ a.link-row {
   padding: 0 var(--sp-2);
   font-size: var(--fs-sm);
 }
+.controls__tome {
+  margin-left: auto;
+  width: auto;
+  white-space: nowrap;
+}
+.controls__tome .btn__label {
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+/* せまい画面で「自分の番へ」が出ているときは、速さの切りかえを縮めて1行に収める */
+@media (max-width: 419px) {
+  .controls:has(.controls__tome) {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2) env(safe-area-inset-bottom);
+  }
+  .controls:has(.controls__tome) .tabs {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .controls__tome .btn__label {
+    padding: 0 var(--sp-2);
+  }
+}
+@media (max-width: 359px) {
+  .controls__tome svg {
+    display: none;
+  }
+}
 .controls__next {
   min-width: 112px;
   flex: 1;
