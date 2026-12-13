@@ -15,7 +15,7 @@ function rand(): number {
   return seed / 2 ** 32;
 }
 
-const PRIORITY = ['つぎへ', 'つづける', '決定', '練習する', '出場', 'スタート', '結果', '大会へ', '観戦', '選ぶ', 'この', 'OK', 'はい', '閉じる'];
+const PRIORITY = ['つぎへ', 'つづける', '決定', '練習する', '出場', 'スタート', '自分の番', '走り出す', '結果', '大会へ', '観戦', '選ぶ', 'この', 'OK', 'はい', '閉じる'];
 const AVOID = ['タイトル', 'あきらめ', 'やめる', '削除', '消す', '最初から', 'リセット', '広告'];
 
 const server = await createServer({ server: { port: 5298, strictPort: true }, logLevel: 'error' });

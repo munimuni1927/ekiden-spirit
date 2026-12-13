@@ -35,6 +35,10 @@ export function MyPageScreen() {
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
   const [name, setName] = useState(save.teamName ?? '');
+  // この画面で再読み込みしたときは、セーブを読み終えてから名前を入れる
+  useEffect(() => {
+    if (loaded) setName(useGame.getState().save.teamName ?? '');
+  }, [loaded]);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<StatusData | null>(null);
   const [offline, setOffline] = useState(false);

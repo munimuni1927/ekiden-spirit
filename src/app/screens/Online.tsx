@@ -56,6 +56,8 @@ function leftText(endMs: number): string {
 }
 
 export function OnlineScreen() {
+  // セーブ（端末の番号・カード・チーム名）を読み終わるまで待つ（この画面で再読み込みしたとき、読む前に問い合わせて「未登録」に見えていた）
+  const loaded = useGame((s) => s.loaded);
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
   const online = save.online;
@@ -83,8 +85,8 @@ export function OnlineScreen() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (loaded) void refresh();
+  }, [loaded, refresh]);
 
   const registered = !!status?.myTeam;
 
@@ -177,7 +179,7 @@ export function OnlineScreen() {
         ) : tab === 'solo' ? (
           <SoloPanel status={status} event={soloEv} setEvent={setSoloEv} onRun={(ev, r, label) => void runSolo(ev, r, label)} disabled={!!busy} />
         ) : tab === 'team' ? (
-          <TeamPanel status={status} onDone={() => void refresh().then(() => setTab('cup'))} onRemoved={() => void refresh()} setBusy={setBusy} />
+          <TeamPanel key={loaded ? 'loaded' : 'wait'} status={status} onDone={() => void refresh().then(() => setTab('cup'))} onRemoved={() => void refresh()} setBusy={setBusy} />
         ) : (
           <RankingPanel
             pid={online?.pid ?? null}
