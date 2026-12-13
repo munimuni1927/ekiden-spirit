@@ -35,9 +35,9 @@
 - フェーズ4-11（はじめての人向けの説明：育成・監督のはじめと、はじめて自分で走るときに短い案内）：完了。画面は docs/ui-design.md 5-22、文は src/app/lib/guides.ts
 - フェーズ5-1（公開と収益化：AdSense のリワード広告のしくみ、プライバシーポリシー・利用規約、PWA）：完了。仕様と公開の手順は docs/spec.md の 6-7。公開先は https://ekispi.munimuniq.com 。広告の番号は .env、本物の広告への切りかえは .env.production の VITE_ADSENSE_LIVE=1（AdSense の審査待ち）
 - フェーズ5-2（Capacitor でスマホアプリ：iPhone・Android。AdMob のリワード広告、端末の保存場所）：形は完成、実機の確認待ち。仕様と作り方は docs/spec.md の 6-8、本体は src/platform/capacitor/、アプリは android/・ios/
-- フェーズ5-3（オンライン駅伝：OBカードのチームを登録して、ほかの人のチームと週替わりのニューイヤー駅伝を走る・ランキング）：できた、公開の準備待ち（Vercel で Upstash Redis をつなぐ）。仕様は docs/spec.md の 6-9、画面は docs/ui-design.md 5-23、本体は src/core/online/、サーバーは server/online/
-- フェーズ5-4（オンラインの個人種目：1500m〜マラソンの7種目、選手カード1枚から（チームの登録なし）自分で操作、種目ごとのランキング）：できた。仕様は docs/spec.md の 6-10、画面は docs/ui-design.md 5-24、本体は src/core/race/solo.ts と src/core/online/solo.ts
-- フェーズ5-5（自分のチーム名（OB駅伝・オンライン）、マイページ、ランキングを主役に見やすく）：できた。仕様は docs/spec.md の 6-11、画面は docs/ui-design.md 5-25、マイページは src/app/screens/MyPage.tsx
+- フェーズ5-3（オンライン駅伝：OBカードのチームを登録して、ほかの人のチームと週替わりのニューイヤー駅伝を走る・ランキング）：完了、公開済み（Vercel の関数（東京）＋ Upstash Redis（東京））。仕様は docs/spec.md の 6-9、画面は docs/ui-design.md 5-23、本体は src/core/online/、サーバーは server/online/
+- フェーズ5-4（オンラインの個人種目：1500m〜マラソンの7種目、選手カード1枚から（チームの登録なし）自分で操作、種目ごとのランキング）：完了、公開済み。仕様は docs/spec.md の 6-10、画面は docs/ui-design.md 5-24、本体は src/core/race/solo.ts と src/core/online/solo.ts
+- フェーズ5-5（自分のチーム名（OB駅伝・オンライン）、マイページ、ランキングを主役に見やすく）：完了、公開済み。仕様は docs/spec.md の 6-11、画面は docs/ui-design.md 5-25、マイページは src/app/screens/MyPage.tsx
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
