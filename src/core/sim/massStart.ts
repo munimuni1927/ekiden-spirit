@@ -18,6 +18,10 @@ export interface MassStartInput {
   detailedEvents?: boolean;
   /** 前半の様子見（なければ balance の massStartPacingShift） */
   pacingShift?: number;
+  /** ついて行こうとする確率（なければ balance の massStartFollowChance） */
+  followChance?: number;
+  /** その日の出来のばらつきの倍率（なければ 1） */
+  dayFormScale?: number;
 }
 
 export interface MassStartRow extends IndividualResult {
@@ -50,7 +54,8 @@ export class MassStartSim {
         checkpointsM: cps,
         directives: 0,
         pacingShift: input.pacingShift ?? BALANCE.sim.massStartPacingShift,
-        followChance: BALANCE.sim.massStartFollowChance,
+        followChance: input.followChance ?? BALANCE.sim.massStartFollowChance,
+        dayFormScale: input.dayFormScale,
       });
     }
     this.engine.events.push({ t: 0, type: 'start', legIndex: 0 });

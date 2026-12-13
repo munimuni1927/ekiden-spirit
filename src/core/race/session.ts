@@ -3,6 +3,7 @@
  *   大会と年度を選ぶ → prepare()（出場校とオーダーを決める。前段の予選会などは裏で走らせる）
  *   → 自分のチームを選ぶ・オーダーを入れ替える → start() で観戦 → （箱根は）nextDay() → 結果
  */
+import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { generateRoster, rollCondition, type University } from '../teams/generate';
 import type { EkidenData, WorldRaceData } from '../types/data';
@@ -276,7 +277,17 @@ export class RaceSession {
       case 'online-solo': {
         const sp = solo!;
         this.edition = 1;
-        this.hq = new HakoneQualifierSim({ seed: this.seed, data: sp.data, edition: 1, teams: sp.starters, specials: w.specialsMap, course: sp.course, splitsKm: sp.splitsKm });
+        this.hq = new HakoneQualifierSim({
+          seed: this.seed,
+          data: sp.data,
+          edition: 1,
+          teams: sp.starters,
+          specials: w.specialsMap,
+          course: sp.course,
+          splitsKm: sp.splitsKm,
+          followChance: BALANCE.online.solo.followChance,
+          dayFormScale: BALANCE.online.solo.dayFormScale,
+        });
         this.teamList = sp.starters.map((t) => ({ teamId: t.teamId, ranked: true }));
         this.title = sp.title;
         break;

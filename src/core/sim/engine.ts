@@ -99,6 +99,8 @@ export interface StartLegOptions {
   followChance?: number;
   /** ふつうの中継でタスキを渡した選手（絆リレーの判定に使う） */
   relayFromRunnerId?: string;
+  /** その日の出来のばらつきの倍率（なければ 1。オンラインの個人種目は小さくして、実力どおりの集団のレースにする） */
+  dayFormScale?: number;
 }
 
 export class RaceEngine {
@@ -120,7 +122,7 @@ export class RaceEngine {
     const st = staticEffects(effects);
     const rng = this.rng;
 
-    const dayForm = rng.normal(0, S.dayFormSdBase + S.dayFormSdScale * (1 - a.stability / 100));
+    const dayForm = rng.normal(0, (S.dayFormSdBase + S.dayFormSdScale * (1 - a.stability / 100)) * (o.dayFormScale ?? 1));
     // 絆リレー：絆の強い仲間からタスキを受けると、その区間だけ少し速くなる（乱数は使わない）
     const bondBoost = o.relayFromRunnerId ? (p.bondWith?.[o.relayFromRunnerId] ?? 0) : 0;
     // 障害（3000m障害）：障害と水濠を越える分だけ遅くなる

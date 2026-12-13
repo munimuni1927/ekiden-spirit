@@ -97,6 +97,9 @@ export interface HakoneQualifierInput {
   course?: LegCourse;
   /** 通過タイムを取る地点（km）。なければ予選会と同じ */
   splitsKm?: number[];
+  /** 一斉スタートの走り方の上書き（オンラインの個人種目） */
+  followChance?: number;
+  dayFormScale?: number;
 }
 
 /** 箱根駅伝予選会（観戦用に少しずつ進められるクラス） */
@@ -123,6 +126,8 @@ export class HakoneQualifierSim {
       specials: input.specials,
       checkpointsKm: this.splitsKm,
       detailedEvents: false,
+      followChance: input.followChance,
+      dayFormScale: input.dayFormScale,
     });
   }
 

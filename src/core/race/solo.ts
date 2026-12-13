@@ -9,7 +9,8 @@ import { flatTime, steepleSlow } from '../runner/performance';
 import { estimatePbs, generateAbility, generateName, type University } from '../teams/generate';
 import type { WorldRaceData } from '../types/data';
 import type { LegCourse, SimParticipant } from '../types/race';
-import type { Ability, Runner } from '../types/runner';
+import { ABILITY_KEYS, type Ability, type Runner } from '../types/runner';
+import { clampStat } from '../runner/ability';
 import type { WorldData } from './season';
 
 const S = BALANCE.online.solo;
@@ -99,6 +100,50 @@ function soloSplits(ev: SoloEventDef): number[] {
   return out;
 }
 
+/** i 番目（0がいちばん強い）の架空の選手の狙う強さ。上位 topShare は狭い幅に集め、残りは fieldBottom まで等しく下げる */
+function invitedLevel(i: number, fill: number): number {
+  const top = Math.max(1, Math.min(fill, Math.ceil(fill * S.topShare)));
+  if (i < top) return S.fieldTop - (top > 1 ? (S.topBand * i) / (top - 1) : 0);
+  const rest = fill - top;
+  const from = S.fieldTop - S.topBand - (S.fieldTop - S.topBand - S.fieldBottom) / Math.max(1, rest);
+  return rest > 1 ? from - ((from - S.fieldBottom) * (i - top)) / (rest - 1) : from;
+}
+
+/** 架空の選手の能力：速さと持久力の平均を狙った強さに近づけ（飛びぬけた選手を出さない）、型の差は invitedTypeGap まで */
+function invitedAbility(rng: Rng, level: number): Ability {
+  const a = generateAbility(rng, level);
+  const target = level + rng.normal(0, S.invitedSd);
+  const shift = target - (a.speed + a.stamina) / 2;
+  const gap = Math.max(-S.invitedTypeGap, Math.min(S.invitedTypeGap, a.speed - a.stamina));
+  const out = { ...a };
+  for (const k of ABILITY_KEYS) out[k] = clampStat(a[k] + shift);
+  out.speed = clampStat(target + gap / 2);
+  out.stamina = clampStat(target - gap / 2);
+  return out;
+}
+
+/** 能力の全部を shift だけ上げ下げする（型の差はそのまま） */
+function shiftAbility(a: Ability, shift: number): Ability {
+  const out = { ...a };
+  for (const k of ABILITY_KEYS) out[k] = clampStat(a[k] + shift);
+  return out;
+}
+
+/** 目安のタイムが want にいちばん近くなるように、能力を全体に上げ下げする（上位集団の選手をそろえる） */
+function fitToTime(a: Ability, ev: SoloEventDef, want: number): Ability {
+  let best = a;
+  let err = Infinity;
+  for (let s = -15; s <= 15; s++) {
+    const b = shiftAbility(a, s);
+    const e = Math.abs(soloPredict(b, ev) - want);
+    if (e < err) {
+      err = e;
+      best = b;
+    }
+  }
+  return best;
+}
+
 /** 世界大会と同じ形のデータ（観戦・結果の画面がそのまま使える） */
 function soloData(ev: SoloEventDef, title: string): WorldRaceData {
   const track = ev.surface === 'track';
@@ -147,9 +192,15 @@ export function buildSoloSpec(world: WorldData, input: { event: SoloEventId; see
     starters.push({ teamId, runners: [{ runnerId: r.id, teamId, name: r.name, ability: r.ability, specials: r.specials, condition: 0 }] });
   };
   for (const e of players) add(e.teamId, e.teamName, e.color, e.runner, {});
+  // 上位集団は、目安のタイムが「いちばん強い人」から topTimeBand の幅に入るようにそろえる（種目ごとに。1人だけ独走しないように）
+  const shiftEv = S.fieldShift[ev.id] ?? 0;
+  const top = Math.max(1, Math.min(fill, Math.ceil(fill * S.topShare)));
+  // 目安：全部の能力が fieldTop の選手のタイム
+  const tTop = soloPredict(Object.fromEntries(ABILITY_KEYS.map((k) => [k, S.fieldTop])) as unknown as Ability, ev);
   for (let i = 0; i < fill; i++) {
-    const level = (fill > 1 ? S.fieldTop - ((S.fieldTop - S.fieldBottom) * i) / (fill - 1) : S.fieldTop) + (S.fieldShift[ev.id] ?? 0);
-    const ability = generateAbility(rng, level);
+    const level = invitedLevel(i, fill) + shiftEv;
+    let ability = invitedAbility(rng, level);
+    if (i < top) ability = fitToTime(ability, ev, tTop * (1 + (top > 1 ? (S.topTimeBand * i) / (top - 1) : 0)));
     const corp = corps.length > 0 ? corps[i % corps.length] : null;
     const id = `sf-${ev.id}-${i + 1}`;
     add(id, corp?.name ?? '招待選手', corp?.color ?? '#6b7280', { id, name: generateName(rng, world.names, used), ability, specials: [] }, estimatePbs(rng, ability));
