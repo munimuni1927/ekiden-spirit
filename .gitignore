@@ -7,3 +7,4 @@ screenshots
 scripts/.fuzz-crash-save.json
 scripts/tmp
 .vercel
+/ios-share/

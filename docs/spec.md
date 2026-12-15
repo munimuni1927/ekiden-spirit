@@ -675,7 +675,7 @@ interface AdRewardLedger {   // セーブデータに保存
 - **作り方**
   - 中身を変えたら `npm run cap:sync`（ビルドしてアプリに写す）
   - Android：Android Studio を入れて `npm run cap:android`（Android Studio が開く）→ ▶ で実機かエミュレーターに入れる。ストア用は Build → Generate Signed App Bundle（鍵のファイルはなくさない・Git に入れない）
-  - iPhone：Mac で `npm install` → `npx cap sync ios` → `npx cap open ios`（Xcode）。Signing でチームを選んで実機へ。追加のライブラリは Swift Package Manager（CocoaPods は要らない）
+  - iPhone：Mac で `npm install` → `npm run build` → `npx cap sync ios` → `npx cap open ios`（Xcode）。Windows で作るときは `npm run build` → `npx cap sync ios` のあと、ソース一式（`ios/App/App/public` を入れて、node_modules は除く）を zip にして Mac へ（置き場所は `ios-share/`。Git には入れない）。Signing でチームを選んで実機へ。追加のライブラリは Swift Package Manager（CocoaPods は要らない）
 - **ストアに出すまで**
   1. AdMob で「えきすぴ」を Android・iOS の2つのアプリとして登録し、リワード広告ユニットを作る → 番号を上の場所に入れる
   2. 実機で遊んで確かめる（画面のふち・戻るボタン・セーブ・テスト広告・音）
