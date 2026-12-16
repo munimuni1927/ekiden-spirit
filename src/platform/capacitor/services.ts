@@ -45,6 +45,46 @@ export interface AdMobOptions {
 
 type AdMobModule = typeof import('@capacitor-community/admob');
 
+/** アプリが前面に来てから追跡の確認を出すまでの待ち（ミリ秒）。すぐ聞くと iOS が画面を出さずに無視することがあるため */
+const TRACKING_ASK_DELAY_MS = 600;
+
+/**
+ * iPhone の追跡の許可（App Tracking Transparency）を聞く。
+ * iOS はアプリが前面で動いている（active）ときしか確認の画面を出さず、起動の直後だと黙って無視して「未定」のまま返すことがある。
+ * そこで active になってから少し待って聞き、それでも未定なら、次にアプリが前面に来たときにもう一度聞く。
+ * 一度答えたら（許可・拒否・設定でオフ）iOS は二度と画面を出さないので、何もしない。
+ */
+async function askTrackingWhenActive(AdMob: AdMobModule['AdMob']): Promise<void> {
+  try {
+    const { App } = await import('@capacitor/app');
+    let asking = false;
+    const ask = async (): Promise<boolean> => {
+      if (asking) return false;
+      asking = true;
+      try {
+        if ((await AdMob.trackingAuthorizationStatus()).status !== 'notDetermined') return true;
+        if (!(await App.getState()).isActive) return false;
+        await new Promise((r) => setTimeout(r, TRACKING_ASK_DELAY_MS));
+        await AdMob.requestTrackingAuthorization();
+        return (await AdMob.trackingAuthorizationStatus()).status !== 'notDetermined';
+      } catch {
+        return true; // 古い iOS など：聞けないので、あきらめる
+      } finally {
+        asking = false;
+      }
+    };
+    if (await ask()) return;
+    const handle = await App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) return;
+      void ask().then((done) => {
+        if (done) void handle.remove();
+      });
+    });
+  } catch {
+    // App プラグインが使えないときは何もしない
+  }
+}
+
 /**
  * AdMob のリワード広告。
  * 起動時に初期化と同意の確認（ヨーロッパなどで必要な UMP の同意画面）をして、広告を1本読み込んでおく。
@@ -78,14 +118,7 @@ export class AdMobAdService implements AdService {
         // 同意の確認に失敗しても、広告を読み込めるかは AdMob 側が決める
       }
       // iPhone：追跡の許可（断られても、追跡しない広告が出る）
-      if (this.opts.platform === 'ios') {
-        try {
-          const { status } = await AdMob.trackingAuthorizationStatus();
-          if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
-        } catch {
-          // 古い iOS などでは何もしない
-        }
-      }
+      if (this.opts.platform === 'ios') await askTrackingWhenActive(AdMob);
       this.mod = mod;
       void this.preload();
       return true;
