@@ -127,6 +127,19 @@ export function ResultScreen() {
         ];
   const tab: Tab = tabRaw && tabs.some((t) => t.id === tabRaw) ? tabRaw : tabs[0].id;
 
+  // 結果画面を出るときは、ボタンの行き先へ進む前にインタースティシャル広告をはさむ（間隔のルールで出ないことが多い。spec 6-12）。
+  // 広告を待つあいだにもう一度押されないように、ボタンを止める
+  const [leaving, setLeaving] = useState(false);
+  const leave = (go: () => void) => () => {
+    if (leaving) return;
+    setLeaving(true);
+    void useGame
+      .getState()
+      .adBreak('race_result')
+      .then(go)
+      .finally(() => setLeaving(false));
+  };
+
   const again = () => {
     dropEntry(entry.key);
     navigate(session.ekidenData ? 'order' : 'watch', { race: p.choice, season: p.season, team: myTeamId });
@@ -315,45 +328,52 @@ export function ResultScreen() {
       <div className="result__actions">
         {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
         {fromSuccess ? (
-          <Button variant="primary" onClick={goBackToSuccess}>
+          <Button variant="primary" disabled={leaving} onClick={leave(goBackToSuccess)}>
             つづける
           </Button>
         ) : fromManager ? (
-          <Button variant="primary" onClick={goBackToManager}>
+          <Button variant="primary" disabled={leaving} onClick={leave(goBackToManager)}>
             監督室にもどる
           </Button>
         ) : fromOnline || solo ? (
           // オンライン（個人種目は読み込みなおしたあとも、大会選択には行けないのでここ）
           <>
-            <Button onClick={() => navigate('modes')}>モード選択へ</Button>
+            <Button disabled={leaving} onClick={leave(() => navigate('modes'))}>
+              モード選択へ
+            </Button>
             <Button
               variant="primary"
-              disabled={onlineRun?.sending}
-              onClick={() => {
+              disabled={onlineRun?.sending || leaving}
+              onClick={leave(() => {
                 useOnline.getState().setRun(null);
                 navigate('online');
-              }}
+              })}
             >
               オンライン駅伝にもどる
             </Button>
           </>
         ) : fromOb ? (
           <>
-            <Button onClick={() => navigate('modes')}>モード選択へ</Button>
+            <Button disabled={leaving} onClick={leave(() => navigate('modes'))}>
+              モード選択へ
+            </Button>
             <Button
               variant="primary"
-              onClick={() => {
+              disabled={leaving}
+              onClick={leave(() => {
                 useGame.getState().setObRaceKey(null);
                 navigate('ob');
-              }}
+              })}
             >
               OB駅伝にもどる
             </Button>
           </>
         ) : (
           <>
-            <Button onClick={again}>もう一度観る</Button>
-            <Button variant="primary" onClick={toSelect}>
+            <Button disabled={leaving} onClick={leave(again)}>
+              もう一度観る
+            </Button>
+            <Button variant="primary" disabled={leaving} onClick={leave(toSelect)}>
               大会選択へ
             </Button>
           </>

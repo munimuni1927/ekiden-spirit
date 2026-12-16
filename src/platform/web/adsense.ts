@@ -6,13 +6,14 @@
  * - 出せる広告があるかは、実際に adBreak を呼ぶまで分からない。無ければ adBreakDone が「viewed 以外」で返るので unavailable にする
  * - 広告ブロックなどでコードが読めないとき、isAvailable は false（画面に広告ボタンを出さない）
  * - プレイヤーが「見る」を押したときだけ呼ぶ（AdBox の確認 → watchAd → showRewarded）
+ * - インタースティシャル（type: 'next'）は大会の結果画面を出るときだけ（spec 6-12）。Google 側でも回数をしぼるので、出ないことも多い
  */
-import type { AdPlacement, AdService, AdShowResult } from '../../core/services/ad';
+import type { AdPlacement, AdService, AdShowResult, InterstitialPlacement } from '../../core/services/ad';
 
 interface PlacementInfo {
   breakStatus?: string;
 }
-interface AdBreakOptions {
+interface RewardBreakOptions {
   type: 'reward';
   name: string;
   beforeAd?(): void;
@@ -22,6 +23,14 @@ interface AdBreakOptions {
   adViewed(): void;
   adBreakDone(info: PlacementInfo): void;
 }
+interface NextBreakOptions {
+  type: 'next';
+  name: string;
+  beforeAd?(): void;
+  afterAd?(): void;
+  adBreakDone(info: PlacementInfo): void;
+}
+type AdBreakOptions = RewardBreakOptions | NextBreakOptions;
 interface AdConfigOptions {
   preloadAdBreaks?: 'on' | 'auto';
   sound?: 'on' | 'off';
@@ -45,6 +54,8 @@ export interface AdSenseOptions {
 
 /** 準備ができるまで待つ最長の時間（これを過ぎたら「出せない」扱い） */
 const READY_TIMEOUT_MS = 6000;
+/** インタースティシャルの返事を待つ最長の時間。返事が無くても画面の移動を止めない */
+const NEXT_TIMEOUT_MS = 4000;
 
 export class AdSenseH5AdService implements AdService {
   private ready: Promise<boolean>;
@@ -81,6 +92,34 @@ export class AdSenseH5AdService implements AdService {
 
   async isAvailable(_placement: AdPlacement): Promise<boolean> {
     return this.ready;
+  }
+
+  async showInterstitial(placement: InterstitialPlacement): Promise<{ shown: boolean }> {
+    if (!(await this.ready)) return { shown: false };
+    const w = window as AdsWindow;
+    return new Promise<{ shown: boolean }>((resolve) => {
+      let started = false;
+      let done = false;
+      const finish = (shown: boolean) => {
+        if (done) return;
+        done = true;
+        resolve({ shown });
+      };
+      w.adBreak!({
+        type: 'next',
+        name: placement,
+        beforeAd: () => {
+          started = true;
+          this.opts.onPause?.();
+        },
+        afterAd: () => this.opts.onResume?.(),
+        adBreakDone: (info) => finish(info?.breakStatus === 'viewed' || info?.breakStatus === 'dismissed'),
+      });
+      // 広告が始まらないまま返事が来ないときは、出なかったことにして先へ進める
+      window.setTimeout(() => {
+        if (!started) finish(false);
+      }, NEXT_TIMEOUT_MS);
+    });
   }
 
   async showRewarded(placement: AdPlacement): Promise<AdShowResult> {

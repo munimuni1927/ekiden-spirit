@@ -10,7 +10,8 @@ import type { RaceChoice } from '../../core/race/session';
 import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type SaveData } from '../../core/save/save';
 import { applyBundle, makeBundle, type TransferBundle, type TransferMode } from '../../core/save/transfer';
 import { encodeTransfer } from '../lib/transferCode';
-import type { AdPlacement } from '../../core/services/ad';
+import type { AdPlacement, InterstitialPlacement } from '../../core/services/ad';
+import { canShowInterstitial, newInterstitialClock, recordInterstitial, recordRewardedForInterstitial } from '../../core/ads/interstitial';
 import { SuccessGame, type RaceOutcome } from '../../core/success/game';
 import { ManagerGame } from '../../core/manager/game';
 import type { ManagerRaceResult } from '../../core/types/manager';
@@ -34,13 +35,14 @@ const AD_TEST = typeof location !== 'undefined' && /[?&]adtest=1/.test(location.
 const AD_LIVE = import.meta.env.VITE_ADSENSE_LIVE === '1';
 /**
  * アプリ版（iPhone・Android）では AdMob と端末の保存場所を使う。
- * 広告の番号は .env の VITE_ADMOB_REWARDED_ANDROID / _IOS、本物の広告は .env.production の VITE_ADMOB_LIVE=1（それまではテスト広告）
+ * 広告の番号は .env の VITE_ADMOB_REWARDED_ANDROID / _IOS（インタースティシャルは VITE_ADMOB_INTERSTITIAL_ANDROID / _IOS）、本物の広告は .env.production の VITE_ADMOB_LIVE=1（それまではテスト広告）
  */
 const NATIVE = Capacitor.isNativePlatform();
 export const services = NATIVE
   ? createCapacitorServices({
       platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
       rewardedId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_REWARDED_IOS : import.meta.env.VITE_ADMOB_REWARDED_ANDROID) as string | undefined)?.trim() || undefined,
+      interstitialId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_INTERSTITIAL_IOS : import.meta.env.VITE_ADMOB_INTERSTITIAL_ANDROID) as string | undefined)?.trim() || undefined,
       testing: !(import.meta.env.PROD && import.meta.env.VITE_ADMOB_LIVE === '1'),
       onPause: () => pauseSoundForAd(true),
       onResume: () => pauseSoundForAd(false),
@@ -52,6 +54,8 @@ export const services = NATIVE
       onAdResume: () => pauseSoundForAd(false),
     });
 const saveRepo = new SaveRepository(services.storage);
+/** インタースティシャル広告の間隔を数える時計（セーブには残さない。開くたびに数えなおす） */
+let interClock = newInterstitialClock(Date.now());
 /** 最後にセーブした時刻（セーブデータ本体には持たないので、別のキーで保存する） */
 const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';
 /** 見た目の設定（文字の速さなど。セーブデータの形は変えないので別のキーで保存する） */
@@ -162,6 +166,11 @@ interface GameState {
   setTeamName(name: string | undefined): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
+  /**
+   * 画面の切れ目（大会の結果画面を出るとき）にインタースティシャル広告を出す。間隔のルールで出さないときや、
+   * 出せないときはすぐに返る。返ってから次の画面へ進む
+   */
+  adBreak(placement: InterstitialPlacement): Promise<void>;
 }
 
 let toastSeq = 0;
@@ -390,11 +399,22 @@ export const useGame = create<GameState>((set, get) => ({
     const ledger = normalizeLedger(get().save.adLedger, toDateKey(now));
     const out = await watchRewardedAd(services.ads, placement, ledger, ctx, now);
     if (out.ok) {
+      interClock = recordRewardedForInterstitial(interClock, Date.now());
       const save = { ...get().save, adLedger: out.ledger };
       set({ save });
       void saveRepo.save(save);
     }
     return out;
+  },
+
+  async adBreak(placement) {
+    if (!services.ads.showInterstitial || !canShowInterstitial(interClock, Date.now())) return;
+    try {
+      const { shown } = await services.ads.showInterstitial(placement);
+      if (shown) interClock = recordInterstitial(interClock, Date.now());
+    } catch {
+      // 広告で失敗しても、ゲームは先へ進める
+    }
   },
 }));
 

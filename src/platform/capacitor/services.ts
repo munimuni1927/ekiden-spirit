@@ -4,7 +4,7 @@
  * - 広告：AdMob のリワード広告（@capacitor-community/admob）
  */
 import { Preferences } from '@capacitor/preferences';
-import type { AdPlacement, AdService, AdShowResult } from '../../core/services/ad';
+import type { AdPlacement, AdService, AdShowResult, InterstitialPlacement } from '../../core/services/ad';
 import type { StorageService } from '../../core/services/storage';
 
 /** Preferences に保存する。キーの頭に prefix を付けて、ほかのデータと混ざらないようにする */
@@ -32,11 +32,15 @@ export class PreferencesStorageService implements StorageService {
 
 /** Google が公開しているテスト用のリワード広告の番号（本物の番号が無いとき・審査前に使う） */
 export const ADMOB_TEST_REWARDED = { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' } as const;
+/** Google が公開しているテスト用のインタースティシャル広告の番号 */
+export const ADMOB_TEST_INTERSTITIAL = { android: 'ca-app-pub-3940256099942544/1033173712', ios: 'ca-app-pub-3940256099942544/4411468910' } as const;
 
 export interface AdMobOptions {
   platform: 'android' | 'ios';
   /** リワード広告ユニットの番号（ca-app-pub-…/…）。無ければテスト広告 */
   rewardedId?: string;
+  /** インタースティシャル広告ユニットの番号（ca-app-pub-…/…）。無ければテスト広告 */
+  interstitialId?: string;
   /** true のあいだはテスト広告（本物の広告を自分で押すと AdMob の規約違反になるため、開発中はかならず true） */
   testing: boolean;
   onPause?(): void;
@@ -96,6 +100,8 @@ export class AdMobAdService implements AdService {
   private loaded = false;
   private loading: Promise<boolean> | null = null;
   private showing = false;
+  private interLoaded = false;
+  private interLoading: Promise<boolean> | null = null;
 
   constructor(private readonly opts: AdMobOptions) {
     this.ready = this.init();
@@ -103,6 +109,10 @@ export class AdMobAdService implements AdService {
 
   private get adId(): string {
     return this.opts.testing || !this.opts.rewardedId ? ADMOB_TEST_REWARDED[this.opts.platform] : this.opts.rewardedId;
+  }
+
+  private get interstitialAdId(): string {
+    return this.opts.testing || !this.opts.interstitialId ? ADMOB_TEST_INTERSTITIAL[this.opts.platform] : this.opts.interstitialId;
   }
 
   private async init(): Promise<boolean> {
@@ -121,6 +131,7 @@ export class AdMobAdService implements AdService {
       if (this.opts.platform === 'ios') await askTrackingWhenActive(AdMob);
       this.mod = mod;
       void this.preload();
+      void this.preloadInterstitial();
       return true;
     } catch {
       return false;
@@ -138,6 +149,50 @@ export class AdMobAdService implements AdService {
       .catch(() => false)
       .finally(() => (this.loading = null));
     return this.loading;
+  }
+
+  /** インタースティシャル広告を1本読み込んでおく（読み込み済みなら何もしない） */
+  private preloadInterstitial(): Promise<boolean> {
+    if (!this.mod) return Promise.resolve(false);
+    if (this.interLoaded) return Promise.resolve(true);
+    if (this.interLoading) return this.interLoading;
+    const { AdMob } = this.mod;
+    this.interLoading = AdMob.prepareInterstitial({ adId: this.interstitialAdId, isTesting: this.opts.testing })
+      .then(() => (this.interLoaded = true))
+      .catch(() => false)
+      .finally(() => (this.interLoading = null));
+    return this.interLoading;
+  }
+
+  /**
+   * インタースティシャル広告。読み込み済みのときだけ出し、閉じられるまで待つ。
+   * 読み込めていなければ待たずに shown: false で返し、次のために読み込みを始める（結果画面からの移動を止めないため）
+   */
+  async showInterstitial(_placement: InterstitialPlacement): Promise<{ shown: boolean }> {
+    if (this.showing || !this.mod || !this.interLoaded) {
+      void this.preloadInterstitial();
+      return { shown: false };
+    }
+    const { AdMob, InterstitialAdPluginEvents } = this.mod;
+    this.showing = true;
+    this.interLoaded = false;
+    this.opts.onPause?.();
+    const handles: { remove(): Promise<void> }[] = [];
+    try {
+      let finish: (shown: boolean) => void = () => undefined;
+      const closed = new Promise<boolean>((resolve) => (finish = resolve));
+      handles.push(await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => finish(true)));
+      handles.push(await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => finish(false)));
+      AdMob.showInterstitial().catch(() => finish(false));
+      return { shown: await closed };
+    } catch {
+      return { shown: false };
+    } finally {
+      for (const h of handles) void h.remove();
+      this.showing = false;
+      this.opts.onResume?.();
+      void this.preloadInterstitial();
+    }
   }
 
   async isAvailable(_placement: AdPlacement): Promise<boolean> {
