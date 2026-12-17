@@ -2,7 +2,8 @@
 App Store 用のスクリーンショットに見出しを付ける（6.9インチ：1320×2868、透明なしの PNG）。
   python3 scripts/store-compose.py
 - もとの画面は scripts/store-screenshots.ts で screenshots/store-raw/ に撮っておく
-- できあがりは screenshots/store/01-….png
+- できあがりは screenshots/store/01-….png（6.9インチ 1320×2868）と、
+  screenshots/store-6.3/01-….png（中型ディスプレイ 6.1・6.3インチ用 1206×2622。縦横の比がほぼ同じなので縮めるだけ）
 - 色は src/app/styles/tokens.css にそろえる（生成りの地・たすきオレンジ・墨）。文字は macOS のヒラギノ角ゴシック
 """
 from pathlib import Path
@@ -78,12 +79,20 @@ def compose(raw: str, head: str, sub: str) -> Image.Image:
     return img
 
 
+OUT_MID = ROOT / "screenshots" / "store-6.3"
+MID_SIZE = (1206, 2622)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    OUT_MID.mkdir(parents=True, exist_ok=True)
     for i, (raw, head, sub) in enumerate(SLIDES, 1):
+        img = compose(raw, head, sub)
         out = OUT / f"{i:02d}-{raw}.png"
-        compose(raw, head, sub).save(out, "PNG")
-        print("saved", out)
+        img.save(out, "PNG")
+        mid = OUT_MID / f"{i:02d}-{raw}.png"
+        img.resize(MID_SIZE, Image.LANCZOS).save(mid, "PNG")
+        print("saved", out, "/", mid)
 
 
 if __name__ == "__main__":
