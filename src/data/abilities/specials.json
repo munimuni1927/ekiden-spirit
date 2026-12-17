@@ -1,5 +1,5 @@
 [
-  { "id": "mountain_child", "name": "山の申し子", "color": "gold", "upgradeOf": "hill_climber", "description": "上り坂でぐんぐん加速する。箱根5区の主役候補",
+  { "id": "mountain_child", "name": "山の申し子", "color": "gold", "upgradeOf": "hill_climber", "description": "上り坂でぐんぐん加速する。箱嶺5区の主役候補",
     "effects": [{ "when": { "gradeMin": 0.025 }, "speedMul": 1.04, "energyMul": 0.95 }] },
   { "id": "downhill_god", "name": "下りの神速", "color": "gold", "upgradeOf": "downhill_artisan", "description": "下り坂で誰よりも速い",
     "effects": [{ "when": { "gradeMax": -0.025 }, "speedMul": 1.045 }] },

@@ -2,8 +2,8 @@
   "id": "zennihon",
   "kind": "ekiden",
   "names": {
-    "official": "秩父宮賜杯 全日本大学駅伝対校選手権大会",
-    "short": "全日本大学駅伝",
+    "official": "全国大学駅伝対校選手権大会",
+    "short": "全国大学駅伝",
     "organizer": "公益社団法人日本学生陸上競技連合、朝日新聞社、テレビ朝日、メ～テレ"
   },
   "editionRule": { "baseEdition": 58, "baseYear": 2026 },
@@ -313,7 +313,7 @@
         "totalTeams": 27,
         "seeds": 8,
         "qualifiers": 17,
-        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "selectTeam": { "name": "日本学生選抜チーム", "ranked": false },
         "regionalSlots": [
           { "region": "北海道", "count": 1 },
           { "region": "東北", "count": 1 },
@@ -353,7 +353,7 @@
         "totalTeams": 27,
         "seeds": 8,
         "qualifiers": 17,
-        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "selectTeam": { "name": "日本学生選抜チーム", "ranked": false },
         "regionalSlots": [
           { "region": "北海道", "count": 1 },
           { "region": "東北", "count": 1 },
@@ -392,7 +392,7 @@
         "totalTeams": 27,
         "seeds": 8,
         "qualifiers": 17,
-        "selectTeam": { "name": "日本学連選抜チーム", "ranked": false },
+        "selectTeam": { "name": "日本学生選抜チーム", "ranked": false },
         "regionalSlots": [
           { "region": "北海道", "count": 1 },
           { "region": "東北", "count": 1 },

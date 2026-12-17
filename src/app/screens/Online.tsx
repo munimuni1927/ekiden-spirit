@@ -13,7 +13,7 @@ import { SOLO_EVENTS, soloEvent, soloPredict, type SoloEventId } from '../../cor
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import { parseSoloTicket, parseTicket, type RankingData, type RankingRow, type StatusData } from '../../core/services/online';
-import { NG_WORDS, SOLO_RECORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
+import { NG_WORDS, RACES, SOLO_RECORDS, SPECIALS, UNIVERSITY_MAP } from '../../data';
 import { WORLD } from '../../data/world';
 import { Button } from '../components/Button';
 import { SxHeader } from '../components/success/Rows';
@@ -233,7 +233,7 @@ function CupPanel({ status, registered, onRun, onTeam, disabled }: { status: Sta
       <div className="ol-howto">
         <b>遊び方</b>
         <ul>
-          <li>コースはニューイヤー駅伝（7区間100km）。天気と調子は今週ずっと同じです</li>
+          <li>コースは{RACES.newyear.names.short}（7区間100km）。天気と調子は今週ずっと同じです</li>
           <li>相手はほかの人が登録したOBチーム（強さが近い{B.opponents}チームまで）と実業団。走るたびに選び直します</li>
           <li>その週のいちばん良い総合タイムでランキングに載ります。毎週月曜0時に新しい大会</li>
           <li>タイムはサーバーが同じレースを再現して確かめます。オーダーと監督の指示がそのまま効きます</li>
@@ -564,7 +564,7 @@ function RankingPanel({
   const cupId = useMemo(() => (week === 'this' ? cupIdOf(Date.now()) : prevCupId(cupIdOf(Date.now()))), [week]);
   const solo = kind === 'ekiden' ? null : kind;
   const unit = solo ? '人' : 'チーム';
-  const label = solo ? soloEvent(solo).label : '駅伝（ニューイヤー駅伝）';
+  const label = solo ? soloEvent(solo).label : `駅伝（${RACES.newyear.names.short}）`;
   const t = (timeS: number) => soloTime(timeS, solo);
 
   useEffect(() => {

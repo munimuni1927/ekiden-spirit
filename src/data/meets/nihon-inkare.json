@@ -2,8 +2,8 @@
   "id": "nihon-inkare",
   "kind": "meet",
   "names": {
-    "official": "日本学生陸上競技対校選手権大会",
-    "short": "日本インカレ",
+    "official": "全国学生対校選手権大会",
+    "short": "全国学生対校",
     "organizer": "公益社団法人日本学生陸上競技連合"
   },
   "occurrences": [
@@ -11,7 +11,7 @@
       "month": 4,
       "weekOfMonth": 4,
       "label": "10000m（4月下旬・日本学生個人選手権と同時開催）",
-      "startTimeNote": "10000mだけ本大会から分けて実施。2026年は4月24日（金）、レモンガススタジアム平塚",
+      "startTimeNote": "10000mだけ本大会から分けて実施。2026年は4月24日（金）、平塚市総合公園陸上競技場",
       "isNight": false,
       "climate": {
         "tempC": { "mean": 16, "sd": 3 },
@@ -25,7 +25,7 @@
       "month": 9,
       "weekOfMonth": 1,
       "label": "本大会（9月上旬・5000m）",
-      "startTimeNote": "3日間の大会。2026年は9月5〜7日、日産スタジアム",
+      "startTimeNote": "3日間の大会。2026年は9月5〜7日、横浜国際総合競技場",
       "isNight": false,
       "climate": {
         "tempC": { "mean": 26, "sd": 2.5 },
@@ -38,7 +38,7 @@
   ],
   "events": ["m5000", "m10000"],
   "venue": {
-    "name": "日産スタジアム（横浜国際総合競技場）※10000mはレモンガススタジアム平塚",
+    "name": "横浜国際総合競技場※10000mは平塚市総合公園陸上競技場",
     "surface": "track",
     "city": "神奈川県横浜市"
   },

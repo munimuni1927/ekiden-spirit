@@ -140,7 +140,7 @@ export function ObEkidenScreen() {
               <b>まだ挑戦できません</b>
               <p>
                 選手カードが{OB_MIN}
-                枚たまると、OBだけのチームでニューイヤー駅伝に挑めます（今{" "}
+                枚たまると、OBだけのチームで{RACES.newyear.names.short}に挑めます（今{" "}
                 {cards.length}
                 枚）。育成モードで選手を卒業させるとカードが増えます。
               </p>
@@ -153,7 +153,7 @@ export function ObEkidenScreen() {
               <p>
                 カードのかわりに、見本のOBチーム（架空の選手
                 {BALANCE.obTrial.size}
-                人）でニューイヤー駅伝を1回走れます。結果は戦績に残りません。
+                人）で{RACES.newyear.names.short}を1回走れます。結果は戦績に残りません。
               </p>
               <Button disabled={loading} onClick={() => start(true)}>
                 見本のチームで走る

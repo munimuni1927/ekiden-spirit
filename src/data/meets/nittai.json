@@ -2,8 +2,8 @@
   "id": "nittai",
   "kind": "meet",
   "names": {
-    "official": "日本体育大学長距離競技会",
-    "short": "日体大記録会",
+    "official": "健士台長距離記録会",
+    "short": "健士台記録会",
     "organizer": "日本体育大学"
   },
   "occurrences": [
@@ -66,7 +66,7 @@
   ],
   "events": ["m5000", "m10000"],
   "venue": {
-    "name": "日本体育大学横浜健志台キャンパス陸上競技場",
+    "name": "横浜市内の大学陸上競技場",
     "surface": "track",
     "city": "神奈川県横浜市"
   },

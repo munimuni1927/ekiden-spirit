@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TOTAL_TURNS, turnDate, formatTurnDate } from '../../core/success/calendar';
-import { UNIVERSITY_MAP } from '../../data';
+import { RACES, UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
 import { IconChevron, IconGear } from '../components/Icons';
 import { Modal } from '../components/Modal';
@@ -79,7 +79,7 @@ export function ModesScreen() {
           <button type="button" className={`mode-card mode-card--ob ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('ob')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">OB駅伝</span>
-            <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? 'ニューイヤー駅伝に挑む' : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
+            <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? `${RACES.newyear.names.short}に挑む` : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
           </button>
           <button type="button" className={`mode-card mode-card--online ${save.obCards.length === 0 ? 'is-locked' : ''}`} onClick={() => navigate('online')}>
             <i className="mode-card__stripe" aria-hidden="true" />

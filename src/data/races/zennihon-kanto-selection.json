@@ -3,8 +3,8 @@
   "kind": "qualifier",
   "forRace": "zennihon",
   "names": {
-    "official": "秩父宮賜杯全日本大学駅伝対校選手権大会 関東学生陸上競技連盟推薦校選考会",
-    "short": "全日本大学駅伝 関東地区選考会",
+    "official": "全国大学駅伝対校選手権大会 関東地区推薦校選考会",
+    "short": "全国大学駅伝 関東地区選考会",
     "organizer": "一般社団法人関東学生陸上競技連盟"
   },
   "editionRule": {
@@ -17,7 +17,7 @@
   },
   "event": "m10000",
   "venue": {
-    "name": "レモンガススタジアム平塚",
+    "name": "平塚市総合公園陸上競技場",
     "surface": "track"
   },
   "format": {

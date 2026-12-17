@@ -1,7 +1,7 @@
 /** 監督モードの始まり：率いる大学と、何年遊ぶかを選ぶ（docs/spec.md 6-3） */
 import { useMemo, useState } from 'react';
 import type { UniversityTier } from '../../core/teams/generate';
-import { UNIVERSITIES } from '../../data';
+import { RACES, UNIVERSITIES } from '../../data';
 import { Button } from '../components/Button';
 import { UniPill } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
@@ -69,7 +69,7 @@ export function ManagerNewScreen() {
                   <span className="unicard__top">
                     <UniPill team={asTeam(u)} />
                     <b>{u.name}</b>
-                    <small>{u.initialRank ? `前回 箱根 ${u.initialRank}位` : '前回 予選会'}</small>
+                    <small>{u.initialRank ? `前回 ${RACES.hakone.names.short} ${u.initialRank}位` : '前回 予選会'}</small>
                   </span>
                   <span className="unicard__chips">
                     <span className="chip">戦力 {u.strength}</span>

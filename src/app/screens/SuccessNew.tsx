@@ -2,7 +2,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Rng } from '../../core/rng';
 import { generateName, type UniversityTier } from '../../core/teams/generate';
-import { NAMES, UNIVERSITIES } from '../../data';
+import { NAMES, RACES, UNIVERSITIES } from '../../data';
 import { Button } from '../components/Button';
 import { Face } from '../components/face/Face';
 import { UniPill } from '../components/Parts';
@@ -97,7 +97,7 @@ export function SuccessNewScreen() {
                   <span className="unicard__top">
                     <UniPill team={asTeam(u)} />
                     <b>{u.name}</b>
-                    <small>{u.initialRank ? `前回 箱根 ${u.initialRank}位` : '前回 予選会'}</small>
+                    <small>{u.initialRank ? `前回 ${RACES.hakone.names.short} ${u.initialRank}位` : '前回 予選会'}</small>
                   </span>
                   <span className="unicard__chips">
                     <span className="chip">戦力 {u.strength}</span>

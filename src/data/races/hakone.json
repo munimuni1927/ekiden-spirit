@@ -2,8 +2,8 @@
   "id": "hakone",
   "kind": "ekiden",
   "names": {
-    "official": "東京箱根間往復大学駅伝競走",
-    "short": "箱根駅伝",
+    "official": "東京箱嶺間往復大学駅伝競走",
+    "short": "箱嶺駅伝",
     "organizer": "一般社団法人関東学生陸上競技連盟"
   },
   "editionRule": {
@@ -45,7 +45,7 @@
     {
       "no": 1,
       "distanceKm": 21.3,
-      "startPoint": "大手町 読売新聞社前",
+      "startPoint": "大手町",
       "endPoint": "鶴見中継所",
       "surface": "road",
       "headingDeg": 200,
@@ -1346,7 +1346,7 @@
       "no": 10,
       "distanceKm": 23,
       "startPoint": "鶴見中継所",
-      "endPoint": "大手町 読売新聞社前",
+      "endPoint": "大手町",
       "surface": "road",
       "headingDeg": 20,
       "elevation": [

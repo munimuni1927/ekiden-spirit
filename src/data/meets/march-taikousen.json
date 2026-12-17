@@ -2,8 +2,8 @@
   "id": "march-taikousen",
   "kind": "meet",
   "names": {
-    "official": "MARCH対抗戦",
-    "short": "MARCH対抗戦",
+    "official": "五大学対抗戦",
+    "short": "五大学対抗戦",
     "organizer": "MARCH対抗戦実行委員会（明治・青山学院・立教・中央・法政の5大学）"
   },
   "occurrences": [
@@ -24,7 +24,7 @@
   ],
   "events": ["m10000"],
   "venue": {
-    "name": "町田GIONスタジアム",
+    "name": "町田市立陸上競技場",
     "surface": "track",
     "city": "東京都町田市"
   },

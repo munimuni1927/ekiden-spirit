@@ -2,8 +2,8 @@
   "id": "izumo",
   "kind": "ekiden",
   "names": {
-    "official": "出雲全日本大学選抜駅伝競走",
-    "short": "出雲駅伝",
+    "official": "出彩大学選抜駅伝競走",
+    "short": "出彩駅伝",
     "organizer": "公益社団法人日本学生陸上競技連合、出雲市"
   },
   "editionRule": { "baseEdition": 38, "baseYear": 2026 },
@@ -16,7 +16,7 @@
       "no": 1,
       "distanceKm": 8.0,
       "startPoint": "出雲大社正面鳥居前（勢溜）",
-      "endPoint": "出雲市役所・JAしまね前",
+      "endPoint": "出雲市役所前",
       "surface": "road",
       "headingDeg": 118,
       "elevation": [
@@ -48,7 +48,7 @@
     {
       "no": 2,
       "distanceKm": 5.8,
-      "startPoint": "出雲市役所・JAしまね前",
+      "startPoint": "出雲市役所前",
       "endPoint": "ゆめタウン斐川前",
       "surface": "road",
       "headingDeg": 72,
@@ -221,7 +221,7 @@
         "totalTeams": 22,
         "seeds": 0,
         "qualifiers": 20,
-        "selectTeam": { "name": "中国四国学連選抜", "ranked": false },
+        "selectTeam": { "name": "中国四国学生選抜", "ranked": false },
         "regionalSlots": [
           { "region": "北海道", "count": 2 },
           { "region": "東北", "count": 1, "note": "第38回は東北学連選抜として出場（順位あり）" },
@@ -232,7 +232,7 @@
           { "region": "中国四国", "count": 1 },
           { "region": "九州", "count": 1 }
         ],
-        "invited": [{ "name": "米国アイビーリーグ選抜", "count": 1 }],
+        "invited": [{ "name": "米国大学選抜", "count": 1 }],
         "note": "各地区学連が選抜する20チーム＋国外1チーム（アイビーリーグ選抜、順位あり）＋オープン参加の中国四国学連選抜（順位なし）で計22チーム"
       },
       "entry": {

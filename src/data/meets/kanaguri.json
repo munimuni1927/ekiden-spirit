@@ -2,8 +2,8 @@
   "id": "kanaguri",
   "kind": "meet",
   "names": {
-    "official": "金栗記念選抜陸上中長距離大会",
-    "short": "金栗記念",
+    "official": "火の国記念選抜陸上中長距離大会",
+    "short": "火の国記念",
     "organizer": "熊本陸上競技協会"
   },
   "occurrences": [
@@ -24,7 +24,7 @@
   ],
   "events": ["m5000"],
   "venue": {
-    "name": "えがお健康スタジアム",
+    "name": "熊本県民総合運動公園陸上競技場",
     "surface": "track",
     "city": "熊本県熊本市"
   },
