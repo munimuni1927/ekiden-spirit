@@ -11,8 +11,11 @@
  */
 export type AdPlacement = 'exp_boost' | 'stamina_recover' | 'meet_bonus' | 'ending_bonus';
 
-/** インタースティシャル広告を出す場所 */
-export type InterstitialPlacement = 'race_result';
+/**
+ * インタースティシャル広告を出す場所。
+ * main_race_result = 主な大会（箱根の予選会・出雲・全日本・箱根・オンラインの駅伝と個人種目）の結果。間隔のルールなしで毎回出す
+ */
+export type InterstitialPlacement = 'race_result' | 'main_race_result';
 
 export interface AdShowResult {
   /** 最後まで再生された */

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'reac
 import { formatGap, formatTime } from '../../core/runner/performance';
 import { playSe } from '../audio/sound';
 import type { QualifierResult } from '../../core/race/qualifier';
-import type { RaceSession } from '../../core/race/session';
+import type { RaceChoice, RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
 import { Button } from '../components/Button';
 import { IconCheck, IconCrown } from '../components/Icons';
@@ -29,6 +29,8 @@ const SHOW_REDUCED_MS = 1200;
 /** 予選会の通過発表：行が出る間隔（ms）。通過ライン付近は長くする */
 const REVEAL_MS = 400;
 const REVEAL_NEAR_BORDER_MS = 1200;
+/** 結果画面を出るたびにインタースティシャル広告を出す大会（3分の間隔のルールなし。オンラインも同じ。spec 6-12） */
+const MAIN_RACES: readonly RaceChoice[] = ['hakone-qualifier', 'izumo', 'zennihon', 'hakone', 'online-solo'];
 
 function prefersReduced(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -135,7 +137,7 @@ export function ResultScreen() {
     setLeaving(true);
     void useGame
       .getState()
-      .adBreak('race_result')
+      .adBreak(MAIN_RACES.includes(p.choice) || fromOnline || !!solo ? 'main_race_result' : 'race_result')
       .then(go)
       .finally(() => setLeaving(false));
   };

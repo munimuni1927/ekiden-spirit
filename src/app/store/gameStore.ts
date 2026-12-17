@@ -408,7 +408,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
 
   async adBreak(placement) {
-    if (!services.ads.showInterstitial || !canShowInterstitial(interClock, Date.now())) return;
+    if (!services.ads.showInterstitial || !canShowInterstitial(interClock, Date.now(), placement)) return;
     try {
       const { shown } = await services.ads.showInterstitial(placement);
       if (shown) interClock = recordInterstitial(interClock, Date.now());

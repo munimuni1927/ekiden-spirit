@@ -27,6 +27,14 @@ describe('インタースティシャル広告の間隔', () => {
     expect(canShowInterstitial(c, t0 + I.afterRewardedS * S)).toBe(true);
   });
 
+  it('主な大会の結果（main_race_result）は、間隔に関係なく毎回出す', () => {
+    const now = 10 * S;
+    const c = recordRewardedForInterstitial(recordInterstitial(newInterstitialClock(0), now - S), now - S);
+    expect(canShowInterstitial(c, now, 'race_result')).toBe(false);
+    expect(canShowInterstitial(c, now, 'main_race_result')).toBe(true);
+    expect(canShowInterstitial(newInterstitialClock(now), now, 'main_race_result')).toBe(true);
+  });
+
   it('時計を書きかえず、新しい時計を返す', () => {
     const c = newInterstitialClock(0);
     const d = recordInterstitial(c, 5);
