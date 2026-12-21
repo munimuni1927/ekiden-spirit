@@ -151,7 +151,7 @@ function soloData(ev: SoloEventDef, title: string): WorldRaceData {
     id: `online-${ev.id}`,
     kind: 'qualifier',
     forRace: 'online',
-    names: { official: title, short: title, organizer: 'えきすぴ オンライン' },
+    names: { official: title, short: title, organizer: 'バクエキ オンライン' },
     editionRule: { baseEdition: 1, baseYear: 2026 },
     dateRule: { month: 1, rule: '毎週' },
     event: 'm5000',

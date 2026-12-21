@@ -662,7 +662,7 @@ interface AdRewardLedger {   // セーブデータに保存
 
 ### 6-8. スマホアプリ（フェーズ5-2）（2026-12-12）
 
-- **しくみ**：Capacitor 8（Node 22 で動く版。9 は Node 24 が要る）。ブラウザ版の dist をそのままアプリに入れる。アプリの ID は **com.munimuniq.ekispi**、名前は「えきすぴ」。設定は `capacitor.config.json`
+- **しくみ**：Capacitor 8（Node 22 で動く版。9 は Node 24 が要る）。ブラウザ版の dist をそのままアプリに入れる。アプリの ID は **com.munimuniq.ekispi**（旧名のまま）、ホーム画面の名前は「バクエキ」。設定は `capacitor.config.json`
 - **アプリだけの違い**（`src/platform/capacitor/`）
   - セーブ：Capacitor の Preferences（端末のアプリ用の保存場所）。`PreferencesStorageService`
   - 広告：AdMob のリワード広告（@capacitor-community/admob）。`AdMobAdService`。起動時に初期化・同意の確認（欧州など）・iPhone の追跡の確認をして、広告を1本読み込んでおく。最後まで見て Rewarded が来たときだけごほうび
@@ -678,7 +678,7 @@ interface AdRewardLedger {   // セーブデータに保存
   - Android：Android Studio を入れて `npm run cap:android`（Android Studio が開く）→ ▶ で実機かエミュレーターに入れる。ストア用は Build → Generate Signed App Bundle（鍵のファイルはなくさない・Git に入れない）
   - iPhone：Mac で `npm install` → `npm run build` → `npx cap sync ios` → `npx cap open ios`（Xcode）。Windows で作るときは `npm run build` → `npx cap sync ios` のあと、ソース一式（`ios/App/App/public` を入れて、node_modules は除く）を zip にして Mac へ（置き場所は `ios-share/`。Git には入れない）。Signing でチームを選んで実機へ。追加のライブラリは Swift Package Manager（CocoaPods は要らない）
 - **ストアに出すまで**
-  1. AdMob で「えきすぴ」を Android・iOS の2つのアプリとして登録し、リワード広告ユニットを作る → 番号を上の場所に入れる
+  1. AdMob で「爆走！駅伝部」を Android・iOS の2つのアプリとして登録し、リワード広告ユニットを作る → 番号を上の場所に入れる
   2. 実機で遊んで確かめる（画面のふち・戻るボタン・セーブ・テスト広告・音）
   3. Google Play Console（登録料 25ドル）・App Store Connect（年 99ドル）で、アプリの説明・スクショ・プライバシーポリシーの URL（https://ekispi.munimuniq.com/privacy.html）・データの扱い（広告 ID を広告に使う）を書いて提出
   4. ストアに公開されたら、ポータルの app-ads.txt（munimuniq.com/app-ads.txt）に AdMob の行があるか確かめ、ストアの「開発者のサイト」を munimuniq.com にする

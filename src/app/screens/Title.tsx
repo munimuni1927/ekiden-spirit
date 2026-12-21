@@ -31,8 +31,8 @@ export function TitleScreen() {
           ))}
         </span>
         <span className="title-screen__head">
-          <span className="title-screen__name">えきすぴ</span>
-          <span className="title-screen__en">EKIDEN SPIRIT</span>
+          <span className="title-screen__name">爆走！駅伝部</span>
+          <span className="title-screen__sub">〜大学駅伝育成〜</span>
         </span>
         <span className="title-screen__tap">
           <span className="title-screen__tap-text">タップしてスタート</span>
