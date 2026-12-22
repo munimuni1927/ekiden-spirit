@@ -680,7 +680,7 @@ interface AdRewardLedger {   // セーブデータに保存
 - **ストアに出すまで**
   1. AdMob で「爆走！駅伝部」を Android・iOS の2つのアプリとして登録し、リワード広告ユニットを作る → 番号を上の場所に入れる
   2. 実機で遊んで確かめる（画面のふち・戻るボタン・セーブ・テスト広告・音）
-  3. Google Play Console（登録料 25ドル）・App Store Connect（年 99ドル）で、アプリの説明・スクショ・プライバシーポリシーの URL（https://ekispi.munimuniq.com/privacy.html）・データの扱い（広告 ID を広告に使う）を書いて提出
+  3. Google Play Console（登録料 25ドル）・App Store Connect（年 99ドル）で、アプリの説明・スクショ・プライバシーポリシーの URL（https://ekispi.munimuniq.com/privacy.html）・データの扱い（広告 ID を広告に使う）を書いて提出。ストアに貼る文（名前・サブタイトル・キーワード・概要）は `docs/store-listing.md`
   4. ストアに公開されたら、ポータルの app-ads.txt（munimuniq.com/app-ads.txt）に AdMob の行があるか確かめ、ストアの「開発者のサイト」を munimuniq.com にする
 
 ### 6-9. オンライン駅伝（フェーズ5-3）（2026-12-12 決定）
