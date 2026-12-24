@@ -652,6 +652,12 @@ interface AdRewardLedger {   // セーブデータに保存
   - 出す場所は今までどおり、プレイヤーが「▶広告」を押したときだけ（3章の決まり）
 - **PWA**：`public/manifest.webmanifest`、アイコンは `npx vite-node scripts/make-icons.ts` で `public/assets/icon.svg` から作る。サービスワーカーは `pwa/sw.template.js` をもとに、ビルドのときに `dist/sw.js`（ファイルの一覧つき・約1.5MB）を作る。公開版だけ登録する
   - ページは「まずネット」、ほかのファイルは「しまった分を先に」。新しい版を出すと、次に開いたときに新しくなる
+- **アクセス解析**（2026-12-24 追加）：Vercel Web Analytics（`@vercel/analytics`、Cookie を使わない）。本体は `src/platform/web/analytics.ts`、呼ぶのは `src/main.tsx`
+  - **Vercel でビルドした版だけ**（ビルドのときの環境変数 `VERCEL` を見て、vite.config.ts が `VITE_ANALYTICS=1` にする）。アプリ版（Capacitor）と手元のビルドでは読み込まない。手元で試すときは `VITE_ANALYTICS=1` を付けてビルド
+  - 画面は `#/success` のようなハッシュで切りかえているので、自動の数え方を止めて、画面が変わるたびに `/success` のような道にして送る（タイトルは `/`）。クエリ（シードなど）は送らない。同じ画面でクエリだけ変わったときは数えない
+  - スクリプトと送り先の道は、Vercel がビルドのときに渡す `VERCEL_OBSERVABILITY_CLIENT_CONFIG` を使う（無ければ `/_vercel/insights/`）。サービスワーカーは `/_vercel/` をさわらない
+  - プライバシーポリシーの5章に書いた。自分で決めた出来事（カスタムイベント `track()`）は Vercel の Pro プランから
+  - **人の手でやること**：Vercel のダッシュボードで、このプロジェクトの Analytics を「Enable」にしてからデプロイする
 - **公開のときに人の手でやること**（コードではできない）
   1. ✅ ゲームを https://ekispi.munimuniq.com に置いた（2026-12-12。DNS は Cloudflare の CNAME、Proxy は灰色＝DNS only）
   2. ✅ AdSense に munimuniq.com を登録。ポータルに ads.txt と確認用の meta を置いた。→ 審査の結果を待つ。通ったら H5 ゲーム向け広告（Ad Placement API）も申し込む

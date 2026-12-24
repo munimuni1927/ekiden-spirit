@@ -3,7 +3,7 @@
  * - 最初に開いたとき、ゲームのファイルをすべて端末にしまう → 次からは電波がなくても遊べる
  * - ページ（index.html）は「まずネット、だめなら しまった分」：新しい版を出したら、次に開いたときに新しくなる
  * - assets/ のファイルは名前に中身の印（ハッシュ）が付いているので、「しまった分を先に」使う
- * - 広告（googlesyndication など）や他のサイトへの通信は、さわらない
+ * - 広告（googlesyndication など）や他のサイトへの通信、オンライン駅伝の API、アクセス解析は、さわらない
  */
 const VERSION = '__VERSION__';
 const CACHE = 'ekiden-' + VERSION;
@@ -34,8 +34,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // オンライン駅伝の API はしまわない（いつもネットから）
-  if (url.pathname.startsWith('/api/')) return;
+  // オンライン駅伝の API と、アクセス解析（Vercel の /_vercel/insights/）はしまわない（いつもネットから）
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
 
   // ページを開く：まずネット。つながらなければ、しまっておいたそのページ（ポリシーなど）か、ゲーム本体の index.html
   if (req.mode === 'navigate') {

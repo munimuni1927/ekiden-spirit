@@ -24,6 +24,15 @@ if (import.meta.env.PROD && !isNativeApp() && 'serviceWorker' in navigator) {
   });
 }
 
+// ブラウザの公開版（Vercel でビルドした版）だけ：アクセス解析（Vercel Web Analytics。src/platform/web/analytics.ts）
+if (import.meta.env.PROD && import.meta.env.VITE_ANALYTICS === '1' && !isNativeApp()) {
+  void import('./platform/web/analytics')
+    .then((m) => m.startAnalytics())
+    .catch(() => {
+      // 読み込めなくても、ふつうに遊べる
+    });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

@@ -67,8 +67,17 @@ function onlineDevApi(): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const adClient = (process.env.VITE_ADSENSE_CLIENT || env.VITE_ADSENSE_CLIENT || '').trim() || undefined;
+  // アクセス解析（src/platform/web/analytics.ts）は、Vercel でビルドした版だけに入れる（Vercel はビルドのとき VERCEL=1 を付ける）。
+  // 手元のビルド（npm run play・アプリ版の cap:sync）には入れない。手元で試すときは VITE_ANALYTICS=1 を付けてビルドする
+  const analytics = process.env.VERCEL || (process.env.VITE_ANALYTICS || env.VITE_ANALYTICS) === '1' ? '1' : '0';
+  // 解析のスクリプトと送り先の道（{"analytics":{"scriptSrc":…}}）。Vercel がビルドのときに渡す。無ければ決まりの /_vercel/insights/ を使う
+  const analyticsConfig = process.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG || process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG || '';
   return {
     plugins: [react(), publishExtras(adClient), onlineDevApi()],
+    define: {
+      'import.meta.env.VITE_ANALYTICS': JSON.stringify(analytics),
+      'import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(analyticsConfig),
+    },
     base: './',
     test: {
       include: ['tests/**/*.test.ts'],
