@@ -598,3 +598,176 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 実績・称号・図鑑（ui-design 5-27） */
+.ach-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-myteam-soft);
+}
+.ach-title small {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.ach-title b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-black);
+  overflow-wrap: anywhere;
+}
+.ach-title b.is-none {
+  color: var(--c-ink-2);
+  font-size: var(--fs-body);
+}
+.ach-title .btn {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+}
+.ach-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--c-line);
+}
+.ach-row:first-child {
+  border-top: 0;
+}
+.ach-row__medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--bw) solid var(--c-ink-3);
+  border-radius: 50%;
+  color: var(--c-ink-3);
+  font-size: var(--fs-body);
+}
+.ach-row.is-got .ach-row__medal {
+  border-color: var(--c-ink);
+  background: var(--c-award);
+  color: var(--c-ink);
+}
+.ach-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ach-row__name {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  overflow-wrap: anywhere;
+}
+.ach-row:not(.is-got) .ach-row__name {
+  color: var(--c-ink-2);
+}
+.ach-row__desc {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  overflow-wrap: anywhere;
+}
+.ach-row__title {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-brand-press);
+}
+.ach-row:not(.is-got) .ach-row__title {
+  color: var(--c-ink-2);
+}
+.ach-row__bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+.ach-row__bar i {
+  display: block;
+  height: 100%;
+  background: var(--c-brand);
+}
+.ach-row__act {
+  flex: none;
+}
+.ach-row__act .btn {
+  width: auto;
+  min-height: 36px;
+}
+.ach-row__act .btn__label {
+  padding: 0 var(--sp-3);
+  white-space: nowrap;
+}
+.ach-row__worn {
+  display: inline-block;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-myteam);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+}
+.zk-sp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.zk-sp .sp-chip.is-open {
+  outline: var(--bw-thick) solid var(--c-focus);
+  outline-offset: 1px;
+}
+.zk-unknown {
+  border: var(--bw) dashed var(--c-ink-3);
+  background: var(--c-surface-2);
+  color: var(--c-ink-2);
+}
+.zk-desc {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.zk-region {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.zk-region__name {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.zk-unis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zk-uni {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4em;
+  padding: 2px 6px;
+  border: 1px solid var(--c-ink);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+}
+.zk-races tr.is-unknown th {
+  color: var(--c-ink-2);
+}

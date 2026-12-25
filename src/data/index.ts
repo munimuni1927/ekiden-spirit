@@ -24,6 +24,8 @@ import namesJson from './names/ja.json';
 import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
 import soloRecordsJson from './online/records.json';
+import achievementsJson from './achievements.json';
+import type { AchievementDef } from '../core/achievements/achievements';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
 
@@ -73,3 +75,6 @@ export const NG_WORDS: string[] = (ngWordsJson as { words: string[] }).words;
 
 /** オンラインの個人種目の目安の記録（種目 ID → 日本記録・学生記録の秒） */
 export const SOLO_RECORDS: Record<string, { nr?: number; student?: number }> = (soloRecordsJson as { records: Record<string, { nr?: number; student?: number }> }).records;
+
+/** 実績・称号（spec 6-13） */
+export const ACHIEVEMENTS: AchievementDef[] = (achievementsJson as unknown as { achievements: AchievementDef[] }).achievements;

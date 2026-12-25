@@ -2,6 +2,7 @@
  * セーブデータの形と読み書き。StorageService を通して保存する（localStorage を直接触らない）。
  */
 import type { AdRewardLedger } from '../ads/ledger';
+import type { AchievementSave } from '../achievements/achievements';
 import type { StorageService } from '../services/storage';
 import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
@@ -43,6 +44,8 @@ export interface SaveData {
   online?: OnlineSave;
   /** 自分で決めたチーム名（マイページ。OB駅伝のチーム名、オンライン駅伝のチーム名・個人種目の名前に使う） */
   teamName?: string;
+  /** 実績・称号・図鑑（spec 6-13） */
+  achievements?: AchievementSave;
 }
 
 /** オンラインの自己ベストを数える種目（駅伝と個人の7種目） */

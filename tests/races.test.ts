@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runEkiden } from '../src/core/race/ekidenRace';
-import {
-  buildHakoneField,
-  editionForYear,
-  initialHakoneStandings,
-  pickSelectTeamMembers,
-  resolveRuleSet,
-  yearForEdition,
-} from '../src/core/race/rules';
+import { buildHakoneField, editionForYear, initialHakoneStandings, pickSelectTeamMembers, resolveRuleSet, yearForEdition } from '../src/core/race/rules';
 import { buildRosters, runZennihonKantoSelection, simpleEkidenEntries } from '../src/core/race/season';
 import { mean, sectionStats } from '../src/core/race/stats';
 import { WORLD } from '../src/data/world';
@@ -19,12 +12,12 @@ describe('ルールセットと回数', () => {
     expect(editionForYear(WORLD.hakoneQualifier.editionRule, 2026)).toBe(103);
   });
 
-  it('回数に合うルールセットを選ぶ（記念大会は26チーム）', () => {
+  it('回数に合うルールセットを選ぶ（記念大会は扱わないので、第104回からずっと24チーム）', () => {
     const teams = (ed: number) => resolveRuleSet(WORLD.hakone.ruleSets, ed).field.totalTeams;
     expect(teams(103)).toBe(21);
-    expect(teams(104)).toBe(26);
+    expect(teams(104)).toBe(24);
     expect(teams(106)).toBe(24);
-    expect(teams(108)).toBe(26);
+    expect(teams(108)).toBe(24);
     expect(teams(130)).toBe(24);
   });
 

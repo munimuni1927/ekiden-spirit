@@ -5,7 +5,7 @@ import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceChoice, RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
 import { Button } from '../components/Button';
-import { IconCheck, IconCrown } from '../components/Icons';
+import { IconCheck, IconCrown, IconShare } from '../components/Icons';
 import { ColorMark, UniPill } from '../components/Parts';
 import { Tabs } from '../components/Tabs';
 import { cssMs } from '../lib/motion';
@@ -17,6 +17,9 @@ import { useGame } from '../store/gameStore';
 import { submitOnlineRun, useOnline } from '../store/onlineStore';
 import { OnlineResultBox } from './Online';
 import { kmText } from '../lib/format';
+import { resultShareRequest, shareWho } from '../share/build';
+import { ShareSheet, type ShareRequest } from '../share/ShareSheet';
+import { turnDate } from '../../core/success/calendar';
 
 type Tab = 'overall' | 'awards' | 'mine' | 'indiv';
 
@@ -32,6 +35,9 @@ const REVEAL_NEAR_BORDER_MS = 1200;
 /** 結果画面を出るたびにインタースティシャル広告を出す大会（3分の間隔のルールなし。オンラインも同じ。spec 6-12） */
 const MAIN_RACES: readonly RaceChoice[] = ['hakone-qualifier', 'izumo', 'zennihon', 'hakone', 'online-solo'];
 
+/** 実績に数えた大会（同じ結果画面を開きなおしても2回数えない） */
+const ACH_TRACKED = new Set<string>();
+
 function prefersReduced(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -45,6 +51,7 @@ export function ResultScreen() {
   const [showing, setShowing] = useState(false);
   const [announce, setAnnounce] = useState(0);
   const [confetti, setConfetti] = useState(false);
+  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
 
   // 最後まで走らせて結果を出す（読み込み中を出してから）
   useEffect(() => {
@@ -188,6 +195,23 @@ export function ResultScreen() {
     if (finished && fromOnline) void submitOnlineRun(session, entry.viewer);
   }, [finished, fromOnline, session, entry]);
 
+  // 実績（spec 6-13）：育成・監督・大会モードの結果を数える（OB駅伝は戦績に残すとき、オンラインは公式記録が届いたときに数える）
+  useEffect(() => {
+    if (!finished || fromOb || fromOnline || solo || !myTeamId || ACH_TRACKED.has(entry.key)) return;
+    ACH_TRACKED.add(entry.key);
+    const link = fromSuccess ? successLink : fromManager ? managerLink : null;
+    useGame.getState().trackAch([
+      {
+        kind: 'race',
+        mode: fromSuccess ? 'success' : fromManager ? 'manager' : 'free',
+        race: p.choice,
+        rank: myOverall?.rank ?? myQual?.rank ?? null,
+        passed: !!myQual?.passed,
+        seasonKey: link ? `${link.seed}:${link.season}` : undefined,
+      },
+    ]);
+  }, [finished, fromOb, fromOnline, solo, myTeamId, entry.key, fromSuccess, fromManager, successLink, managerLink, p.choice, myOverall, myQual]);
+
   if (!finished || !info) {
     return (
       <div className="result">
@@ -204,6 +228,24 @@ export function ResultScreen() {
       </div>
     );
   }
+
+  // ---- シェア（spec 6-13）：自分のチームの結果を画像に
+  const modeLabel =
+    fromSuccess && successGame
+      ? `育成モード ${turnDate(successGame.state.turn, successGame.state.startYear).year}年目`
+      : fromManager
+        ? '監督モード'
+        : fromOb
+          ? 'OB駅伝'
+          : solo
+            ? 'オンライン 個人種目'
+            : fromOnline
+              ? 'オンライン駅伝'
+              : '大会モード';
+  const openShare = () => {
+    const req = resultShareRequest({ session, ekiden, qual, myTeamId, info, modeLabel, meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null });
+    if (req) setShareReq(req);
+  };
 
   // ---- 見出しと優勝カード
   const winnerInfo = winner ? info(winner.teamId) : null;
@@ -225,6 +267,12 @@ export function ResultScreen() {
       {confetti && <Confetti color={myTeamId ? info(myTeamId).color : ''} />}
       <div className="result__head">
         <h1 className="panel-title">{`${session.title} ${qual ? '結果' : '総合結果'}`}</h1>
+        {myTeamId && (
+          <button type="button" className="share-btn" onClick={openShare} aria-label="結果を画像でシェア">
+            <IconShare size={18} />
+            <span className="share-btn__label">シェア</span>
+          </button>
+        )}
         {winner && winnerInfo && (
           <div className="winner">
             <span className="winner__band" aria-hidden="true" />
@@ -327,6 +375,7 @@ export function ResultScreen() {
         </div>
       </div>
 
+      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
       <div className="result__actions">
         {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
         {fromSuccess ? (

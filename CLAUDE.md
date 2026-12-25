@@ -40,6 +40,8 @@
 - フェーズ5-3（オンライン駅伝：OBカードのチームを登録して、ほかの人のチームと週替わりのニューイヤー駅伝を走る・ランキング）：完了、公開済み（Vercel の関数（東京）＋ Upstash Redis（東京））。仕様は docs/spec.md の 6-9、画面は docs/ui-design.md 5-23、本体は src/core/online/、サーバーは server/online/
 - フェーズ5-4（オンラインの個人種目：1500m〜マラソンの7種目、選手カード1枚から（チームの登録なし）自分で操作、種目ごとのランキング）：完了、公開済み。仕様は docs/spec.md の 6-10、画面は docs/ui-design.md 5-24、本体は src/core/race/solo.ts と src/core/online/solo.ts
 - フェーズ5-5（自分のチーム名（OB駅伝・オンライン）、マイページ、ランキングを主役に見やすく）：完了、公開済み。仕様は docs/spec.md の 6-11、画面は docs/ui-design.md 5-25、マイページは src/app/screens/MyPage.tsx
+- フェーズ6-1（バージョン1.5：結果・選手カードのシェア画像、実績・称号・図鑑、箱嶺の記念大会をなくす）：完了（ブランチ release/1.5、まだ公開していない）。仕様は docs/spec.md の 6-13、画面は docs/ui-design.md 5-27、実績は src/core/achievements/ と src/data/achievements.json、画像は src/app/share/
+- 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成

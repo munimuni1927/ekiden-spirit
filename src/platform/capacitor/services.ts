@@ -6,6 +6,8 @@
 import { Preferences } from '@capacitor/preferences';
 import type { AdPlacement, AdService, AdShowResult, InterstitialPlacement } from '../../core/services/ad';
 import type { StorageService } from '../../core/services/storage';
+import type { ShareService } from '../../core/services/share';
+import { CapacitorShareService } from './share';
 
 /** Preferences に保存する。キーの頭に prefix を付けて、ほかのデータと混ざらないようにする */
 export class PreferencesStorageService implements StorageService {
@@ -232,6 +234,6 @@ export class AdMobAdService implements AdService {
   }
 }
 
-export function createCapacitorServices(opts: AdMobOptions): { storage: StorageService; ads: AdService } {
-  return { storage: new PreferencesStorageService(), ads: new AdMobAdService(opts) };
+export function createCapacitorServices(opts: AdMobOptions): { storage: StorageService; ads: AdService; share: ShareService } {
+  return { storage: new PreferencesStorageService(), ads: new AdMobAdService(opts), share: new CapacitorShareService() };
 }

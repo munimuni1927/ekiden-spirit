@@ -24,6 +24,10 @@ import { createCapacitorServices } from '../../platform/capacitor/services';
 import type { BackgroundId } from '../../core/types/success';
 import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
+import { applyAchEvent, applySnapshot, evaluateAchievements, normalizeAchievements, type AchEvent, type AchievementDef, type AchSnapshot } from '../../core/achievements/achievements';
+import { scoreRank } from '../../core/success/game';
+import { ACHIEVEMENTS, SPECIALS_MAP } from '../../data';
+import { cardToEvents } from '../lib/achBackfill';
 
 /**
  * 広告：番号は .env の VITE_ADSENSE_CLIENT。公開版で VITE_ADSENSE_LIVE=1（.env.production）なら AdSense、それ以外は見本の広告。
@@ -171,6 +175,10 @@ interface GameState {
    * 出せないときはすぐに返る。返ってから次の画面へ進む
    */
   adBreak(placement: InterstitialPlacement): Promise<void>;
+  /** 実績（spec 6-13）：出来事を数えて、セーブから数え直し、達成したら知らせる */
+  trackAch(events: AchEvent[]): void;
+  /** つける称号（実績の ID）。undefined で外す */
+  setTitle(id: string | undefined): void;
 }
 
 let toastSeq = 0;
@@ -179,6 +187,48 @@ const BALANCE_LIMIT = BALANCE.ads.dailyLimit;
 
 function stateOf(g: SuccessGame): SuccessState {
   return g.state;
+}
+
+/** 実績の知らせを、ほかの知らせ（カードを保存しました など）のあとに出すまでの待ち（ms） */
+const ACH_TOAST_DELAY_MS = 1600;
+
+/** セーブから数え直す数（実績の snapshot） */
+function snapshotOf(save: SaveData): AchSnapshot {
+  return {
+    cards: save.obCards.length,
+    specials: save.obCards.flatMap((c) => c.runner.specials),
+    obPlays: save.obEkiden?.plays ?? 0,
+    onlineKinds: Object.keys(save.online?.bests ?? {}).length,
+  };
+}
+
+/** 出来事とセーブの数を実績に入れて、新しく達成したものを返す */
+function withAchievements(save: SaveData, events: AchEvent[]): { save: SaveData; unlocked: AchievementDef[] } {
+  let a = normalizeAchievements(save.achievements);
+  for (const e of events) a = applyAchEvent(a, e);
+  a = applySnapshot(a, snapshotOf(save));
+  const r = evaluateAchievements(a, ACHIEVEMENTS, new Date().toISOString());
+  return { save: { ...save, achievements: r.save }, unlocked: r.unlocked };
+}
+
+function achToastText(got: AchievementDef[]): string {
+  if (got.length === 1) return `実績「${got[0].name}」を達成！ 称号「${got[0].title}」を手に入れた`;
+  return `実績を${got.length}こ達成！（「${got[0].name}」ほか。マイページの実績で見られます）`;
+}
+
+/** 育成を終えたときの実績の出来事 */
+function successEndEvent(g: SuccessGame): AchEvent {
+  const st = g.state;
+  return {
+    kind: 'success_end',
+    rank: scoreRank(g.finalScore()),
+    background: st.background,
+    specials: st.player.specials.map((id) => ({ id, color: SPECIALS_MAP.get(id)?.color ?? '' })),
+    pb: st.player.pb,
+    records: st.records.map((r) => ({ raceId: r.raceId, detail: r.detail, marks: r.marks })),
+    recordsSet: (st.recordsSet ?? []).map((r) => ({ id: r.id })),
+    selected: Object.values(st.world ?? {}).filter((w) => w.selected).length,
+  };
 }
 
 export const useGame = create<GameState>((set, get) => ({
@@ -204,7 +254,12 @@ export const useGame = create<GameState>((set, get) => ({
     const lastSavedAt = await services.storage.get<string>(LAST_SAVED_KEY);
     const ui = { ...DEFAULT_UI, ...((await services.storage.get<Partial<UiSettings>>(UI_KEY)) ?? {}) };
     const cardFaces = (await services.storage.get<Record<string, string>>(FACES_KEY)) ?? {};
-    set({ save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
+    // 実績：今のセーブ（カード・OB駅伝・オンラインの記録）から数え直す。新しく達成したものがあるときだけ保存する
+    // 実績を入れる前のセーブ（achievements が無い）は、今ある選手カードの成果を1回だけ数える
+    const ach = withAchievements(save, save.achievements ? [] : save.obCards.flatMap(cardToEvents));
+    set({ save: ach.save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
+    if (hasSave && (ach.unlocked.length > 0 || !save.achievements)) void saveRepo.save(ach.save);
+    if (hasSave && ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked)), ACH_TOAST_DELAY_MS);
     void services.ads.isAvailable('exp_boost').then((adsReady) => set({ adsReady }));
     applyUi(ui);
   },
@@ -269,6 +324,7 @@ export const useGame = create<GameState>((set, get) => ({
     });
     if (opts.faceSeed) game.state.faceSeed = opts.faceSeed;
     set({ game });
+    get().trackAch([{ kind: 'enter', universityId: opts.universityId }]);
     get().commit();
     return game;
   },
@@ -298,8 +354,13 @@ export const useGame = create<GameState>((set, get) => ({
     if (!g) return null;
     const card = g.makeObCard(new Date().toISOString());
     const old = get().save;
-    const save: SaveData = { ...old, obCards: old.obCards.some((c) => c.id === card.id) ? old.obCards : [...old.obCards, card] };
-    delete save.success;
+    const already = old.obCards.some((c) => c.id === card.id);
+    const base: SaveData = { ...old, obCards: already ? old.obCards : [...old.obCards, card] };
+    delete base.success;
+    // 実績：同じカードを2回数えない
+    const ach = withAchievements(base, already ? [] : [successEndEvent(g)]);
+    const save = ach.save;
+    if (ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked)), ACH_TOAST_DELAY_MS);
     const cardFaces = { ...get().cardFaces, [card.id]: g.state.faceSeed };
     set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
@@ -321,6 +382,7 @@ export const useGame = create<GameState>((set, get) => ({
   newManager(opts) {
     const manager = ManagerGame.create(MANAGER_DATA, { ...opts, startYear: get().save.settings.startYear });
     set({ manager });
+    get().trackAch([{ kind: 'enter', universityId: opts.universityId }]);
     get().commitManager();
     return manager;
   },
@@ -369,6 +431,7 @@ export const useGame = create<GameState>((set, get) => ({
     const save: SaveData = { ...old, obEkiden: next };
     set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
+    get().trackAch([{ kind: 'race', mode: 'ob', race: 'newyear', rank }]);
   },
 
   setOnline(next) {
@@ -405,6 +468,22 @@ export const useGame = create<GameState>((set, get) => ({
       void saveRepo.save(save);
     }
     return out;
+  },
+
+  trackAch(events) {
+    const r = withAchievements(get().save, events);
+    set({ save: r.save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(r.save);
+    if (r.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(r.unlocked)), ACH_TOAST_DELAY_MS);
+  },
+
+  setTitle(id) {
+    const a = normalizeAchievements(get().save.achievements);
+    if (id && a.unlocked[id]) a.title = id;
+    else delete a.title;
+    const save: SaveData = { ...get().save, achievements: a };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
   },
 
   async adBreak(placement) {

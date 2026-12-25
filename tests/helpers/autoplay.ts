@@ -10,7 +10,8 @@ export function autoPlay(universityId: string, seed: string, startYear = 2027) {
   const t0 = Date.now();
   const g = SuccessGame.create(SUCCESS_DATA, { universityId, startYear, seed });
   const startOverall = overallOf(g.state.player.ability);
-  const s = autoAdvanceTo(g, TOTAL_TURNS);
+  // 卒業後の世界選手権に選ばれたときは、4年目のあと（TOTAL_TURNS のターン）にその大会がある
+  const s = autoAdvanceTo(g, TOTAL_TURNS + 1);
   const p = g.state.player;
   return {
     game: g,

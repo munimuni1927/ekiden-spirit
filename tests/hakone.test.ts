@@ -97,12 +97,18 @@ describe('区間タイムが実際の大会と大きくずれていない', () =
 });
 
 describe('年度ごとのルールの切り替え', () => {
-  it('第104回（2028年・記念大会）は予選会15校通過＋選抜チームの26チーム', () => {
+  it('第104回（2028年）も記念大会にしない：予選会13校通過＋連合の24チームで、関東の大学だけ（2026-12-25 決定）', () => {
     const s = runHakoneSeason(WORLD, { seed: 'm', year: 2028 });
     expect(s.edition).toBe(104);
-    expect(s.qualifier.passingTeams).toBe(15);
-    expect(s.field.qualifiers).toHaveLength(15);
-    expect(s.entries).toHaveLength(26);
+    expect(s.qualifier.passingTeams).toBe(13);
+    expect(s.field.qualifiers).toHaveLength(13);
+    expect(s.entries).toHaveLength(24);
+    const region = new Map(WORLD.universities.map((u) => [u.id, u.region]));
+    for (const id of [...s.field.seeds, ...s.field.qualifiers]) expect(region.get(id)).toBe('関東');
+  });
+
+  it('どの回の予選会も関東の大学だけ', () => {
+    for (const rs of WORLD.hakoneQualifier.ruleSets) expect(rs.eligibleRegion).toBe('関東');
   });
 
   it('第105回（2029年）は予選会13校通過＋連合の24チーム', () => {

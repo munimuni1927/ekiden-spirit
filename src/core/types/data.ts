@@ -144,7 +144,6 @@ export interface RuleSetData {
   editionFrom: number;
   /** この回まで（含む）。省略なら以後ずっと */
   editionTo?: number;
-  isMemorial?: boolean;
   field: RuleSetField;
   entry: RuleSetEntry;
   kuriage: KuriageRule[];

@@ -1496,12 +1496,11 @@
       "id": "hakone-100",
       "editionFrom": 100,
       "editionTo": 100,
-      "isMemorial": true,
       "field": {
         "totalTeams": 23,
         "seeds": 10,
         "qualifiers": 13,
-        "note": "第100回記念大会。関東学生連合は編成されなかった。予選会は全国の大学が参加可能だった"
+        "note": "実際の第100回は記念大会（関東学生連合なし・予選会は全国の大学が参加可）。このゲームは記念大会を扱わない（2026-12-25 決定）ので、予選会は関東の大学だけ。出場校の数は実際と同じ23校"
       },
       "entry": {
         "teamEntryMax": 16,
@@ -1626,77 +1625,8 @@
       "note": "第101回・第103回の競技実施要項と第103回要項で確認（第102回も同じルールとみなした）"
     },
     {
-      "id": "hakone-104",
+      "id": "hakone-104-later",
       "editionFrom": 104,
-      "editionTo": 104,
-      "isMemorial": true,
-      "field": {
-        "totalTeams": 26,
-        "seeds": 10,
-        "qualifiers": 15,
-        "selectTeam": {
-          "name": "日本学生選抜チーム",
-          "ranked": false
-        },
-        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
-      },
-      "entry": {
-        "teamEntryMax": 16,
-        "reserves": 6,
-        "maxSameDayChanges": 6,
-        "maxSameDayChangesPerDay": 4,
-        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
-      },
-      "kuriage": [
-        {
-          "afterSection": 1,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 2,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 3,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 4,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 6,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 7,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 8,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 9,
-          "minutesBehindLeader": 20
-        }
-      ],
-      "secondDay": {
-        "gapStart": true,
-        "simultaneousStartIfBehindMin": 10
-      },
-      "nextSeeds": 10,
-      "awards": [
-        "overall",
-        "day1",
-        "day2",
-        "section"
-      ],
-      "note": "出場枠以外（エントリー・当日変更・繰り上げ・シード数）は未発表。第103回と同じと仮定"
-    },
-    {
-      "id": "hakone-105",
-      "editionFrom": 105,
       "field": {
         "totalTeams": 24,
         "seeds": 10,
@@ -1705,7 +1635,7 @@
           "name": "関東学生連合チーム",
           "ranked": false
         },
-        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
+        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。実際には第104回（2028年）から4年ごとに記念大会（26チーム・予選会は全国の大学が参加可）があるが、このゲームは記念大会を扱わない（2026-12-25 決定）ので、毎回この形"
       },
       "entry": {
         "teamEntryMax": 16,
@@ -1759,281 +1689,7 @@
         "day2",
         "section"
       ],
-      "note": "出場枠以外は未発表。第103回と同じと仮定",
-      "editionTo": 107
-    },
-    {
-      "id": "hakone-108",
-      "editionFrom": 108,
-      "editionTo": 108,
-      "isMemorial": true,
-      "field": {
-        "totalTeams": 26,
-        "seeds": 10,
-        "qualifiers": 15,
-        "selectTeam": {
-          "name": "日本学生選抜チーム",
-          "ranked": false
-        },
-        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
-      },
-      "entry": {
-        "teamEntryMax": 16,
-        "reserves": 6,
-        "maxSameDayChanges": 6,
-        "maxSameDayChangesPerDay": 4,
-        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
-      },
-      "kuriage": [
-        {
-          "afterSection": 1,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 2,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 3,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 4,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 6,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 7,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 8,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 9,
-          "minutesBehindLeader": 20
-        }
-      ],
-      "secondDay": {
-        "gapStart": true,
-        "simultaneousStartIfBehindMin": 10
-      },
-      "nextSeeds": 10,
-      "awards": [
-        "overall",
-        "day1",
-        "day2",
-        "section"
-      ],
-      "note": "記念大会は4年ごと（回数・西暦とも4の倍数の年）。第104回と同じ枠と仮定"
-    },
-    {
-      "id": "hakone-109",
-      "editionFrom": 109,
-      "field": {
-        "totalTeams": 24,
-        "seeds": 10,
-        "qualifiers": 13,
-        "selectTeam": {
-          "name": "関東学生連合チーム",
-          "ranked": false
-        },
-        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
-      },
-      "entry": {
-        "teamEntryMax": 16,
-        "reserves": 6,
-        "maxSameDayChanges": 6,
-        "maxSameDayChangesPerDay": 4,
-        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
-      },
-      "kuriage": [
-        {
-          "afterSection": 1,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 2,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 3,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 4,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 6,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 7,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 8,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 9,
-          "minutesBehindLeader": 20
-        }
-      ],
-      "secondDay": {
-        "gapStart": true,
-        "simultaneousStartIfBehindMin": 10
-      },
-      "nextSeeds": 10,
-      "awards": [
-        "overall",
-        "day1",
-        "day2",
-        "section"
-      ],
-      "note": "出場枠以外は未発表。第103回と同じと仮定",
-      "editionTo": 111
-    },
-    {
-      "id": "hakone-112",
-      "editionFrom": 112,
-      "editionTo": 112,
-      "isMemorial": true,
-      "field": {
-        "totalTeams": 26,
-        "seeds": 10,
-        "qualifiers": 15,
-        "selectTeam": {
-          "name": "日本学生選抜チーム",
-          "ranked": false
-        },
-        "note": "記念大会（2025年12月25日の関東学連発表で、記念大会は5年ごとから4年ごと＝五輪イヤーに変更）。単独25校＋日本学生選抜。予選会は全国の大学が参加でき、突破すれば本戦出場可。日本学生選抜は関東学生連合に代わり予選会結果をもとに編成。順位がつくかは未発表"
-      },
-      "entry": {
-        "teamEntryMax": 16,
-        "reserves": 6,
-        "maxSameDayChanges": 6,
-        "maxSameDayChangesPerDay": 4,
-        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
-      },
-      "kuriage": [
-        {
-          "afterSection": 1,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 2,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 3,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 4,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 6,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 7,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 8,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 9,
-          "minutesBehindLeader": 20
-        }
-      ],
-      "secondDay": {
-        "gapStart": true,
-        "simultaneousStartIfBehindMin": 10
-      },
-      "nextSeeds": 10,
-      "awards": [
-        "overall",
-        "day1",
-        "day2",
-        "section"
-      ],
-      "note": "記念大会は4年ごと（回数・西暦とも4の倍数の年）。第104回と同じ枠と仮定"
-    },
-    {
-      "id": "hakone-113",
-      "editionFrom": 113,
-      "field": {
-        "totalTeams": 24,
-        "seeds": 10,
-        "qualifiers": 13,
-        "selectTeam": {
-          "name": "関東学生連合チーム",
-          "ranked": false
-        },
-        "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。なお記念大会は4年ごと（第108回・2032年、第112回…）で、その回は第104回と同様の26チームになる見込みだが、ここでは区別していない"
-      },
-      "entry": {
-        "teamEntryMax": 16,
-        "reserves": 6,
-        "maxSameDayChanges": 6,
-        "maxSameDayChangesPerDay": 4,
-        "note": "区間エントリーは正競技者10名＋補欠6名。当日変更は正競技者と補欠の交替のみ（正競技者どうしの区間入れ替えは不可）。受付は往路6:45・復路6:50まで。要項は未発表のため第103回と同じと仮定"
-      },
-      "kuriage": [
-        {
-          "afterSection": 1,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 2,
-          "minutesBehindLeader": 10
-        },
-        {
-          "afterSection": 3,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 4,
-          "minutesBehindLeader": 15
-        },
-        {
-          "afterSection": 6,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 7,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 8,
-          "minutesBehindLeader": 20
-        },
-        {
-          "afterSection": 9,
-          "minutesBehindLeader": 20
-        }
-      ],
-      "secondDay": {
-        "gapStart": true,
-        "simultaneousStartIfBehindMin": 10
-      },
-      "nextSeeds": 10,
-      "awards": [
-        "overall",
-        "day1",
-        "day2",
-        "section"
-      ],
-      "note": "出場枠以外は未発表。第103回と同じと仮定 第113回以降も4の倍数の回は記念大会になる見込み（ゲームでは第112回までを区切りとして持つ）"
+      "note": "出場枠以外は未発表。第103回と同じと仮定"
     }
   ],
   "history": {
@@ -2141,12 +1797,9 @@
     "sections[*].climate.humidity: 小田原・海老名は湿度の観測年が少ない（4〜15件）ため不確か",
     "ruleSets[hakone-100].entry: 第100回の開催要項本文は未取得。第97回からの当日変更6人（1日4人）ルールが継続しているとみなした",
     "ruleSets[hakone-101].kuriage: 第102回の競技実施要項は未取得。第101回・第103回が同一のため第102回も同じとみなした",
-    "ruleSets[hakone-104].field.selectTeam.ranked: 日本学生選抜チームに順位がつくかは未発表。現行の関東学生連合と同じオープン参加と仮定",
-    "ruleSets[hakone-104].entry, kuriage, secondDay, nextSeeds: 未発表のため第103回と同じと仮定",
-    "ruleSets[hakone-105].field.seeds, nextSeeds: 関東学連は「協議していく」としており未確定。10校と仮定",
-    "ruleSets[hakone-105].field.selectTeam.ranked: 未発表。現行どおりオープン参加と仮定",
-    "ruleSets[hakone-105].entry, kuriage, secondDay: 未発表のため第103回と同じと仮定",
-    "ruleSets[hakone-105]: 第108回（2032年）など4年ごとの記念大会も含んでしまう（記念大会は26チームの見込み）。ゲーム側で必要なら別途扱う",
-    "ruleSets[hakone-108,hakone-112]: 記念大会が4年ごとになる発表（関東学連 2025-12-25）から、第104回と同じ枠と仮定して追加"
+    "ruleSets[hakone-104-later].field.seeds, nextSeeds: 関東学連は「協議していく」としており未確定。10校と仮定",
+    "ruleSets[hakone-104-later].field.selectTeam.ranked: 未発表。現行どおりオープン参加と仮定",
+    "ruleSets[hakone-104-later].entry, kuriage, secondDay: 未発表のため第103回と同じと仮定",
+    "ruleSets[hakone-104-later]: 実際には第104回（2028年）から4年ごと（第108回・第112回…）に記念大会（26チーム・予選会は全国の大学が参加可）があるが、ゲームでは扱わない（2026-12-25 決定。関東以外の大学が出ることへの違和感の声を受けて）。第104回も通常の24チームにした"
   ]
 }

@@ -15,6 +15,9 @@ import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
 import { evalRank } from '../lib/successUi';
 import { showToast, useGame } from '../store/gameStore';
+import { partsFromSeed } from '../lib/face';
+import { cardShareRequest, shareWho } from '../share/build';
+import { ShareSheet, type ShareRequest } from '../share/ShareSheet';
 
 export function CardsScreen() {
   const loaded = useGame((s) => s.loaded);
@@ -23,6 +26,8 @@ export function CardsScreen() {
   const [sort, setSort] = useState<'new' | 'score'>('new');
   const [open, setOpen] = useState<ObCard | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
+  const faces = useGame((s) => s.cardFaces);
   useReady(loaded);
 
   const list = useMemo(() => [...cards].sort((a, b) => (sort === 'new' ? b.createdAt.localeCompare(a.createdAt) : b.overallScore - a.overallScore)), [cards, sort]);
@@ -63,7 +68,23 @@ export function CardsScreen() {
         </>
       )}
 
-      <Modal open={open !== null} onClose={() => setOpen(null)} title={open ? `${open.runner.name}` : ''} actions={open && <Button variant="danger" onClick={() => setConfirm(true)}>このカードを削除</Button>}>
+      <Modal
+        open={open !== null}
+        onClose={() => setOpen(null)}
+        title={open ? `${open.runner.name}` : ''}
+        actions={
+          open && (
+            <>
+              <Button variant="primary" onClick={() => setShareReq(cardShareRequest(open, partsFromSeed(open.faceSeed ?? faces[open.id] ?? open.runner.id)))}>
+                画像でシェア
+              </Button>
+              <Button variant="danger" onClick={() => setConfirm(true)}>
+                このカードを削除
+              </Button>
+            </>
+          )
+        }
+      >
         {open && <CardDetail card={open} />}
       </Modal>
       <Modal
@@ -93,6 +114,7 @@ export function CardsScreen() {
       >
         <p>削除したカードは元に戻せません</p>
       </Modal>
+      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
     </div>
   );
 }

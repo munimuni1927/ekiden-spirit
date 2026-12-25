@@ -4,6 +4,7 @@
  * ここは包みの形・中身の確認・今のデータとの合わせ方だけ（サーバーは使わない）。
  */
 import { BALANCE } from '../balance';
+import { mergeAchievements, normalizeAchievements } from '../achievements/achievements';
 import { migrateSave, type SaveData } from './save';
 
 export const TRANSFER_APP = 'ekiden-game';
@@ -73,11 +74,23 @@ export function applyBundle(
   if (mode === 'replace') {
     const save: SaveData = { ...bundle.save, adLedger: current.save.adLedger };
     if (!save.adLedger) delete save.adLedger;
+    // 実績はどちらの端末で達成したものも消さない
+    const ach = mergedAchievements(current.save, bundle.save);
+    if (ach) save.achievements = ach;
     return { save, cardFaces: { ...bundle.cardFaces }, addedCards: bundle.save.obCards.length };
   }
   const have = new Set(current.save.obCards.map((c) => c.id));
   const add = bundle.save.obCards.filter((c) => !have.has(c.id));
   const cardFaces = { ...current.cardFaces };
   for (const c of add) if (bundle.cardFaces[c.id] && !cardFaces[c.id]) cardFaces[c.id] = bundle.cardFaces[c.id];
-  return { save: { ...current.save, obCards: [...current.save.obCards, ...add] }, cardFaces, addedCards: add.length };
+  const save: SaveData = { ...current.save, obCards: [...current.save.obCards, ...add] };
+  const ach = mergedAchievements(current.save, bundle.save);
+  if (ach) save.achievements = ach;
+  return { save, cardFaces, addedCards: add.length };
+}
+
+/** 2つのセーブの実績を合わせる（どちらにも無ければ undefined） */
+function mergedAchievements(a: SaveData, b: SaveData) {
+  if (!a.achievements && !b.achievements) return undefined;
+  return mergeAchievements(normalizeAchievements(a.achievements), normalizeAchievements(b.achievements));
 }

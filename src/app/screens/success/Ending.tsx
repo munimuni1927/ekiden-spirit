@@ -16,11 +16,16 @@ import { useReady } from '../../lib/ready';
 import { navigate } from '../../lib/router';
 import { ABILITY_SHORT, evalRank } from '../../lib/successUi';
 import { showToast, useGame } from '../../store/gameStore';
+import { cardShareRequest, shareWho } from '../../share/build';
+import { ShareSheet, type ShareRequest } from '../../share/ShareSheet';
+import { IconShare } from '../../components/Icons';
+import { partsFromSeed } from '../../lib/face';
 
 export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialStep?: number }) {
   const [step, setStep] = useState(initialStep);
   const [card, setCard] = useState<ObCard | null>(null);
   const [shake, setShake] = useState(false);
+  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
   const finishGame = useGame((s) => s.finishGame);
   const done = useRef(false);
   const score = game.finalScore();
@@ -128,6 +133,10 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
           <div className="ending__cardwrap">
             <ObCardView card={card} />
           </div>
+          <button type="button" className="share-btn share-btn--inline" onClick={() => setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)))}>
+            <IconShare size={18} />
+            カードを画像でシェア
+          </button>
         </section>
       )}
 
@@ -143,6 +152,7 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
         />
       )}
 
+      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
       <div className="ending__foot">
         {step < 3 ? (
           <>

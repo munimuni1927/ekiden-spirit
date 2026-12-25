@@ -11,7 +11,8 @@ import { overallOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import type { OnlineBestKind } from '../../core/save/save';
 import type { StatusData } from '../../core/services/online';
-import { NG_WORDS, UNIVERSITY_MAP } from '../../data';
+import { ACHIEVEMENTS, NG_WORDS, UNIVERSITY_MAP } from '../../data';
+import { normalizeAchievements, titleText } from '../../core/achievements/achievements';
 import { Button } from '../components/Button';
 import { RankBadge } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
@@ -98,6 +99,9 @@ export function MyPageScreen() {
   const cards = [...save.obCards].sort((a, b) => overallOf(b.runner.ability) - overallOf(a.runner.ability));
   const ob = save.obEkiden;
   const bests = online?.bests ?? {};
+  const ach = normalizeAchievements(save.achievements);
+  const achDone = ACHIEVEMENTS.filter((d) => ach.unlocked[d.id]).length;
+  const title = titleText(ach, ACHIEVEMENTS);
   const week = (kind: OnlineBestKind) => (kind === 'ekiden' ? status?.myBest : status?.soloWeek?.[kind as SoloEventId]) ?? null;
 
   return (
@@ -140,6 +144,20 @@ export function MyPageScreen() {
             <b>{status?.myBest ? `${status.myBest.rank}位` : '-'}</b>
           </span>
         </div>
+
+        <section className="my-card">
+          <h2 className="my-card__title">
+            実績・称号
+            <small>
+              実績 {achDone} / {ACHIEVEMENTS.length}
+            </small>
+          </h2>
+          <p className="my-line">
+            称号 <b>{title ?? 'なし'}</b>
+          </p>
+          <small className="my-note">実績を達成すると称号がもらえます。つけた称号はシェアの画像にも出ます</small>
+          <Button onClick={() => navigate('achievements')}>実績・称号・図鑑を見る</Button>
+        </section>
 
         <section className="my-card">
           <h2 className="my-card__title">
