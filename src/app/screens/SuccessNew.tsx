@@ -88,6 +88,7 @@ export function SuccessNewScreen() {
         <h2 className="band-title newgame__h">
           {diff.name}の大学（{list.length}校）
         </h2>
+        <p className="newgame__note">{diff.text}</p>
         <ul className="unilist">
           {list.map((u) => (
             <li key={u.id}>
@@ -179,9 +180,7 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
             経歴を引き直す
           </Button>
         </section>
-        <p className="muted newgame__lead">
-          {uni.name}の1年生として入学します。4年間で何を目指すかは、あなた次第です。
-        </p>
+        <p className="muted newgame__lead">{uni.name}の1年生として入学します。4年間で何を目指すかは、あなた次第です。</p>
       </div>
       <div className="bottom-bar">
         <Button variant="primary" disabled={entering} onClick={start}>

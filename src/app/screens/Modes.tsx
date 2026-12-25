@@ -68,8 +68,8 @@ export function ModesScreen() {
         <div className="mode-grid">
           <button type="button" className="mode-card" onClick={() => navigate('select')}>
             <i className="mode-card__stripe" aria-hidden="true" />
-            <span className="mode-card__name">大会モード（観戦）</span>
-            <span className="mode-card__sub">三大駅伝と予選会</span>
+            <span className="mode-card__name">大会モード</span>
+            <span className="mode-card__sub">三大駅伝を観戦</span>
           </button>
           <button type="button" className="mode-card" onClick={() => navigate('cards')}>
             <i className="mode-card__stripe" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function ModesScreen() {
           <button type="button" className={`mode-card mode-card--ob ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('ob')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">OB駅伝</span>
-            <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? `${RACES.newyear.names.short}に挑む` : `カード${OB_MIN}枚で挑戦（今${save.obCards.length}枚）`}</span>
+            <span className="mode-card__sub">{save.obCards.length >= OB_MIN ? `${RACES.newyear.names.short}に挑む` : `カードあと${OB_MIN - save.obCards.length}枚で挑戦`}</span>
           </button>
           <button type="button" className={`mode-card mode-card--online ${save.obCards.length === 0 ? 'is-locked' : ''}`} onClick={() => navigate('online')}>
             <i className="mode-card__stripe" aria-hidden="true" />

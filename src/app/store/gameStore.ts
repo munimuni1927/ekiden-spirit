@@ -70,6 +70,8 @@ const FACES_KEY = 'ekiden-game/card-faces';
 export interface Toast {
   id: number;
   message: string;
+  /** ach：実績の達成（画面の上に、メダルつきで出す。下のボタンを隠さないように） */
+  kind?: 'ach';
 }
 
 export type TextSpeed = 'slow' | 'normal' | 'fast' | 'instant';
@@ -130,7 +132,7 @@ interface GameState {
   setRaceSpeed(speed: 1 | 4 | 16): Promise<void>;
   saveNow(): Promise<void>;
   clearData(): Promise<void>;
-  showToast(message: string): void;
+  showToast(message: string, kind?: Toast['kind']): void;
   setUi(patch: Partial<UiSettings>): Promise<void>;
   /** 新しく育成を始める */
   newGame(opts: { universityId: string; seed: string; playerName: string; faceSeed?: string; background?: BackgroundId; growth?: GrowthType }): SuccessGame;
@@ -259,7 +261,7 @@ export const useGame = create<GameState>((set, get) => ({
     const ach = withAchievements(save, save.achievements ? [] : save.obCards.flatMap(cardToEvents));
     set({ save: ach.save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
     if (hasSave && (ach.unlocked.length > 0 || !save.achievements)) void saveRepo.save(ach.save);
-    if (hasSave && ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked)), ACH_TOAST_DELAY_MS);
+    if (hasSave && ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked), 'ach'), ACH_TOAST_DELAY_MS);
     void services.ads.isAvailable('exp_boost').then((adsReady) => set({ adsReady }));
     applyUi(ui);
   },
@@ -302,8 +304,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ save: defaultSave(), hasSave: false, lastSavedAt: null, game: null });
   },
 
-  showToast(message) {
-    set({ toast: { id: ++toastSeq, message } });
+  showToast(message, kind) {
+    set({ toast: { id: ++toastSeq, message, ...(kind ? { kind } : {}) } });
   },
 
   async setUi(patch) {
@@ -360,7 +362,7 @@ export const useGame = create<GameState>((set, get) => ({
     // 実績：同じカードを2回数えない
     const ach = withAchievements(base, already ? [] : [successEndEvent(g)]);
     const save = ach.save;
-    if (ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked)), ACH_TOAST_DELAY_MS);
+    if (ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked), 'ach'), ACH_TOAST_DELAY_MS);
     const cardFaces = { ...get().cardFaces, [card.id]: g.state.faceSeed };
     set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
@@ -474,7 +476,7 @@ export const useGame = create<GameState>((set, get) => ({
     const r = withAchievements(get().save, events);
     set({ save: r.save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(r.save);
-    if (r.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(r.unlocked)), ACH_TOAST_DELAY_MS);
+    if (r.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(r.unlocked), 'ach'), ACH_TOAST_DELAY_MS);
   },
 
   setTitle(id) {

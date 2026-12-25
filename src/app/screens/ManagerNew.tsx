@@ -10,10 +10,10 @@ import { navigate } from '../lib/router';
 import type { TeamInfo } from '../lib/teams';
 import { useGame } from '../store/gameStore';
 
-const TIERS: { id: UniversityTier; name: string; sub: string }[] = [
-  { id: 'powerhouse', name: '強豪', sub: 'シード校から。やさしい' },
-  { id: 'mid', name: '中堅', sub: '予選会から。ふつう' },
-  { id: 'new', name: '新興', sub: '部員も弱い。むずかしい' },
+const TIERS: { id: UniversityTier; name: string; sub: string; level: string }[] = [
+  { id: 'powerhouse', name: '強豪', sub: 'シード校から', level: 'やさしい' },
+  { id: 'mid', name: '中堅', sub: '予選会から', level: 'ふつう' },
+  { id: 'new', name: '新興', sub: '部員も弱い', level: 'むずかしい' },
 ];
 
 const YEARS: { value: number | null; label: string; sub: string }[] = [
@@ -56,7 +56,11 @@ export function ManagerNewScreen() {
               }}
             >
               <b className="diff__name">{d.name}</b>
-              <small>{d.sub}</small>
+              <span className="diff__sub">
+                {d.sub}
+                <br />
+                {d.level}
+              </span>
             </button>
           ))}
         </div>

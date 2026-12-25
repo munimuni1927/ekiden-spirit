@@ -39,6 +39,11 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '21-success-player', hash: '#/success-new?uni=kikyo&step=player&anim=0', mobileOnly: true },
   { name: '20-cards', hash: '#/cards?anim=0' },
   { name: '22-guide-success', hash: `#/success?${sx}&turn=3&guide=success`, timeoutMs: 90_000 },
+  { name: '23-mypage', hash: '#/mypage?anim=0' },
+  { name: '24-achievements', hash: '#/achievements?anim=0' },
+  { name: '25-online', hash: '#/online?anim=0', waitMs: 1500 },
+  { name: '26-ob', hash: '#/ob?anim=0' },
+  { name: '27-manager-new', hash: '#/manager-new?anim=0' },
 ];
 
 const ALL_VIEWPORTS = [

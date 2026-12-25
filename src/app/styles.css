@@ -20,6 +20,12 @@ body {
   line-height: var(--lh-body);
   font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
+  /*
+   * 日本語の改行：文節（ことばのまとまり）で折り返す（Chrome・Android。iPhone の Safari は未対応で、ふつうの折り返しのまま）。
+   * 1つの文節が1行に入らないときは、そのなかで折り返す
+   */
+  word-break: auto-phrase;
+  overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
 }
 button,
@@ -3484,4 +3490,57 @@ a.link-row {
   .result__head:has(.share-btn) > .panel-title {
     padding-right: 3.4em;
   }
+}
+
+/* 実績の達成：画面の上に、黄色い地にメダル（下の練習・操作のボタンを隠さない） */
+.toast-host--top {
+  bottom: auto;
+  top: calc(var(--sp-3) + env(safe-area-inset-top));
+}
+.toast--ach {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: var(--c-award);
+  color: var(--c-ink);
+  border: var(--bw-thick) solid var(--c-ink);
+  font-weight: 700;
+  animation: toast-drop var(--dur-base) var(--ease-pop);
+}
+.toast__medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: var(--c-award);
+  font-size: var(--fs-body);
+}
+@keyframes toast-drop {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+
+/*
+ * 見出し・ボタン・短い説明：行の長さをそろえて、1文字だけの行（「総合結／果」など）を作らない（text-wrap: balance）。
+ * 長い文：最後の行が1〜2文字にならないようにする（text-wrap: pretty。対応していないブラウザではふつうの折り返し）
+ */
+h1,
+h2,
+h3,
+h4,
+button,
+.panel-title,
+.mode-main__sub,
+.mode-card__sub {
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
