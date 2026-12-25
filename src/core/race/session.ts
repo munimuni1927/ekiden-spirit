@@ -6,14 +6,25 @@
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { generateRoster, rollCondition, type University } from '../teams/generate';
-import type { EkidenData, WorldRaceData } from '../types/data';
+import type { EkidenData, QualifierData, WorldRaceData } from '../types/data';
 import type { EkidenResult, IndividualResult, LegCourse, SimParticipant } from '../types/race';
 import type { Condition, Runner } from '../types/runner';
 import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
 import { autoOrder, pickEntry, predictLegTime } from './order';
 import { HakoneQualifierSim, HeatSelectionSim, type QualifierResult } from './qualifier';
 import { buildHakoneField, editionForYear, initialHakoneStandings, resolveRuleSet } from './rules';
-import { buildRosters, dayWeights, runHakoneQualifierFor, runZennihonKantoSelection, SELECT_TEAM_ID, simpleEkidenEntries, hakoneEntries, type Rosters, type WorldData } from './season';
+import {
+  buildRosters,
+  dayWeights,
+  runHakoneQualifierFor,
+  runZennihonKantoSelection,
+  SELECT_TEAM_ID,
+  selectionDataFor,
+  simpleEkidenEntries,
+  hakoneEntries,
+  type Rosters,
+  type WorldData,
+} from './season';
 import { buildSoloSpec, type SoloSpec } from './solo';
 import { countryRunners, japanMates, worldStarters } from './world';
 import { EkidenDayViewer, HeatsViewer, QualifierViewer, type RaceViewer } from './viewer';
@@ -119,6 +130,10 @@ export interface RaceSessionOverrides {
   hakoneQualifier?: { passed: string[]; individuals: IndividualResult[] };
   /** 応援する（自分の）チーム */
   myTeamId: string;
+  /** 自分の大学の地区。関東以外なら、全日本の選考会はその地区の選考会になる */
+  region?: string;
+  /** 今年のその地区の選考会の順位（関東以外。全日本・出雲の地区代表に使う） */
+  regionalRanking?: string[];
 }
 
 export class RaceSession {
@@ -232,14 +247,14 @@ export class RaceSession {
           passed = this.preliminary.teams.filter((t) => t.passed).map((t) => t.teamId);
         }
         const kanto = [...seeds, ...passed];
-        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.zennihon, kantoTeams: kanto, rosters: this.rosters, world: w });
+        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.zennihon, kantoTeams: kanto, rosters: this.rosters, world: w, regionalRanking: this.regionalRanking() });
         this.edition = r.edition;
         this.ekidenEntries = r.entries;
         this.title = `第${this.edition}回 ${w.zennihon.names.short}`;
         break;
       }
       case 'izumo': {
-        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.izumo, kantoTeams: prev.slice(0, 10), rosters: this.rosters, world: w });
+        const r = simpleEkidenEntries({ seed: this.seed, year: this.year, race: w.izumo, kantoTeams: prev.slice(0, 10), rosters: this.rosters, world: w, regionalRanking: this.regionalRanking() });
         this.edition = r.edition;
         this.ekidenEntries = r.entries;
         this.title = `第${this.edition}回 ${w.izumo.names.short}`;
@@ -294,9 +309,9 @@ export class RaceSession {
         break;
       }
       case 'zennihon-kanto-selection': {
-        const q = w.zennihonKantoSelection;
-        this.edition = editionForYear(q.editionRule, this.year);
-        this.hs = this.buildHeatSelectionSim(zennihonSeeds);
+        this.edition = editionForYear(w.zennihonKantoSelection.editionRule, this.year);
+        const q = selectionDataFor(w, ov?.region ?? '関東', this.edition);
+        this.hs = this.buildHeatSelectionSim(zennihonSeeds, q);
         this.teamList = this.hs.input.teams.map((t) => ({ teamId: t.teamId, ranked: true }));
         this.title = `第${this.edition}回 ${q.names.short}`;
         break;
@@ -355,12 +370,18 @@ export class RaceSession {
     return new HakoneQualifierSim({ seed: this.seed, data: q, edition: this.edition, teams, specials: w.specialsMap });
   }
 
-  private buildHeatSelectionSim(seeds: string[]): HeatSelectionSim {
+  /** 関東以外の大学を応援するとき、その地区の選考会の順位 */
+  private regionalRanking(): { region: string; order: string[] } | undefined {
+    const ov = this.overrides;
+    return ov?.region && ov.region !== '関東' && ov.regionalRanking ? { region: ov.region, order: ov.regionalRanking } : undefined;
+  }
+
+  private buildHeatSelectionSim(seeds: string[], q: QualifierData): HeatSelectionSim {
     const w = this.world;
-    const q = w.zennihonKantoSelection;
+    const region = resolveRuleSet(q.ruleSets, this.edition).eligibleRegion;
     const heats = q.format.heats!;
     const candidates = w.universities
-      .filter((u) => u.region === '関東' && !seeds.includes(u.id))
+      .filter((u) => u.region === region && !seeds.includes(u.id))
       .map((u) => {
         const eight = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10);
         return { u, eight, sum: eight.reduce((s, r) => s + (r.pb.m10000 ?? 9999), 0) };
@@ -537,7 +558,7 @@ export class RaceSession {
   private passingTeams(): number {
     if (this.worldData) return 0;
     if (this.hq) return resolveRuleSet(this.world.hakoneQualifier.ruleSets, this.edition).passingTeams;
-    if (this.hs) return resolveRuleSet(this.world.zennihonKantoSelection.ruleSets, this.edition).passingTeams;
+    if (this.hs) return resolveRuleSet(this.hs.input.data.ruleSets, this.edition).passingTeams;
     return 0;
   }
 

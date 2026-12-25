@@ -41,6 +41,12 @@ export interface ResultShareData {
   rows: ResultRow[];
   /** 自分の走りなどの1行（無ければ出さない） */
   note?: string;
+  /** 判子の文字（「区間賞」「優勝」「通過」など。無ければ押さない） */
+  stamp?: string;
+  /** 判子の色（無ければたすきオレンジ） */
+  stampColor?: string;
+  /** 実況のひとこと（無ければ出さない） */
+  quote?: string;
 }
 
 export interface CardShareData {
@@ -90,54 +96,132 @@ function rankStamp(ctx: CanvasRenderingContext2D, p: Palette, rank: string, cx: 
   fitText(ctx, rank, cx, cy + r * 0.38, r * 1.6, Math.round(r * 1.15), { color: c.fg, align: 'center' });
 }
 
+/** タイムの文字（画面と同じ数字用の文字。等幅で見やすい） */
+function numFont(px: number): string {
+  return `900 ${px}px ${token('--font-num', 'ui-monospace, "SF Mono", Menlo, Consolas, monospace')}`;
+}
+
+/** 斜めの判子（「区間賞」「優勝」など）。外の太い輪と内の細い輪の二重丸 */
+function hanko(ctx: CanvasRenderingContext2D, p: Palette, text: string, cx: number, cy: number, r: number, color: string): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-12 * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.arc(0, 6, r, 0, Math.PI * 2);
+  ctx.fillStyle = p.ink;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = LINE;
+  ctx.strokeStyle = p.ink;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 14, 0, Math.PI * 2);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  const px = text.length <= 2 ? Math.round(r * 0.78) : text.length === 3 ? Math.round(r * 0.56) : Math.round(r * 0.44);
+  fitText(ctx, text, 0, px * 0.36, r * 1.5, px, { color: '#ffffff', align: 'center' });
+  ctx.restore();
+}
+
+/** 実況のふきだし（左に「実況」の札、下の左にしっぽ） */
+function quoteBubble(ctx: CanvasRenderingContext2D, p: Palette, text: string, x: number, y: number, w: number, h: number): void {
+  // しっぽ（上の結果の箱を指す）
+  ctx.beginPath();
+  ctx.moveTo(x + 120, y + 2);
+  ctx.lineTo(x + 150, y - 26);
+  ctx.lineTo(x + 176, y + 2);
+  ctx.closePath();
+  ctx.fillStyle = p.surface;
+  ctx.fill();
+  ctx.lineWidth = LINE;
+  ctx.strokeStyle = p.ink;
+  ctx.stroke();
+  stampBox(ctx, p, x, y, w, h, p.surface, h / 2);
+  // しっぽと箱のつなぎ目の線を消す
+  ctx.fillStyle = p.surface;
+  ctx.fillRect(x + 124, y - 2, 48, LINE + 4);
+  const tagW = chip(ctx, p, '実況', x + 26, y + h / 2 - 24, { px: 28, h: 48, fill: p.brand, color: p.ink }) - (x + 26);
+  fitText(ctx, text, x + 26 + tagW + 22, y + h / 2 + 13, w - tagW - 80, 36, { color: p.ink, weight: 900 });
+}
+
 export async function makeResultImage(d: ResultShareData, who: ShareWho): Promise<Blob> {
   const p = palette();
   const { canvas, ctx } = newCanvas();
   background(ctx, p, d.teamColor || p.brand);
 
   // 大会名
-  fitText(ctx, d.raceName, 48, 150, W - 96, 76, { color: p.ink });
-  fitText(ctx, d.sub, 48, 206, W - 96, 34, { color: p.ink2, weight: 700 });
+  fitText(ctx, d.raceName, 48, 132, W - 96, 72, { color: p.ink });
+  fitText(ctx, d.sub, 48, 184, W - 96, 32, { color: p.ink2, weight: 700 });
 
-  // 自分の結果
+  // 自分の結果（大きい字 → チームの札 → タイム → 自分の走り）
   const bx = 48;
-  const by = 246;
+  const by = 218;
   const bw = W - 96;
-  const bh = d.note ? 400 : 350;
+  const bh = d.note ? 448 : 400;
   stampBox(ctx, p, bx, by, bw, bh, d.celebrate ? p.myteam : p.surface, 28);
-  fitText(ctx, d.verdict, W / 2, by + 150, bw - 80, 136, { color: d.celebrate ? p.ink : p.ink, align: 'center' });
-  // チームの札
-  ctx.font = font(44);
-  const pillW = Math.min(bw - 120, Math.ceil(ctx.measureText(d.teamName).width) + 64);
+  fitText(ctx, d.verdict, W / 2, by + 140, bw - 300, 132, { color: p.ink, align: 'center' });
+  ctx.font = font(42);
+  const pillW = Math.min(bw - 160, Math.ceil(ctx.measureText(d.teamName).width) + 64);
   const px = W / 2 - pillW / 2;
-  const py = by + 186;
-  roundRectPath(ctx, px, py, pillW, 70, 35);
+  const py = by + 172;
+  roundRectPath(ctx, px, py, pillW, 66, 33);
   ctx.fillStyle = d.teamColor || p.brand;
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = p.ink;
   ctx.stroke();
-  fitText(ctx, d.teamName, W / 2, py + 50, pillW - 40, 44, { color: onColor(p, d.teamColor || p.brand), align: 'center' });
-  if (d.timeText) fitText(ctx, d.timeText, W / 2, by + 328, bw - 80, 66, { color: p.ink, align: 'center' });
-  if (d.note) fitText(ctx, d.note, W / 2, by + 380, bw - 80, 32, { color: p.ink2, weight: 700, align: 'center' });
+  fitText(ctx, d.teamName, W / 2, py + 47, pillW - 40, 42, { color: onColor(p, d.teamColor || p.brand), align: 'center' });
+  if (d.timeText) {
+    // タイム：大きめの数字（大きい字よりは小さく）。左に小さい「タイム」の札
+    const ty = by + 344;
+    let size = 96;
+    ctx.font = numFont(size);
+    while (size > 56 && ctx.measureText(d.timeText).width > bw - 260) {
+      size -= 4;
+      ctx.font = numFont(size);
+    }
+    const tw = ctx.measureText(d.timeText).width;
+    ctx.font = font(26, 900);
+    const tagW = Math.ceil(ctx.measureText('タイム').width) + 32;
+    const left = W / 2 - (tagW + 20 + tw) / 2;
+    chip(ctx, p, 'タイム', left, ty - size * 0.36 - 22, { px: 26, h: 44, padX: 16, fill: p.ink, color: '#ffffff', border: p.ink });
+    ctx.font = numFont(size);
+    ctx.fillStyle = p.ink;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(d.timeText, left + tagW + 20, ty);
+  }
+  if (d.note) fitText(ctx, d.note, W / 2, by + 410, bw - 80, 32, { color: p.ink2, weight: 700, align: 'center' });
+  // 判子（箱の右上にはみ出して押す）
+  if (d.stamp) hanko(ctx, p, d.stamp, bx + bw - 92, by + 46, 84, d.stampColor ?? p.brand);
 
-  // 表
-  const ty = by + bh + 40;
+  // 実況のひとこと
+  let y = by + bh + 44;
+  if (d.quote) {
+    quoteBubble(ctx, p, d.quote, 48, y, bw, 92);
+    y += 92 + 34;
+  }
+
+  // 表（上位と自分）
   const rowsBottom = H - 150 - 100;
-  fitText(ctx, d.tableTitle, 48, ty + 34, 600, 34, { color: p.ink });
-  const listTop = ty + 56;
-  const rowH = Math.min(64, Math.floor((rowsBottom - listTop) / Math.max(1, d.rows.length)));
+  fitText(ctx, d.tableTitle, 48, y + 30, 600, 32, { color: p.ink });
+  const listTop = y + 48;
+  const rowH = Math.min(66, Math.floor((rowsBottom - listTop - 16) / Math.max(1, d.rows.length)));
   stampBox(ctx, p, 48, listTop, bw, rowH * d.rows.length + 16, p.surface, 20);
   d.rows.forEach((r, i) => {
-    const y = listTop + 8 + i * rowH;
+    const ry = listTop + 8 + i * rowH;
     if (r.mine) {
       ctx.fillStyle = p.myteam;
-      ctx.fillRect(48 + LINE / 2, y, bw - LINE, rowH);
+      ctx.fillRect(48 + LINE / 2, ry, bw - LINE, rowH);
     } else if (i > 0) {
       ctx.fillStyle = p.line;
-      ctx.fillRect(72, y, bw - 48, 2);
+      ctx.fillRect(72, ry, bw - 48, 2);
     }
-    const mid = y + rowH / 2;
+    const mid = ry + rowH / 2;
     // 順位の丸（1〜3位はメダルの色）
     const medal = r.rank === '1' ? token('--c-medal-1', '#f4c430') : r.rank === '2' ? token('--c-medal-2', '#cfd5de') : r.rank === '3' ? token('--c-medal-3', '#e0a46e') : p.surface2;
     ctx.beginPath();
@@ -150,7 +234,7 @@ export async function makeResultImage(d: ResultShareData, who: ShareWho): Promis
     fitText(ctx, r.rank, 110, mid + rowH * 0.15, rowH * 0.6, Math.round(rowH * 0.42), { color: p.ink, align: 'center' });
     // チームの色
     ctx.fillStyle = r.color || p.ink2;
-    ctx.fillRect(160, y + rowH * 0.2, 14, rowH * 0.6);
+    ctx.fillRect(160, ry + rowH * 0.2, 14, rowH * 0.6);
     fitText(ctx, r.name, 192, mid + rowH * 0.16, 560, Math.round(rowH * 0.46), { color: p.ink });
     fitText(ctx, r.time, W - 76, mid + rowH * 0.16, 260, Math.round(rowH * 0.44), { color: p.ink, align: 'right', weight: 700 });
   });

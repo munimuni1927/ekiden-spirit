@@ -3544,3 +3544,13 @@ li,
 dd {
   text-wrap: pretty;
 }
+
+/* 育成の終わりのシェアのボタン：大きめ（4年間のしめくくりに目立たせる） */
+.share-btn--big {
+  display: flex;
+  width: fit-content;
+  margin: var(--sp-3) auto 0;
+  min-height: 52px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-body);
+}

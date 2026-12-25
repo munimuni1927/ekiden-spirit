@@ -220,6 +220,13 @@ export interface QualifierData {
     scoring: 'sum-time';
   };
   entryStandard?: { event: EventId; maxS: number; note?: string };
+  /**
+   * 関東以外の地区の選考会として使うときの名前（{region} が地区名になる）。
+   * 全日本の関東地区選考会だけが持つ。育成・監督で関東以外の大学を選んだとき、同じ形式で自分の地区の選考会を走る
+   */
+  regionalNames?: Names;
+  /** 関東以外の地区の選考会の時期（無ければ dateRule と同じ） */
+  regionalDateRule?: DateRule;
   ruleSets: {
     id: string;
     editionFrom: number;
@@ -320,7 +327,17 @@ export interface MeetData {
   venue: { name: string; surface: 'track' | 'road'; city?: string };
   course?: CourseData;
   heats: MeetHeatData[];
-  entry: { standard?: { event: EventId; maxS: number }; maxPerTeam?: number; note?: string };
+  entry: {
+    standard?: { event: EventId; maxS: number };
+    maxPerTeam?: number;
+    note?: string;
+    /** この地区の大学だけが出られる（地区の対校戦）。無ければ誰でも出られる */
+    region?: string;
+    /** 地区の対校戦（地区インカレ）。種目の優勝者は、全国の対校戦にその種目で標準記録なしで出られる */
+    regionalChampionship?: boolean;
+    /** 地区の対校戦の優勝者は、標準記録に届いていなくても出られる（全国の対校戦のC資格） */
+    championPass?: boolean;
+  };
   sources: DataSource[];
   estimated: string[];
 }

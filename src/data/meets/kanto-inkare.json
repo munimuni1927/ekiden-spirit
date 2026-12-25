@@ -14,35 +14,90 @@
       "startTimeNote": "2026年は10000m 1部決勝が初日の17時50分、5000m 1部決勝が最終日の10時45分。予選はなく決勝のみ",
       "isNight": false,
       "climate": {
-        "tempC": { "mean": 20.5, "sd": 3 },
-        "humidity": { "mean": 65, "sd": 12 },
-        "windMs": { "mean": 2.5, "sd": 1.2 },
+        "tempC": {
+          "mean": 20.5,
+          "sd": 3
+        },
+        "humidity": {
+          "mean": 65,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 2.5,
+          "sd": 1.2
+        },
         "rainChance": 0.3,
         "isNight": false
       }
     }
   ],
-  "events": ["m5000", "m10000"],
+  "events": [
+    "m5000",
+    "m10000"
+  ],
   "venue": {
     "name": "栃木県総合運動公園陸上競技場（2026年。年によって会場が変わる）",
     "surface": "track",
     "city": "栃木県宇都宮市"
   },
   "heats": [
-    { "event": "m5000", "label": "1部決勝", "targetTimeS": 815, "fieldSize": 40 },
-    { "event": "m5000", "label": "2部決勝", "targetTimeS": 820, "fieldSize": 40 },
-    { "event": "m10000", "label": "1部決勝", "targetTimeS": 1700, "fieldSize": 38 },
-    { "event": "m10000", "label": "2部決勝", "targetTimeS": 1695, "fieldSize": 40 }
+    {
+      "event": "m5000",
+      "label": "1部決勝",
+      "targetTimeS": 815,
+      "fieldSize": 40
+    },
+    {
+      "event": "m5000",
+      "label": "2部決勝",
+      "targetTimeS": 820,
+      "fieldSize": 40
+    },
+    {
+      "event": "m10000",
+      "label": "1部決勝",
+      "targetTimeS": 1700,
+      "fieldSize": 38
+    },
+    {
+      "event": "m10000",
+      "label": "2部決勝",
+      "targetTimeS": 1695,
+      "fieldSize": 40
+    }
   ],
   "entry": {
     "maxPerTeam": 3,
-    "note": "関東の大学の対校戦。大学ごとに1部（上位16校）・2部・3部（大学院）に分かれ、各種目の8位までが得点。人数は1種目あたり1校3人まで。ハーフマラソンは2026年から別日・別会場（4月の焼津）で行われたため kanto-inkare-half に分けた"
+    "note": "関東の大学の対校戦。大学ごとに1部（上位16校）・2部・3部（大学院）に分かれ、各種目の8位までが得点。人数は1種目あたり1校3人まで。ハーフマラソンは2026年から別日・別会場（4月の焼津）で行われたため kanto-inkare-half に分けた",
+    "region": "関東",
+    "regionalChampionship": true
   },
   "sources": [
-    { "url": "https://hakonankit-fd.com/article/post-24750.html", "checkedAt": "2026-12-09", "note": "2025年（5月）男子1部の上位8人：5000m 1位13分31秒83・8位13分49秒72、10000m 1位28分06秒37・8位29分08秒78、ハーフ 1位61分14秒・8位65分13秒（大学別まとめからの再構成）" },
-    { "url": "https://hakonankit-fd.com/article/post-26489.html", "checkedAt": "2026-12-09", "note": "第105回（2026年5月21〜24日）の日程。10000m 1部決勝5/21 17:50、5000m 1部決勝5/24 10:45。5000m・10000mは予選なし。各校のエントリーは1種目3人まで" },
-    { "url": "https://www.pref.tochigi.lg.jp/c09/hyokei/kanntouinkare.html", "checkedAt": "2026-12-09", "note": "2026年5月にカンセキスタジアムとちぎで開催" },
-    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662", "checkedAt": "2026-12-09", "note": "気象庁 東京の平年値（5月：平均18.8℃、湿度68%）。気候の推定に使用" }
+    {
+      "url": "https://hakonankit-fd.com/article/post-24750.html",
+      "checkedAt": "2026-12-09",
+      "note": "2025年（5月）男子1部の上位8人：5000m 1位13分31秒83・8位13分49秒72、10000m 1位28分06秒37・8位29分08秒78、ハーフ 1位61分14秒・8位65分13秒（大学別まとめからの再構成）"
+    },
+    {
+      "url": "https://hakonankit-fd.com/article/post-26489.html",
+      "checkedAt": "2026-12-09",
+      "note": "第105回（2026年5月21〜24日）の日程。10000m 1部決勝5/21 17:50、5000m 1部決勝5/24 10:45。5000m・10000mは予選なし。各校のエントリーは1種目3人まで"
+    },
+    {
+      "url": "https://www.pref.tochigi.lg.jp/c09/hyokei/kanntouinkare.html",
+      "checkedAt": "2026-12-09",
+      "note": "2026年5月にカンセキスタジアムとちぎで開催"
+    },
+    {
+      "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=44&block_no=47662",
+      "checkedAt": "2026-12-09",
+      "note": "気象庁 東京の平年値（5月：平均18.8℃、湿度68%）。気候の推定に使用"
+    },
+    {
+      "url": "https://www.iuau.jp/jigyo/2026/95ic.pdf",
+      "checkedAt": "2026-12-25",
+      "note": "全国の対校戦（日本学生対校選手権・2026年9月5〜7日）の要項。参加資格のC資格：2026年度の地区インカレの優勝者は持ち記録に関わらず出場できる（各校3人まで）"
+    }
   ],
   "estimated": [
     "occurrences[0].weekOfMonth: 2024〜2026年の開催日（5月上旬〜下旬）から第3週とした",

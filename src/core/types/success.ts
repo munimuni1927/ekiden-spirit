@@ -73,8 +73,9 @@ export interface EventTrigger {
   background?: BackgroundId[];
   /** 自分の伸び方がこのどれか */
   growth?: GrowthType[];
+  /** 自分の大学の地区がこのどれか（箱嶺の話は関東の大学だけ、など） */
+  region?: string[];
 }
-
 
 export type EventEffect =
   | { type: 'exp'; kind: ExpKind | 'all'; value: number }
@@ -153,6 +154,8 @@ export interface SeasonRecord {
   zennihonStandings: string[];
   /** 今年の全日本の関東地区選考会を通過した大学 */
   zksPassed?: string[];
+  /** 関東以外の大学：今年の全日本の地区選考会の順位（全日本・出雲の地区代表を決める） */
+  regionalRanking?: string[];
   /** 今年の箱根予選会の結果（連合チームを選ぶのに使う。イベントは捨てる） */
   hakoneQualifier?: {
     passed: string[];

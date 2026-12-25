@@ -41,6 +41,20 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
     showToast('選手カードに保存しました');
   }, [step, finishGame, game]);
 
+  // 4年間のしめくくりに、カードのシェアを1回だけ自分から出す（閉じれば下のボタンからいつでも出せる）
+  const autoShared = useRef(false);
+  useEffect(() => {
+    if (!card || autoShared.current) return;
+    const t = window.setTimeout(
+      () => {
+        autoShared.current = true;
+        setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)));
+      },
+      animOff() ? 300 : 1400,
+    );
+    return () => window.clearTimeout(t);
+  }, [card, game]);
+
   // 総合評価の判子で 1 回揺れる
   useEffect(() => {
     if (step !== 2 || animOff()) return;
@@ -133,9 +147,9 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
           <div className="ending__cardwrap">
             <ObCardView card={card} />
           </div>
-          <button type="button" className="share-btn share-btn--inline" onClick={() => setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)))}>
-            <IconShare size={18} />
-            カードを画像でシェア
+          <button type="button" className="share-btn share-btn--inline share-btn--big" onClick={() => setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)))}>
+            <IconShare size={22} />
+            この選手を画像でシェア
           </button>
         </section>
       )}

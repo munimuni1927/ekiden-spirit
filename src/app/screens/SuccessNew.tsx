@@ -98,7 +98,7 @@ export function SuccessNewScreen() {
                   <span className="unicard__top">
                     <UniPill team={asTeam(u)} />
                     <b>{u.name}</b>
-                    <small>{u.initialRank ? `前回 ${RACES.hakone.names.short} ${u.initialRank}位` : '前回 予選会'}</small>
+                    <small>{u.region !== '関東' ? `${RACES.zennihon.names.short}をめざす` : u.initialRank ? `前回 ${RACES.hakone.names.short} ${u.initialRank}位` : '前回 予選会'}</small>
                   </span>
                   <span className="unicard__chips">
                     <span className="chip">戦力 {u.strength}</span>

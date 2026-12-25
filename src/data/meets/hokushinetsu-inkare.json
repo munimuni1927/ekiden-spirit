@@ -1,0 +1,79 @@
+{
+  "id": "hokushinetsu-inkare",
+  "kind": "meet",
+  "names": {
+    "official": "北信越学生対校選手権大会",
+    "short": "北信越学生対校",
+    "organizer": "北信越の学生陸上競技連盟"
+  },
+  "occurrences": [
+    {
+      "month": 5,
+      "weekOfMonth": 4,
+      "label": "5月下旬（3日間）",
+      "startTimeNote": "長距離は夕方の決勝のみ",
+      "isNight": false,
+      "climate": {
+        "tempC": {
+          "mean": 20,
+          "sd": 3
+        },
+        "humidity": {
+          "mean": 68,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 2.5,
+          "sd": 1.3
+        },
+        "rainChance": 0.35,
+        "isNight": false
+      }
+    }
+  ],
+  "events": [
+    "m5000",
+    "m10000"
+  ],
+  "venue": {
+    "name": "北信越の陸上競技場（年によって会場が変わる）",
+    "surface": "track",
+    "city": "北信越各地"
+  },
+  "heats": [
+    {
+      "event": "m5000",
+      "label": "決勝",
+      "targetTimeS": 860,
+      "fieldSize": 22
+    },
+    {
+      "event": "m10000",
+      "label": "決勝",
+      "targetTimeS": 1800,
+      "fieldSize": 20
+    }
+  ],
+  "entry": {
+    "maxPerTeam": 3,
+    "region": "北信越",
+    "regionalChampionship": true,
+    "note": "北信越の大学の対校戦（地区インカレ）。各種目の8位までが得点。種目の優勝者は、その年の全国の対校戦（9月）にその種目で持ち記録に関わらず出られる（C資格）"
+  },
+  "sources": [
+    {
+      "url": "https://www.iuau.jp/jigyo/2026/95ic.pdf",
+      "checkedAt": "2026-12-25",
+      "note": "全国の対校戦（日本学生対校選手権・2026年9月5〜7日）の要項。参加資格のC資格：2026年度の地区インカレの優勝者は持ち記録に関わらず出場できる（各校3人まで）"
+    }
+  ],
+  "estimated": [
+    "occurrences: 日程を公式の資料で確認できず、5月下旬とした",
+    "venue: 会場を確認できず",
+    "occurrences[0].climate: その地方の平年値から推定",
+    "heats[].targetTimeS: 優勝タイムを確認できず、関東（5000m 13分35秒・10000m 28分20秒前後）より遅い地区の水準として推定",
+    "heats[].fieldSize: 出場人数を確認できず推定",
+    "entry.maxPerTeam: 関東と同じ1種目1校3人とした（未確認）",
+    "events: ハーフマラソン・3000m障害などは入れていない（育成モードの記録会の種目に合わせた）"
+  ]
+}

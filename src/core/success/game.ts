@@ -13,7 +13,7 @@ import { Rng } from '../rng';
 import { flatTime } from '../runner/performance';
 import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { resolveRuleSet } from '../race/rules';
-import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
+import { buildRosters, SELECT_TEAM_ID, selectionNamesFor, type WorldData } from '../race/season';
 import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
 import { initialHakoneStandings } from '../race/rules';
 import type { MeetData } from '../types/data';
@@ -296,6 +296,11 @@ export class SuccessGame {
     return this.data.world.universities.find((u) => u.id === this.state.universityId)!;
   }
 
+  /** 関東の大学か（関東以外は箱嶺の予選会に出られず、全日本は自分の地区の選考会を走る） */
+  get isKanto(): boolean {
+    return this.university.region === '関東';
+  }
+
   get turnsLeft(): number {
     return TOTAL_TURNS - this.state.turn;
   }
@@ -395,6 +400,7 @@ export class SuccessGame {
     if (t.staminaMax !== undefined && st.stamina > t.staminaMax) return false;
     if (t.background && !t.background.includes(st.background ?? 'prefecture')) return false;
     if (t.growth && !t.growth.includes(st.player.growth ?? 'normal')) return false;
+    if (t.region && !t.region.includes(this.university.region)) return false;
     if (t.charId) {
       if (charId !== undefined && t.charId !== charId) return false;
       const def = this.companionDef(t.charId);
@@ -680,7 +686,15 @@ export class SuccessGame {
       stamina: this.state.stamina,
       specials: this.specials,
       teammates: this.state.teammates,
+      region: this.university.region,
+      championEvents: this.championEvents(),
     });
+  }
+
+  /** 今年度の地区の対校戦で優勝した種目 */
+  private championEvents(): EventId[] {
+    const season = this.date.season;
+    return (Object.keys(EVENT_LABELS) as EventId[]).filter((ev) => this.state.flags[`champ:${season}:${ev}`] === true);
   }
 
   enterMeet(key: string): { result: MeetRunResult; changes: Change[]; marks: string[] } {
@@ -705,7 +719,16 @@ export class SuccessGame {
       changes.push({ text: `${EVENT_LABELS[opt.event]}の自己ベスト更新！`, good: true });
       this.applyRecords(opt.event, result.player.timeS, marks, changes);
     }
-    if (result.player.place === 1) marks.push('組1着');
+    if (result.player.place === 1) {
+      if (meet.entry.regionalChampionship) {
+        // 地区の対校戦で優勝：全国の対校戦にこの種目で出られる（C資格）
+        marks.push('優勝');
+        st.flags[`champ:${this.date.season}:${opt.event}`] = true;
+        const nat = this.data.meets.find((m) => m.entry.championPass);
+        changes.push({ text: `${opt.name}で優勝！${nat ? `${nat.names.short}の${EVENT_LABELS[opt.event]}に出られる` : ''}`, good: true });
+        st.achievements.push(`${opt.name} ${EVENT_LABELS[opt.event]} 優勝`);
+      } else marks.push('組1着');
+    }
     this.setStamina(S.raceStamina, changes);
     if (st.stamina < S.tiredLine && this.rng.chance(S.conditionDownChanceTired)) this.setCondition(-1, changes);
     const rec: RaceRecord = {
@@ -746,13 +769,14 @@ export class SuccessGame {
     const w = this.data.world;
     const d = this.date;
     const rule = {
-      'zennihon-kanto-selection': w.zennihonKantoSelection.dateRule,
+      'zennihon-kanto-selection': (this.isKanto ? undefined : w.zennihonKantoSelection.regionalDateRule) ?? w.zennihonKantoSelection.dateRule,
       izumo: w.izumo.dateRule,
       'hakone-qualifier': w.hakoneQualifier.dateRule,
       zennihon: w.zennihon.dateRule,
       hakone: w.hakone.dateRule,
     } as const;
-    return TEAM_RACES.find((c) => turnInYearOf(rule[c].month, halfOfDateRule(rule[c])) === d.turnInYear) ?? null;
+    // 関東以外の大学は箱嶺の予選会に出られない（関東の大学だけの大会）ので、その週は大会なし
+    return TEAM_RACES.find((c) => (this.isKanto || c !== 'hakone-qualifier') && turnInYearOf(rule[c].month, halfOfDateRule(rule[c])) === d.turnInYear) ?? null;
   }
 
   private raceNameOf(choice: RaceChoice): string {
@@ -770,7 +794,7 @@ export class SuccessGame {
       case 'hakone-qualifier':
         return w.hakoneQualifier.names.short;
       case 'zennihon-kanto-selection':
-        return w.zennihonKantoSelection.names.short;
+        return selectionNamesFor(w, this.university.region).short;
     }
   }
 
@@ -826,6 +850,8 @@ export class SuccessGame {
       zksPassed: st.season.zksPassed,
       hakoneQualifier: st.season.hakoneQualifier,
       myTeamId: st.universityId,
+      region: this.university.region,
+      regionalRanking: st.season.regionalRanking,
     };
     let session = new RaceSession({ world: w, choice, season: d.season, seed: `${st.seed}:race:${st.turn}`, overrides });
     session.prepare();
@@ -923,6 +949,20 @@ export class SuccessGame {
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
     const zennihon = this.raceNameOf('zennihon');
+    const region = this.university.region;
+    if (!this.isKanto) {
+      switch (choice) {
+        case 'hakone':
+        case 'hakone-qualifier':
+          return { reason: `${hakone}は関東の大学だけが出られる大会です。${region}の${uni}は出場できません`, seeded: false };
+        case 'zennihon':
+          return { reason: `${uni}は${this.raceNameOf('zennihon-kanto-selection')}を通過できず、${zennihon}の出場権を逃しました`, seeded: false };
+        case 'izumo':
+          return { reason: `${uni}は${this.raceNameOf('izumo')}の${region}代表に選ばれませんでした（${this.raceNameOf('zennihon-kanto-selection')}の順位で決まります）`, seeded: false };
+        default:
+          break;
+      }
+    }
     switch (choice) {
       case 'hakone-qualifier':
         return { reason: `${uni}は前回の${hakone}でシード権を取っているので、${this.raceNameOf(choice)}は走りません`, seeded: true };
@@ -994,7 +1034,11 @@ export class SuccessGame {
           passed,
           individuals: qr.individuals.map((r) => ({ runnerId: r.runnerId, teamId: r.teamId, name: r.name, timeS: r.timeS, place: r.place })),
         };
-      } else st.season.zksPassed = passed;
+      } else if (this.isKanto) st.season.zksPassed = passed;
+      else {
+        // 関東以外：地区選考会の順位（全日本・出雲の地区代表に使う。関東の選考会は全日本のときに自動で走らせる）
+        st.season.regionalRanking = [...qr.teams].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)).map((x) => x.teamId);
+      }
       const t = qr.teams.find((x) => x.teamId === st.universityId);
       teamRank = t?.rank ?? null;
       teamPassed = t?.passed;
@@ -1413,6 +1457,7 @@ export class SuccessGame {
     st.teammates.push(...fresh);
     st.player.grade = Math.min(4, st.player.grade + 1) as Runner['grade'];
     st.season.zksPassed = undefined;
+    st.season.regionalRanking = undefined;
     st.season.hakoneQualifier = undefined;
     st.camp = null;
     delete st.flags.hakoneSelected;
