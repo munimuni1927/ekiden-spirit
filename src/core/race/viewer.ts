@@ -23,6 +23,8 @@ export interface CourseSegment {
   /** 進む向き（北=0）。分からない・トラックは null（3D観戦で道の形を作るのに使う） */
   headingDeg: number | null;
   surface: 'road' | 'track';
+  /** 3000m障害（3D観戦で障害と水濠を置き、選手が跳ぶ） */
+  steeple?: boolean;
   /** 沿道の様子（3D観戦の景色）。区間の始点を 0km とする */
   scenery?: readonly SceneryZone[];
 }
@@ -118,6 +120,7 @@ function buildViewCourse(courses: readonly LegCourse[], sectionNos: (number | nu
       elevation: c.elevation,
       headingDeg: c.headingDeg,
       surface: c.surface,
+      ...(c.steeple ? { steeple: true } : {}),
       ...(c.scenery ? { scenery: c.scenery } : {}),
     };
     for (const e of c.elevation) {
