@@ -19,7 +19,7 @@ const AD_NAMES: Record<string, string> = {
   ending_bonus: '4年間の終了（ボーナス）',
 };
 
-const APP_VERSION = '0.3';
+const APP_VERSION = '1.5';
 /** 削除するボタンを押せるようになるまでの秒数 */
 const DELETE_LOCK_S = 2;
 
