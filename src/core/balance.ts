@@ -45,11 +45,23 @@ export const BALANCE = {
     marathonFadeFrom: 85,
     /**
      * 3000m障害の遅れ = steepleSlowBase − steepleSlowPerSkill × (越えるうまさ − 75)（下限 steepleSlowMin）。
-     * 日本記録で 3000m 7:38.98 と 3000m障害 8:03.43 の差が約5.3%
+     * 日本記録で 3000m 7:38.98 と 3000m障害 8:03.43 の差が約5.3%。能力がすべて100の選手（3000m は日本記録くらい）が
+     * 3000m障害でも日本記録くらいになるよう、越えるうまさ100で約6.5%（前は3.5%で、世界記録 7:52.11 より速かった。2026-12-25）
      */
-    steepleSlowBase: 0.055,
-    steepleSlowPerSkill: 0.0008,
-    steepleSlowMin: 0.03,
+    steepleSlowBase: 0.075,
+    steepleSlowPerSkill: 0.0004,
+    steepleSlowMin: 0.06,
+    /**
+     * 特殊能力が同時にいくつも効くときの重なり方：よい効果（速くなる・余力が減りにくい）は大きい順に並べ、
+     * 1つ目はそのまま、2つ目は stackDecay 倍、3つ目は stackDecay² 倍…と小さくして足す（悪い効果はそのまま掛ける）。
+     * 特殊能力を集めるほど速くはなるが、全部持っても現実の世界記録を大きくは超えないように（2026-12-25）
+     */
+    stackDecay: 0.4,
+    /**
+     * 「残り◯m で効く」特殊能力（ラストスパート・異次元の加速）は、短い種目では残り距離の spurtMaxShare（全体の割合）までにする。
+     * 1500m で「残り1000m」はレースの3分の2になってしまうため。5km 以上（駅伝の区間すべて）は変わらない
+     */
+    spurtMaxShare: 0.25,
     /** 調子（絶好調 2 〜 絶不調 -2）の速度補正 */
     conditionSpeed: { 2: 1.015, 1: 1.007, 0: 1, [-1]: 0.99, [-2]: 0.975 } as Record<number, number>,
   },

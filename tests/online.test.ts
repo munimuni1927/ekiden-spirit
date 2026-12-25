@@ -256,6 +256,21 @@ describe('オンライン駅伝：個人種目', () => {
     expect(time('m3000sc')).toBeGreaterThan(time('m3000') * 1.02);
   });
 
+  it('能力がすべて100で、よい特殊能力を全部持っても、操作なしなら現実の世界記録くらいまで（2026-12-25 の調整）', () => {
+    const good = SPECIALS.filter((s) => s.color !== 'red').map((s) => s.id);
+    const max = Object.fromEntries(Object.keys(sampleRunners('x', 80)[0].ability).map((k) => [k, 100])) as unknown as OnlineRunner['ability'];
+    const me = { teamId: 'on-max', teamName: 'max', color: '#f00', runner: { id: 'on-max~s', name: 'max', ability: max, specials: good } };
+    const time = (event: SoloTicket['event']) => {
+      const r = replaySolo(WORLD, { v: 1, kind: 'solo', runId: 'r', cupId: '2026-W50', event, pid: 'p', issuedAt: 0, me, opponents: [] }, { commands: [] });
+      return r.ok ? r.timeS : 0;
+    };
+    // 世界記録（2026年12月）：1500m 3:26.00、3000m障害 7:52.11、5000m 12:35.36、ハーフ 56:42
+    expect(time('m1500')).toBeGreaterThan(206 * 0.99);
+    expect(time('m3000sc')).toBeGreaterThan(472.11 * 0.99);
+    expect(time('m5000')).toBeGreaterThan(755.36 * 0.99);
+    expect(time('half')).toBeGreaterThan(3402 * 0.99);
+  });
+
   it('API：個人の出走券 → 再現 → 種目ごとのランキング。駅伝の券とは取りかえられない', async () => {
     const ctx = setup();
     await call(ctx, 'register', { ...id(2), team: { name: '相手', runners: sampleRunners('o2', 79) } });
