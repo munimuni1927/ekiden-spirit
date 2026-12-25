@@ -81,6 +81,8 @@ export function onlineErrorText(error: string, message?: string): string {
   if (message) return message;
   if (error === 'network') return 'サーバーにつながりませんでした。電波のよいところで、もう一度ためしてください';
   if (error === 'not_configured') return 'オンライン駅伝は準備中です。もうしばらくお待ちください';
+  if (error === 'update_required') return 'ゲームの計算が新しくなりました。アプリを最新の版に更新してください（ブラウザ版はページを読み込み直してください）';
+  if (error === 'server_old') return 'サーバーの更新中です。しばらくしてから、もう一度ためしてください';
   if (error === 'bad_identity') return 'この端末の登録の情報が合いません。引き継ぎのあとなら、もとの端末のデータで登録しなおしてください';
   return `うまくいきませんでした（${error}）`;
 }

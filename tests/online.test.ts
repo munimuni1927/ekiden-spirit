@@ -6,10 +6,11 @@ import type { EkidenDayViewer } from '../src/core/race/viewer';
 import { buildSoloSession, replaySolo, soloEntrantOf, soloReportOf, type SoloReport, type SoloTicket } from '../src/core/online/solo';
 import { SOLO_EVENTS, soloEvent, soloPredict } from '../src/core/race/solo';
 import { parseSoloTicket, parseTicket } from '../src/core/services/online';
+import { SIM_VERSION } from '../src/core/online/version';
 import { generateRoster } from '../src/core/teams/generate';
 import { NG_WORDS, OB_TEAM, SPECIALS } from '../src/data';
 import { WORLD } from '../src/data/world';
-import { handleOnline, type ApiContext } from '../server/online/api';
+import { handleOnline, UPDATE_REQUIRED_MESSAGE, type ApiContext } from '../server/online/api';
 import { createContext } from '../server/online/node';
 import { MemoryStore } from '../server/online/store';
 
@@ -127,8 +128,27 @@ describe('オンライン駅伝：API', () => {
     const ctx = { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };
     return { ctx, clock };
   }
-  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, body, '1.2.3.4');
+  // 端末と同じく、計算の版をつけて送る（HttpOnlineService）
+  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
+
+  it('計算の版：古い端末（版なし・古い版）はレースを始められず、更新をうながす文が返る。ランキングと登録は使える', async () => {
+    const { ctx } = setup();
+    const raw = (action: string, body: object) => handleOnline(ctx, action, body, '1.2.3.4');
+    expect((await raw('register', { ...id(1), team: { name: '古いOB', runners: sampleRunners('old', 80) } })).status).toBe(200);
+    for (const action of ['start', 'submit', 'solostart', 'solosubmit']) {
+      const old = await raw(action, { ...id(1) });
+      expect(old.status).toBe(426);
+      expect(old.body).toMatchObject({ error: 'update_required', message: UPDATE_REQUIRED_MESSAGE });
+      expect((await raw(action, { ...id(1), simV: SIM_VERSION - 1 })).status).toBe(426);
+      // 端末のほうが新しい（サーバーの更新が遅れている）
+      expect((await raw(action, { ...id(1), simV: SIM_VERSION + 1 })).body).toMatchObject({ error: 'server_old' });
+    }
+    expect((await raw('ranking', { cupId: null, pid: null })).status).toBe(200);
+    expect((await raw('status', {})).status).toBe(200);
+    // 今の版ならレースを始められる
+    expect((await call(ctx, 'start', { ...id(1), blocked: [] })).status).toBe(200);
+  });
 
   it('登録 → 出走券 → 再現した記録がランキングに載る。同じ券は2回使えない・書きかえた券はだめ', async () => {
     const { ctx } = setup();
@@ -197,7 +217,8 @@ describe('オンライン駅伝：個人種目', () => {
     const clock = { t: Date.UTC(2026, 11, 10, 3) };
     return { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };
   }
-  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, body, '1.2.3.4');
+  // 端末と同じく、計算の版をつけて送る（HttpOnlineService）
+  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
 
   /** 端末で走る：途中でペースを上げ、残り1000m を切ったらスパート */

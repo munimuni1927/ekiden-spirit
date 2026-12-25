@@ -5,6 +5,7 @@
 import type { SoloReport } from '../../core/online/solo';
 import type { OnlineRunner, RunReport } from '../../core/online/team';
 import type { SoloEventId } from '../../core/race/solo';
+import { SIM_VERSION } from '../../core/online/version';
 import type { OnlineIdentity, OnlineResult, OnlineService, RankingData, RegisterData, StartData, StatusData, SubmitData, TeamUpload } from '../../core/services/online';
 
 /** 待つ長さ（ミリ秒）。記録を送るときはサーバーでレースを再現するので長め */
@@ -21,7 +22,8 @@ export class HttpOnlineService implements OnlineService {
       const res = await fetch(`${this.base}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        // 計算の版（古い端末のレースをサーバーが断れるように。core/online/version.ts）
+        body: JSON.stringify({ ...(body as object), simV: SIM_VERSION }),
         signal: ctl.signal,
         cache: 'no-store',
       });

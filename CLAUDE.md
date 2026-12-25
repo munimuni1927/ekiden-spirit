@@ -42,7 +42,7 @@
 - フェーズ5-5（自分のチーム名（OB駅伝・オンライン）、マイページ、ランキングを主役に見やすく）：完了、公開済み。仕様は docs/spec.md の 6-11、画面は docs/ui-design.md 5-25、マイページは src/app/screens/MyPage.tsx
 - フェーズ6-1（バージョン1.5：結果・選手カードのシェア画像、実績・称号・図鑑、箱嶺の記念大会をなくす）：完了（ブランチ release/1.5、まだ公開していない）。仕様は docs/spec.md の 6-13、画面は docs/ui-design.md 5-27、実績は src/core/achievements/ と src/data/achievements.json、画像は src/app/share/
 - フェーズ6-2（1.5：3000m障害の3D観戦に障害と水濠を置き、選手が跳ぶ・水しぶき）：完了（release/1.5）。画面は docs/ui-design.md 5-28、本体は src/app/three/Race3D.tsx と path.ts
-- フェーズ6-3（1.5：強さの差の調整。特殊能力の重ねがけを弱める・短い種目の「残り1000m」・3000m障害の遅れ）：完了（release/1.5）。仕様は docs/spec.md の 6-14、数値は balance.ts の performance
+- フェーズ6-3（1.5：強さの差の調整。特殊能力の重ねがけを弱める・短い種目の「残り1000m」・3000m障害の遅れ。オンラインの計算の版のチェック）：完了（release/1.5）。仕様は docs/spec.md の 6-14・6-15、数値は balance.ts の performance、版は src/core/online/version.ts
 - 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - あとで入れる要望は docs/spec.md の 6-1
 
@@ -74,6 +74,7 @@
 - 乱数は必ず `Rng`（シード付き）を使い、同じシードで同じ結果になるようにする
 - 時間は秒、距離は km（コース内部は m）。表示は `formatTime`
 - 新しい数値を足すときは balance.ts に、意味をコメントで書く
+- オンラインのレースの結果が変わる変更（走力・特殊能力・エンジン・大会や相手の組み立て）をしたら、`src/core/online/version.ts` の SIM_VERSION を1つ上げる（spec 6-15）
 - 大会のルールは回ごとの `ruleSets`（editionFrom / editionTo。以後ずっとなら省略か null）で持つ
 - 固有名詞（大会名・中継所名・大学名）は JSON に置き、コードに書かない
 

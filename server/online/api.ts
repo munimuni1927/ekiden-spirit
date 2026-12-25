@@ -5,6 +5,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
+import { SIM_VERSION, simVersionOf } from '../../src/core/online/version';
 import { bestRunnerIndex, replaySolo, soloEntrantOf, soloEntrantOfRunner, type SoloTicket } from '../../src/core/online/solo';
 import { overallOf } from '../../src/core/runner/ability';
 import {
@@ -447,6 +448,13 @@ async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<A
   return ok({ hidden });
 }
 
+/** 計算の版を確かめる操作（レースを始める・記録を送る）。ランキング・登録などは古い端末でも使える */
+const RACE_ACTIONS: readonly string[] = ['start', 'submit', 'solostart', 'solosubmit'];
+
+/** 古い端末にも出せるよう、文はサーバーから送る（端末は message があればそのまま出す） */
+export const UPDATE_REQUIRED_MESSAGE = 'ゲームの計算が新しくなりました。アプリを最新の版に更新してください（ブラウザ版はページを読み込み直してください）';
+export const SERVER_OLD_MESSAGE = 'サーバーの更新中です。しばらくしてから、もう一度ためしてください';
+
 export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename'] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -458,6 +466,11 @@ export function isAction(s: string): s is Action {
 export async function handleOnline(ctx: ApiContext, action: string, body: unknown, ip = ''): Promise<ApiResponse> {
   if (!isAction(action)) return fail(404, 'not_found');
   const b = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  if (RACE_ACTIONS.includes(action)) {
+    const v = simVersionOf(b);
+    if (v < SIM_VERSION) return fail(426, 'update_required', UPDATE_REQUIRED_MESSAGE);
+    if (v > SIM_VERSION) return fail(503, 'server_old', SERVER_OLD_MESSAGE);
+  }
   switch (action) {
     case 'status':
       return status(ctx, b);
