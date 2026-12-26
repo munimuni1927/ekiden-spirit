@@ -52,8 +52,31 @@ export interface SaveData {
   gachaTickets?: number;
   /** 期間限定のイベントの記録（イベントの ID → 中身。spec 6-18） */
   events?: Record<string, EventSave>;
-  /** 選手ガチャ（spec 6-19）：乱数のもと・引いた回数・券や広告で増えた回数（i 回目の結果は drawGachaRunner(base, i)） */
-  runnerGacha?: { base: string; used: number; bonus: number };
+  /** スカウト（選手ガチャ）とスカウトpt（spec 6-19） */
+  scout?: ScoutSave;
+}
+
+/** スカウト（選手ガチャ）とスカウトpt の記録（spec 6-19） */
+export interface ScoutSave {
+  /** 乱数のもと（i 回目の結果は `${base}:${バナーID}:${i}`） */
+  base: string;
+  /** スカウトpt */
+  pt: number;
+  /** バナーごとの引いた回数（次に引くのは used 回目） */
+  used: Record<string, number>;
+  /** 期間限定のバナーの天井のカウント（もらうと pity 回へる）と、もらった目玉の選手の数 */
+  pity: Record<string, number>;
+  pityTaken: Record<string, number>;
+  /** はじめての10連（無料）を使った */
+  firstTen?: boolean;
+  /** ログインボーナス：最後に受け取った日（日本時間の YYYY-MM-DD）と、受け取った回数（7日でひとまわり） */
+  login?: { day: string; count: number };
+  /** スカウトpt を払った実績の ID */
+  achPaid?: string[];
+  /** 今日の、遊んでもらった回数（日が変わると数え直す） */
+  daily?: { day: string; online: number; ob: number };
+  /** スカウトpt を払った監督モードの年（`${シード}:${年}`） */
+  mgrPaid?: string[];
 }
 
 /** 期間限定のイベント（新春イベント）の記録 */

@@ -1,6 +1,7 @@
 /** 選手カード一覧（docs/ui-design.md 5-10） */
 import { useMemo, useState } from 'react';
 import { formatTime } from '../../core/runner/performance';
+import { BALANCE } from '../../core/balance';
 import type { ObCard } from '../../core/save/save';
 import { ABILITY_KEYS } from '../../core/types/runner';
 import { UNIVERSITY_MAP } from '../../data';
@@ -42,9 +43,9 @@ export function CardsScreen() {
             <circle cx="60" cy="48" r="22" fill="var(--c-surface-2)" stroke="var(--c-ink-3)" strokeWidth="3" />
             <path d="M18 112c0-26 18-38 42-38s42 12 42 38z" fill="var(--c-surface-2)" stroke="var(--c-ink-3)" strokeWidth="3" strokeLinejoin="round" />
           </svg>
-          <p>育成モードを終えると、ここに選手カードが増えます。選手ガチャでも選手が手に入ります（はじめの1回は無料）</p>
-          <Button variant="primary" onClick={() => navigate('gacha')}>
-            選手ガチャへ
+          <p>育成モードを終えると、ここに選手カードが増えます。スカウトでも選手が手に入ります（はじめての10連は無料）</p>
+          <Button variant="primary" onClick={() => navigate('scout')}>
+            スカウトへ
           </Button>
           <Button onClick={() => navigate('success-new')}>育成モードへ</Button>
         </div>
@@ -59,8 +60,8 @@ export function CardsScreen() {
             value={sort}
             onChange={setSort}
           />
-          <Button className="cards__gacha" onClick={() => navigate('gacha')}>
-            選手ガチャ
+          <Button className="cards__gacha" onClick={() => navigate('scout')}>
+            スカウトで選手をふやす
           </Button>
           <ul className="cards__grid">
             {list.map((c) => (
@@ -83,7 +84,7 @@ export function CardsScreen() {
                 画像でシェア
               </Button>
               <Button variant="danger" onClick={() => setConfirm(true)}>
-                このカードを削除
+                引退させる（カードを消す）
               </Button>
             </>
           )
@@ -95,7 +96,7 @@ export function CardsScreen() {
         open={confirm}
         confirm
         onClose={() => setConfirm(false)}
-        title="カードを削除しますか？"
+        title="この選手を引退させますか？"
         actions={
           <>
             <Button
@@ -105,10 +106,10 @@ export function CardsScreen() {
                 if (open) await deleteCard(open.id);
                 setConfirm(false);
                 setOpen(null);
-                showToast('カードを削除しました');
+                showToast(`引退させました（スカウトpt +${BALANCE.scout.retireRefund}）`);
               }}
             >
-              削除する
+              引退させる
             </Button>
             <Button variant="ghost" onClick={() => setConfirm(false)}>
               やめる
@@ -116,7 +117,7 @@ export function CardsScreen() {
           </>
         }
       >
-        <p>削除したカードは元に戻せません</p>
+        <p>カードは消えて、元に戻せません。スカウトpt が {BALANCE.scout.retireRefund} もどります</p>
       </Modal>
       <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
     </div>

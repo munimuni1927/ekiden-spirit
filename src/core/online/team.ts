@@ -20,6 +20,8 @@ export interface OnlineRunner {
   ability: Ability;
   specials: string[];
   pb: PersonalBests;
+  /** 留学生（スカウトの留学生ガチャ。チームに1人まで。spec 6-19） */
+  international?: boolean;
 }
 
 /** 登録されたチーム（ほかの人にも見える中身） */
@@ -125,6 +127,7 @@ export function sanitizeTeam(input: unknown, ng: readonly string[], specials: Re
     if (r.renamed) renamed.push(i);
     runners.push(r.runner);
   }
+  if (runners.filter((r) => r.international).length > 1) return { ok: false, error: '留学生は1チーム1人までです' };
   return { ok: true, name, runners, renamed };
 }
 
@@ -166,7 +169,9 @@ export function sanitizeRunner(input: unknown, i: number, ng: readonly string[],
     rn = `OB選手${i + 1}`;
     renamed = true;
   }
-  return { ok: true, runner: { name: rn, ability, specials: okSpecials, pb }, renamed };
+  const runner: OnlineRunner = { name: rn, ability, specials: okSpecials, pb };
+  if ((r as { international?: unknown }).international === true) runner.international = true;
+  return { ok: true, runner, renamed };
 }
 
 /** チームの色（ID から決める。ほかの人のチームを見分けやすく） */

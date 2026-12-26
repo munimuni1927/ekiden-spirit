@@ -25,6 +25,9 @@ import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
 import soloRecordsJson from './online/records.json';
 import achievementsJson from './achievements.json';
+import scoutBannersJson from './scout/banners.json';
+import intlNamesJson from './names/international.json';
+import type { IntlNamePool, ScoutBanner } from '../core/gacha/scout';
 import type { AchievementDef } from '../core/achievements/achievements';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
@@ -67,6 +70,10 @@ export const WORLD_TEAMS: University[] = [...new Map([...worldTeams(WORLD_RACES.
 export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM, ...WORLD_TEAMS].map((u) => [u.id, u]));
 
 export const NAMES: NamePool = namesJson as unknown as NamePool;
+/** 留学生の名前を作る音（スカウトの留学生ガチャ） */
+export const INTL_NAMES: IntlNamePool = intlNamesJson as unknown as IntlNamePool;
+/** スカウト（選手ガチャ）の種類。先頭が常設（spec 6-19） */
+export const SCOUT_BANNERS: ScoutBanner[] = (scoutBannersJson as unknown as { banners: ScoutBanner[] }).banners;
 
 export const COMMENTARY: CommentaryTemplates = commentaryJson as unknown as CommentaryTemplates;
 

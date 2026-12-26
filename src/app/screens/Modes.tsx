@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TOTAL_TURNS, turnDate, formatTurnDate } from '../../core/success/calendar';
 import { RACES, UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
@@ -14,6 +14,51 @@ import { OB_MIN } from './ObEkiden';
 import { useGame } from '../store/gameStore';
 import { NEWYEAR_ID, newYearVisible, otoshidamaToday, predictPhase, yamaOpen, yamaUntilLabel } from '../../core/events/newyear';
 import { nowMs } from '../lib/clock';
+import { BALANCE } from '../../core/balance';
+import { bannerOpen } from '../../core/gacha/scout';
+import type { LoginBonus } from '../../core/gacha/points';
+import { SCOUT_BANNERS } from '../../data';
+
+/** ログインボーナス（spec 6-19）：その日はじめてモード選択を開いたら受け取って、7日の札を出す */
+function LoginBonusModal() {
+  const loaded = useGame((s) => s.loaded);
+  const [got, setGot] = useState<LoginBonus | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const b = useGame.getState().claimLoginBonus();
+    if (b) setGot(b);
+  }, [loaded]);
+  const days = BALANCE.scout.points.login;
+  return (
+    <Modal
+      open={!!got}
+      onClose={() => setGot(null)}
+      title="ログインボーナス"
+      actions={
+        <Button variant="primary" onClick={() => setGot(null)}>
+          受け取った！
+        </Button>
+      }
+    >
+      {got && (
+        <div className="login-bonus">
+          <ol className="login-bonus__days">
+            {days.map((pt, i) => (
+              <li key={i} className={i + 1 < got.dayNo ? 'is-done' : i + 1 === got.dayNo ? 'is-today' : ''}>
+                <small>{i + 1}日目</small>
+                <b>{pt > 0 ? `${pt}pt` : '1回券'}</b>
+              </li>
+            ))}
+          </ol>
+          <p className="login-bonus__got">
+            {got.dayNo}日目：<b>{got.pt > 0 ? `スカウトpt +${got.pt}` : 'スカウト1回券 ×1'}</b>
+          </p>
+          <small className="my-note">7日でひとまわり。休んでも、つづきからもらえます</small>
+        </div>
+      )}
+    </Modal>
+  );
+}
 
 export function ModesScreen() {
   const loaded = useGame((s) => s.loaded);
@@ -40,6 +85,9 @@ export function ModesScreen() {
       : '選手を育てて、三大駅伝を走ろう';
 
   const start = () => navigate(st || ending ? 'success' : 'success-new');
+  // スカウト（spec 6-19）：はじめての10連が残っているか・開催中の期間限定
+  const scoutFree = BALANCE.scout.firstTenFree && !save.scout?.firstTen;
+  const scoutLimited = SCOUT_BANNERS.find((b) => b.kind === 'limited' && bannerOpen(b, Date.now()));
   const mg = save.manager;
   const mgText = mg ? (mg.finished ? 'つづきから まとめ' : `つづきから ${turnDate(mg.turn, mg.startYear).year}年目`) : 'チームを率いて三大駅伝へ';
   // 新春イベントの帯（spec 6-18）：いちばんやることがあるものを出す
@@ -59,6 +107,7 @@ export function ModesScreen() {
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
+      <LoginBonusModal />
       <main className="screen__body screen__body--center">
         {newYearVisible(now) && (
           <button type="button" className="ny-banner" onClick={() => navigate('event')}>
@@ -94,16 +143,29 @@ export function ModesScreen() {
           </span>
           <IconChevron size={28} />
         </button>
+        <button type="button" className="mode-scout" onClick={() => navigate('scout')}>
+          <span className="mode-scout__mark" aria-hidden="true">
+            スカウト
+          </span>
+          <span className="mode-scout__text">
+            <b>{scoutFree ? 'はじめての10連 無料！' : scoutLimited ? `${scoutLimited.name} 開催中` : '選手をスカウトしよう'}</b>
+            <small>
+              スカウトpt <b className="num">{(save.scout?.pt ?? 0).toLocaleString('ja-JP')}</b>
+            </small>
+          </span>
+          {scoutFree && <i className="ny-banner__dot" aria-label="無料で引けます" />}
+          <IconChevron size={20} />
+        </button>
         <div className="mode-grid">
           <button type="button" className="mode-card" onClick={() => navigate('select')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">大会モード</span>
             <span className="mode-card__sub">三大駅伝を観戦</span>
           </button>
-          <button type="button" className="mode-card" onClick={() => navigate(save.obCards.length === 0 ? 'gacha' : 'cards')}>
+          <button type="button" className="mode-card" onClick={() => navigate('cards')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">選手カード</span>
-            <span className="mode-card__sub">{save.obCards.length === 0 ? 'ガチャで1人無料！' : `${save.obCards.length}枚・ガチャ`}</span>
+            <span className="mode-card__sub">{save.obCards.length}枚</span>
           </button>
           <button type="button" className={`mode-card mode-card--ob ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('ob')}>
             <i className="mode-card__stripe" aria-hidden="true" />

@@ -47,7 +47,7 @@
 - 1.5 の関東以外の大学（地区インカレ→日本インカレ、全国大学駅伝の地区選考会）とシェア画像の手直し・育成の終わりのシェア：完了（release/1.5）。仕様は docs/spec.md の 6-16、画面は docs/ui-design.md 5-30
 - 1.5 の経歴ガチャ（育成のはじめの高校時代の経歴をレア度つきのガチャに。無料2回、3回目から広告）：完了（release/1.5）。仕様は docs/spec.md の 6-17、画面は docs/ui-design.md 5-31
 - 1.5 の新春イベント（山上りタイムアタック＝オンラインの期間限定の種目・箱嶺の順位予想・お年玉で経歴ガチャの券）：完了（release/1.5）。仕様は docs/spec.md の 6-18、画面は docs/ui-design.md 5-32、期間は balance.ts の events.newyear、本体は src/core/events/newyear.ts と src/app/screens/NewYear.tsx
-- 1.5 の選手ガチャ（育成をしなくても、ガチャで選手カードが手に入る。いつでも引ける。1回無料、あとは広告か券）：完了（release/1.5）。仕様は docs/spec.md の 6-19、画面は docs/ui-design.md 5-33、本体は src/core/gacha/runnerGacha.ts と src/app/screens/Gacha.tsx
+- 1.5 のスカウト（選手ガチャ：常設＋期間限定（山の神・世界レベル・留学生）。スカウトpt（ログインボーナス・実績・遊んだとき）と広告で引く。はじめての10連は無料）：完了（release/1.5）。仕様は docs/spec.md の 6-19、画面は docs/ui-design.md 5-33、本体は src/core/gacha/ と src/app/screens/Scout.tsx、ガチャの種類は src/data/scout/banners.json
 - 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - あとで入れる要望は docs/spec.md の 6-1
 

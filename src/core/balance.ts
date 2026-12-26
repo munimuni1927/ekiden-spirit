@@ -571,7 +571,7 @@ export const BALANCE = {
       ending_bonus: 1,
       /** 経歴ガチャをもう1回引く */
       profile_draw: 5,
-      /** 選手ガチャをもう1回引く */
+      /** スカウト（常設のガチャ）を1回引く */
       runner_draw: 3,
     } as Record<string, number>,
     /** 体力の回復量 */
@@ -695,13 +695,12 @@ export const BALANCE = {
     medalExp: 40,
   },
   /**
-   * 選手ガチャ（spec 6-19）：育成をしていない人でも、引いた選手カードで個人種目・OB駅伝・オンライン駅伝に出られる。いつでも引ける
-   * - 1人 freeDraws 回は無料、そのあとは経歴ガチャの券1枚か広告1回（ads.dailyLimit.runner_draw）で1回
+   * スカウト（選手ガチャ。spec 6-19）：遊ぶとたまるスカウトpt（と広告・券）で引く。引いた選手はふつうの選手カードになる
+   * - 常設の「スカウトガチャ」と、期間限定のガチャ（src/data/scout/banners.json）。限定は1回の値段が高い
    * - rarity：weight の合計を 1 に。mean は主な能力（スピード・スタミナ）の平均。育成でよく育てた選手（総合 85〜90）より少し下にして、育成の意味を残す
-   * - blue / gold：青特・金特がつく数と確率。types：選手のタイプ（能力のかたより。山上り型は上りが得意）
+   * - blue / goldChance：青特がつく数と金特の確率。types：選手のタイプ（能力のかたより。山上り型は上りが得意）
    */
-  runnerGacha: {
-    freeDraws: 1,
+  scout: {
     rarity: {
       SSR: { weight: 0.05, mean: 84, blue: 2, goldChance: 0.6 },
       SR: { weight: 0.2, mean: 79, blue: 2, goldChance: 0.15 },
@@ -718,6 +717,38 @@ export const BALANCE = {
       stamina: { weight: 0.25, shift: { stamina: 3, speed: -2, guts: 3 } },
       balance: { weight: 0.2, shift: { stability: 4, judgment: 4 } },
     } as Record<'climber' | 'speed' | 'stamina' | 'balance', { weight: number; shift: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment', number>> }>,
+    /** 1回の値段（スカウトpt）：常設・期間限定 */
+    cost: { normal: 100, limited: 150 },
+    /** 10回まとめて引くと、この回数ぶん安い（10連 = 9回分の値段） */
+    tenDiscount: 1,
+    /** 10回まとめて引くと、このレア度以上が1人は必ず出る */
+    tenMin: 'SR' as 'SSR' | 'SR' | 'R' | 'N',
+    /** はじめての人は、10回まとめてが1回だけ無料（常設のガチャ） */
+    firstTenFree: true,
+    /** 期間限定のガチャの天井：この回数引くと、目玉の SSR を1人もらえる */
+    pity: 50,
+    /** 持てる選手カードの上限（セーブと引き継ぎコードが大きくなりすぎないように） */
+    cardLimit: 200,
+    /** 選手を引退させる（カードを消す）ともどるスカウトpt */
+    retireRefund: 10,
+    /** スカウトpt のもらい方 */
+    points: {
+      /** ログインボーナス（日本時間で1日1回）：1〜7日目。0 の日は経歴ガチャの券1枚（＝スカウト1回券）。7日でひとまわり。休んでもリセットしない */
+      login: [30, 30, 50, 30, 30, 50, 0] as readonly number[],
+      /** 実績を1つ達成：ふつう・かくし（1.5 にする前に達成していたぶんも、はじめにまとめてもらえる） */
+      achievement: 50,
+      achievementHidden: 150,
+      /** 育成を終えたとき（評価のランク → pt。無いランクは other） */
+      successEnd: { S: 300, A: 250, B: 200, C: 150, other: 100 } as Record<string, number>,
+      /** 監督モードの1年を終えた（ふり返りを閉じた）とき */
+      managerYear: 100,
+      /** オンラインで公式記録を送ったとき（1日 onlinePerDay 回まで） */
+      online: 20,
+      onlinePerDay: 3,
+      /** OB駅伝を走ったとき（1日 obPerDay 回まで） */
+      ob: 30,
+      obPerDay: 1,
+    },
   },
   /**
    * 期間限定のイベント（spec 6-18）。時刻は日本時間。来年も開くときは、ここの日付と id を変える

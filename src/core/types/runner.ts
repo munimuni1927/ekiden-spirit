@@ -131,6 +131,8 @@ export interface Runner {
   injury?: { weeksLeft: number; severity: 'light' | 'heavy' };
   pb: PersonalBests;
   isPlayer?: boolean;
+  /** 留学生（スカウトの留学生ガチャ。OB駅伝・オンライン駅伝のチームでは1チーム1人まで。spec 6-19） */
+  international?: boolean;
   obCardId?: string;
   /** 伸び方（育成モードで使う。無ければ普通） */
   growth?: GrowthType;

@@ -12,7 +12,7 @@ import { MyPageScreen } from './screens/MyPage';
 import { AchievementsScreen } from './screens/Achievements';
 import { ModesScreen } from './screens/Modes';
 import { NewYearScreen } from './screens/NewYear';
-import { GachaScreen } from './screens/Gacha';
+import { ScoutScreen } from './screens/Scout';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
 import { SelectScreen } from './screens/Select';
@@ -103,8 +103,8 @@ export function App() {
     case 'event':
       screen = <NewYearScreen />;
       break;
-    case 'gacha':
-      screen = <GachaScreen />;
+    case 'scout':
+      screen = <ScoutScreen />;
       break;
     default:
       screen = <TitleScreen />;

@@ -176,9 +176,9 @@ function YamaCard() {
         </span>
         <Button
           variant={open ? 'primary' : undefined}
-          onClick={() => (cards === 0 && open ? navigate('gacha') : navigate('online', open ? { tab: 'solo', kind: 'yama' } : { tab: 'ranking', kind: 'yama' }))}
+          onClick={() => (cards === 0 && open ? navigate('scout') : navigate('online', open ? { tab: 'solo', kind: 'yama' } : { tab: 'ranking', kind: 'yama' }))}
         >
-          {cards === 0 && open ? '選手ガチャで選手をもらう（無料）' : open ? '走る・ランキング' : 'ランキングを見る'}
+          {cards === 0 && open ? 'スカウトで選手をもらう（無料）' : open ? '走る・ランキング' : 'ランキングを見る'}
         </Button>
       </div>
       <small className="my-note">1時間12分以内で称号「山のぼり名人」。もっと速いと…？</small>

@@ -147,6 +147,8 @@ function ManagerMain({ game }: { game: ManagerGame }) {
           onClose={() => {
             game.closeReview();
             commit();
+            // スカウトpt（spec 6-19）：1年を終えたごほうび（同じ年は1回だけ）
+            useGame.getState().payManagerYear(`${game.state.seed}:${review.year}`);
           }}
           title={`${review.year}年目のふり返り`}
         >

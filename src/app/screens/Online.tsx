@@ -24,6 +24,7 @@ import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
 import { registerEntry } from '../lib/sessions';
 import { showToast, useGame } from '../store/gameStore';
+import { canAddIntl, oneIntl } from '../lib/intl';
 import { ensureIdentity, identityOf, onlineApi, onlineErrorText, updateOnline, useOnline, type OnlineRun } from '../store/onlineStore';
 
 const B = BALANCE.online;
@@ -300,9 +301,9 @@ function SoloPanel({
     return (
       <div className="announce__notin ob-locked">
         <b>まだ走れません</b>
-        <p>個人種目は、選手カードの選手1人で走ります。選手ガチャ（はじめの1回は無料）か、育成モードで選手を卒業させると、カードが手に入ります。</p>
-        <Button variant="primary" onClick={() => navigate('gacha')}>
-          選手ガチャへ
+        <p>個人種目は、選手カードの選手1人で走ります。スカウト（はじめての10連は無料）か、育成モードで選手を卒業させると、カードが手に入ります。</p>
+        <Button variant="primary" onClick={() => navigate('scout')}>
+          スカウトへ
         </Button>
         <Button onClick={() => navigate('success')}>育成モードへ</Button>
       </div>
@@ -425,31 +426,44 @@ function TeamPanel({ status, onDone, onRemoved, setBusy }: { status: StatusData 
   const [name, setName] = useState(save.teamName ?? saved?.teamName ?? '');
   const [ids, setIds] = useState<string[]>(() => {
     const keep = (saved?.cardIds ?? []).filter((id) => cards.some((c) => c.id === id));
-    return keep.length >= B.minRunners ? keep : cards.slice(0, B.maxRunners).map((c) => c.id);
+    return oneIntl(keep.length >= B.minRunners ? keep : cards.slice(0, B.maxRunners).map((c) => c.id), cards);
   });
   const [confirmRemove, setConfirmRemove] = useState(false);
   const picked = cards.filter((c) => ids.includes(c.id));
   const strength = teamStrength(picked.map((c) => c.runner));
   const my = status?.myTeam ?? null;
 
-  const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= B.maxRunners ? cur : [...cur, id]));
+  const toggle = (id: string) =>
+    setIds((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      if (cur.length >= B.maxRunners) return cur;
+      if (!canAddIntl(cur, id, cards)) {
+        showToast('留学生は1チーム1人までです');
+        return cur;
+      }
+      return [...cur, id];
+    });
 
   if (cards.length < B.minRunners) {
     return (
       <div className="announce__notin ob-locked">
         <b>まだ登録できません</b>
         <p>
-          選手カードが{B.minRunners}枚たまると、OBのチームを登録してオンライン駅伝に出られます（今 {cards.length}枚）。育成モードで選手を卒業させるとカードが増えます。
+          選手カードが{B.minRunners}枚たまると、OBのチームを登録してオンライン駅伝に出られます（今 {cards.length}枚）。スカウトか、育成モードで選手を卒業させるとカードが増えます。
         </p>
-        <Button variant="primary" onClick={() => navigate('success')}>
-          育成モードへ
+        <Button variant="primary" onClick={() => navigate('scout')}>
+          スカウトへ
         </Button>
+        <Button onClick={() => navigate('success')}>育成モードへ</Button>
       </div>
     );
   }
 
   const submit = async () => {
-    const upload = { name: name.trim(), runners: picked.map((c) => ({ name: c.runner.name, ability: c.runner.ability, specials: c.runner.specials, pb: c.runner.pb })) };
+    const upload = {
+      name: name.trim(),
+      runners: picked.map((c) => ({ name: c.runner.name, ability: c.runner.ability, specials: c.runner.specials, pb: c.runner.pb, ...(c.runner.international ? { international: true } : {}) })),
+    };
     // 端末でも先に確かめる（サーバーも同じ確かめをする）
     const pre = sanitizeTeam(upload, NG, SPECIAL_IDS);
     if (!pre.ok) {
