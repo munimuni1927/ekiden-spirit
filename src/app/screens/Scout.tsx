@@ -59,6 +59,7 @@ export function ScoutScreen() {
   const [help, setHelp] = useState(false);
   const banner = banners.find((b) => b.id === (pick ?? defaultId)) ?? banners[0];
   const pt = scout?.pt ?? 0;
+  const wild = scout?.wild ?? 0;
   if (!banner) return null;
   const limited = banner.kind === 'limited';
   const freeTen = banner.kind === 'normal' && G.firstTenFree && !scout?.firstTen;
@@ -110,6 +111,7 @@ export function ScoutScreen() {
               {tickets}
               <i>枚</i>
             </b>
+            {wild > 0 && <small className="scout-wallet__wild">万能券 {wild}枚</small>}
           </span>
           <span className="scout-wallet__sub">
             <small>選手カード</small>
@@ -184,6 +186,26 @@ export function ScoutScreen() {
             ) : (
               <small>あと {G.pity - pityCount} 回引くと、目玉の SSR が必ずもらえます</small>
             )}
+          </section>
+        )}
+
+        {wild > 0 && (
+          <section className="scout-wild">
+            <p className="scout-wild__head">
+              <b>スカウト万能券</b>
+              <span className="num">のこり {wild} 枚</span>
+            </p>
+            <small>どのスカウトでも1枚で1回引けます（期間限定も）</small>
+            <div className="scout-wild__btns">
+              <Button variant="primary" onClick={() => go(1, 'wild')}>
+                万能券で1回
+              </Button>
+              {wild >= 10 && (
+                <Button variant="primary" onClick={() => go(10, 'wild')}>
+                  万能券で10回
+                </Button>
+              )}
+            </div>
           </section>
         )}
 

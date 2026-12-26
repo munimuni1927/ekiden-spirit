@@ -10,7 +10,7 @@ import { SIM_VERSION } from '../src/core/online/version';
 import { generateRoster } from '../src/core/teams/generate';
 import { NG_WORDS, OB_TEAM, SPECIALS } from '../src/data';
 import { WORLD } from '../src/data/world';
-import { handleOnline, UPDATE_REQUIRED_MESSAGE, type ApiContext } from '../server/online/api';
+import { handleOnline, K, UPDATE_REQUIRED_MESSAGE, type ApiContext } from '../server/online/api';
 import { createContext } from '../server/online/node';
 import { MemoryStore } from '../server/online/store';
 
@@ -131,6 +131,17 @@ describe('オンライン駅伝：API', () => {
   // 端末と同じく、計算の版をつけて送る（HttpOnlineService）
   const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
+
+  it('新春イベントの順位予想の答え：入れる前は null、入れたら大学 ID の並び。古い端末でも読める', async () => {
+    const { ctx } = setup();
+    const before = await handleOnline(ctx, 'event', { id: '2027ny' });
+    expect(before.status).toBe(200);
+    expect((before.body as { hakone: unknown }).hakone).toBeNull();
+    await ctx.store.set(K.eventHakone('2027ny'), JSON.stringify(['aoyama', 'komazawa', 'toyo']));
+    const after = await call(ctx, 'event', { id: '2027ny' });
+    expect((after.body as { hakone: unknown }).hakone).toEqual(['aoyama', 'komazawa', 'toyo']);
+    expect((await call(ctx, 'event', { id: '../x' })).status).toBe(400);
+  });
 
   it('計算の版：古い端末（版なし・古い版）はレースを始められず、更新をうながす文が返る。ランキングと登録は使える', async () => {
     const { ctx } = setup();

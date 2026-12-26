@@ -52,7 +52,8 @@ function playRewardsOf(events: AchEvent[]): PlayReward[] {
   return out;
 }
 
-export type ScoutDrawVia = 'pt' | 'ad' | 'ticket' | 'free';
+/** wild = スカウト万能券（どのスカウトでも。1回1枚、10回は10枚） */
+export type ScoutDrawVia = 'pt' | 'ad' | 'ticket' | 'free' | 'wild';
 export type ScoutDrawResult = { ok: true; drawn: GachaRunner[] } | { ok: false; reason: string };
 
 /**
@@ -201,6 +202,8 @@ interface GameState {
   setProfileGacha(g: ProfileGachaSave | undefined): void;
   /** 経歴ガチャの券を増やす（お年玉・順位予想のごほうび） */
   addGachaTickets(n: number): void;
+  /** スカウト万能券を増やす（順位予想のごほうび） */
+  addWildTickets(n: number): void;
   /** 経歴ガチャの券を1枚使う。券が無ければ false */
   spendGachaTicket(): boolean;
   /** 期間限定のイベントの記録を書きかえる */
@@ -542,6 +545,15 @@ export const useGame = create<GameState>((set, get) => ({
     void saveRepo.save(save);
   },
 
+  addWildTickets(n) {
+    if (n <= 0) return;
+    const old = get().save;
+    const s = scoutOf(old);
+    const save: SaveData = { ...old, scout: { ...s, wild: (s.wild ?? 0) + n } };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
   addGachaTickets(n) {
     if (n <= 0) return;
     const save: SaveData = { ...get().save, gachaTickets: (get().save.gachaTickets ?? 0) + n };
@@ -569,6 +581,9 @@ export const useGame = create<GameState>((set, get) => ({
     if (via === 'free') {
       if (banner.kind !== 'normal' || count !== 10 || scout.firstTen || !G_SCOUT.firstTenFree) return { ok: false, reason: '無料の10連は使いました' };
       scout = { ...scout, firstTen: true };
+    } else if (via === 'wild') {
+      if ((scout.wild ?? 0) < count) return { ok: false, reason: 'スカウト万能券が足りません' };
+      scout = { ...scout, wild: (scout.wild ?? 0) - count };
     } else if (via === 'ad' || via === 'ticket') {
       if (banner.kind !== 'normal' || count !== 1) return { ok: false, reason: '広告・券で引けるのは、常設のスカウトの1回だけです' };
       if (via === 'ticket') {

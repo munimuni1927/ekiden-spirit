@@ -81,6 +81,8 @@ export interface ScoutSave {
   retired?: string[];
   /** 育成を終えたごほうびを払ったカードの ID（結果の画面に戻って、2回もらえないように） */
   endPaid?: string[];
+  /** スカウト万能券（どのスカウトでも1回引ける。順位予想のごほうび） */
+  wild?: number;
 }
 
 /** 期間限定のイベント（新春イベント）の記録 */
@@ -89,6 +91,8 @@ export interface EventSave {
   predict?: { picks: string[]; at: string };
   /** 答え合わせを見た（このあとは予想を変えられない） */
   predictSeen?: boolean;
+  /** 順位予想の答え（サーバーから受け取った実際の総合順位）。一度受け取ったら取っておく */
+  predictTop?: string[];
   /** 順位予想のごほうびを受け取った */
   predictRewarded?: boolean;
   /** お年玉を受け取った日（日本時間の YYYY-MM-DD） */

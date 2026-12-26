@@ -5,7 +5,7 @@
 import { RaceSession } from '../race/session';
 import type { WorldData } from '../race/season';
 import { buildSoloSpec, soloEvent, soloHillCourse, soloPredict, type SoloEntrant, type SoloEventId } from '../race/solo';
-import { isYamaCupId, PREDICT_SEASON } from '../events/newyear';
+import { EVENT_SEASON, isYamaCupId } from '../events/newyear';
 import { QualifierViewer, type RaceViewer } from '../race/viewer';
 import type { RunnerCommand } from '../types/race';
 import { cupLabel, cupSeason, cupSeed, isCupId } from './cup';
@@ -80,7 +80,7 @@ export function soloTitle(cupId: string, event: SoloEventId): string {
 
 /** 大会の年度（期間限定の種目は新春イベントの年度） */
 function soloSeason(cupId: string): number {
-  return isCupId(cupId) ? cupSeason(cupId) : PREDICT_SEASON;
+  return isCupId(cupId) ? cupSeason(cupId) : EVENT_SEASON;
 }
 
 /** 出走券からレースを組む（端末とサーバーで同じ関数を使う） */

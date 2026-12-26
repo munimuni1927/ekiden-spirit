@@ -25,6 +25,8 @@ import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
 import soloRecordsJson from './online/records.json';
 import achievementsJson from './achievements.json';
+import hakone2027Json from './events/hakone-2027.json';
+import type { PredictField } from '../core/events/newyear';
 import scoutBannersJson from './scout/banners.json';
 import intlNamesJson from './names/international.json';
 import type { IntlNamePool, ScoutBanner } from '../core/gacha/scout';
@@ -87,3 +89,6 @@ export const SOLO_RECORDS: Record<string, { nr?: number; student?: number }> = (
 export const ACHIEVEMENTS: AchievementDef[] = (achievementsJson as unknown as { achievements: AchievementDef[] }).achievements;
 /** 期間限定の実績のイベント（新しい順に並べて見せる） */
 export const ACH_EVENTS: AchEventDef[] = (achievementsJson as unknown as { events: AchEventDef[] }).events;
+
+/** 新春イベントの順位予想：実際の大会の出場校（名前はもじる。spec 6-18） */
+export const PREDICT_FIELD: PredictField = hakone2027Json as unknown as PredictField;

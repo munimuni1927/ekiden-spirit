@@ -24,6 +24,7 @@ export function normalizeScout(raw: ScoutSave | undefined, base: string): ScoutS
     used: raw.used && typeof raw.used === 'object' ? { ...raw.used } : {},
     pity: raw.pity && typeof raw.pity === 'object' ? { ...raw.pity } : {},
     pityTaken: raw.pityTaken && typeof raw.pityTaken === 'object' ? { ...raw.pityTaken } : {},
+    ...(raw.wild !== undefined ? { wild: Number.isFinite(raw.wild) ? Math.max(0, Math.round(raw.wild as number)) : 0 } : {}),
   };
 }
 

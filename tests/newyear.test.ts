@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { applyAchEvent, emptyAchievements, evaluateAchievements } from '../src/core/achievements/achievements';
 import { BALANCE } from '../src/core/balance';
-import { NEWYEAR_ID, otoshidamaToday, predictPhase, predictSeed, PREDICT_SEASON, scorePrediction, YAMA_CUP_ID, yamaOpen, yamaVisible } from '../src/core/events/newyear';
+import { cleanTop, NEWYEAR_ID, otoshidamaToday, predictPhase, scorePrediction, YAMA_CUP_ID, yamaOpen, yamaVisible } from '../src/core/events/newyear';
+import { PREDICT_FIELD } from '../src/data';
 import { buildSoloSession, replaySolo, soloReportOf, type SoloTicket } from '../src/core/online/solo';
 import { SIM_VERSION } from '../src/core/online/version';
-import { RaceSession } from '../src/core/race/session';
 import { soloEvent, soloHillCourse, soloPredict } from '../src/core/race/solo';
-import type { RaceViewer } from '../src/core/race/viewer';
 import { parseSoloTicket } from '../src/core/services/online';
 import { generateRoster } from '../src/core/teams/generate';
 import type { OnlineRunner } from '../src/core/online/team';
@@ -48,29 +47,36 @@ describe('新春イベント：期間', () => {
   });
 });
 
-describe('新春イベント：順位予想', () => {
-  it('当たりとごほうび', () => {
+describe('新春イベント：順位予想（実際の大会をもじった H根駅伝）', () => {
+  it('当たりとごほうび（スカウト万能券）', () => {
     const top = ['a', 'b', 'c', 'd'];
-    expect(scorePrediction(['a', 'b', 'c'], top)).toMatchObject({ win: true, perfect: true, exact: 3, inTop3: 3, tickets: E.predictWinTickets + E.predictPerfectTickets });
-    expect(scorePrediction(['a', 'c', 'b'], top)).toMatchObject({ win: true, perfect: false, exact: 1, inTop3: 3, tickets: E.predictWinTickets });
-    expect(scorePrediction(['b', 'a', 'd'], top)).toMatchObject({ win: false, perfect: false, exact: 0, inTop3: 2, tickets: 0 });
+    expect(scorePrediction(['a', 'b', 'c'], top)).toMatchObject({ win: true, perfect: true, exact: 3, inTop3: 3, wild: E.predictWinWild + E.predictPerfectWild });
+    expect(scorePrediction(['a', 'c', 'b'], top)).toMatchObject({ win: true, perfect: false, exact: 1, inTop3: 3, wild: E.predictWinWild });
+    expect(scorePrediction(['b', 'a', 'd'], top)).toMatchObject({ win: false, perfect: false, exact: 0, inTop3: 2, wild: 0 });
   });
 
-  it('みんな同じレース：同じシードなら、何度走らせても同じ順位', () => {
-    const run = () => {
-      const s = new RaceSession({ world: WORLD, choice: 'hakone', season: PREDICT_SEASON, seed: predictSeed() });
-      s.prepare();
-      s.setMyTeam(null);
-      let v: RaceViewer | null = s.start();
-      while (v) {
-        v.skipToEnd();
-        v = s.nextDay();
-      }
-      return (s.ekidenResult()?.overall ?? []).filter((t) => t.rank !== null).map((t) => t.teamId);
-    };
-    const a = run();
-    expect(a.length).toBeGreaterThanOrEqual(20);
-    expect(run()).toEqual(a);
+  it('出場校：20校（関東学生連合は入れない）。名前はもじる（最初の1文字がローマ字）。シード10校・予選会10校', () => {
+    const t = PREDICT_FIELD.teams;
+    expect(t.length).toBe(20);
+    expect(new Set(t.map((x) => x.id)).size).toBe(20);
+    for (const x of t) {
+      expect(x.name).toMatch(/^[A-Z][^A-Za-z]+大学$/);
+      expect(x.name.startsWith(x.short)).toBe(true);
+      expect(Boolean(x.prev) !== Boolean(x.qual)).toBe(true);
+    }
+    expect(
+      t
+        .filter((x) => x.prev)
+        .map((x) => x.prev)
+        .sort((a, b) => a! - b!),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(PREDICT_FIELD.raceName).toBe('H根駅伝');
+  });
+
+  it('答え：出場校だけ・重なりなし。3校に足りなければ発表前（null）', () => {
+    expect(cleanTop(null, PREDICT_FIELD)).toBeNull();
+    expect(cleanTop(['aoyama', 'komazawa'], PREDICT_FIELD)).toBeNull();
+    expect(cleanTop(['aoyama', 'xxx', 'aoyama', 'komazawa', 3, 'toyo'], PREDICT_FIELD)).toEqual(['aoyama', 'komazawa', 'toyo']);
   });
 });
 

@@ -112,6 +112,8 @@ export interface OnlineService {
   soloStart(id: OnlineIdentity, event: SoloEventId, runner: OnlineRunner, label: string, blocked: string[]): Promise<OnlineResult<StartData>>;
   soloSubmit(id: OnlineIdentity, start: StartData, report: SoloReport): Promise<OnlineResult<SubmitData>>;
   report(id: OnlineIdentity, target: string): Promise<OnlineResult<{ hidden: boolean }>>;
+  /** 新春イベントの順位予想の答え（実際の総合順位の大学 ID。まだなら null） */
+  eventResult(eventId: string): Promise<OnlineResult<{ hakone: string[] | null }>>;
 }
 
 /** 出走券の文字を読む（中身を確かめるのはサーバー。端末はレースを組むのに使う） */

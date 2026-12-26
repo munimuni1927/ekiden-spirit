@@ -66,6 +66,9 @@ export class HttpOnlineService implements OnlineService {
   soloSubmit(id: OnlineIdentity, start: StartData, report: SoloReport) {
     return this.post<SubmitData>('solosubmit', { ...id, ticket: start.ticket, sig: start.sig, report }, SUBMIT_TIMEOUT_MS);
   }
+  eventResult(eventId: string) {
+    return this.post<{ hakone: string[] | null }>('event', { id: eventId });
+  }
   report(id: OnlineIdentity, target: string) {
     return this.post<{ hidden: boolean }>('report', { ...id, target });
   }

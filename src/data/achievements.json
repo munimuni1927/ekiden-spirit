@@ -6,7 +6,7 @@
       "name": "新春イベント 2027",
       "from": "2026-12-26T00:00:00+09:00",
       "to": "2027-01-31T00:00:00+09:00",
-      "note": "山上りタイムアタック・箱嶺の順位予想・お年玉",
+      "note": "山上りタイムアタック・H根駅伝の順位予想・お年玉",
       "route": "event",
       "color": "#c8102e"
     }
@@ -135,13 +135,13 @@
       "id": "e-predict",
       "group": "event",
       "event": "2027ny",
-      "name": "箱嶺を予想",
-      "desc": "新春イベントで箱嶺駅伝の順位を予想する",
+      "name": "H根を予想",
+      "desc": "新春イベントでH根駅伝の順位を予想する",
       "title": "駅伝ウォッチャー",
       "stat": "event.predict",
       "value": 1
     },
-    { "id": "e-predict-win", "group": "event", "event": "2027ny", "name": "優勝校を的中", "desc": "順位予想で優勝校を当てる", "title": "箱嶺の予言者", "stat": "event.predictWin", "value": 1 },
+    { "id": "e-predict-win", "group": "event", "event": "2027ny", "name": "優勝校を的中", "desc": "順位予想で優勝校を当てる", "title": "H根の予言者", "stat": "event.predictWin", "value": 1 },
     {
       "id": "e-predict-perfect",
       "group": "event",

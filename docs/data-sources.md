@@ -320,3 +320,14 @@
 - https://www.iuau.jp/recordroom/ur.html（確認日 2026-12-10）：日本学生陸上競技連合 日本学生記録（男子 令和8年9月7日現在）。5000m 13分00秒17（2023-05-04）、10000m 27分06秒88（2023-04-22）。留学生の記録を含む
 
 推測した項目：1件（学生記録のハーフは表に見つからなかったので入れていない）
+
+## 新春イベントの順位予想（H根駅伝の出場校）
+
+ファイル：`src/data/events/hakone-2027.json`
+
+- https://news.yahoo.co.jp/articles/a715ef60832be2985a9b301e093c97bb4d98a962（確認日 2026-12-27）：第103回の出場20校（シード10校・予選会通過10校）
+- https://www.scketto.com/news/20261229（確認日 2026-12-27）：第103回は関東学生連合を入れて21チーム
+- https://www.hakone-ekiden.jp/record/tournament-detail.php?tn=106（確認日 2026-12-27）：公式：第102回（2026年）の総合順位1〜10位
+- https://www.hakone-ekiden.jp/_assets/2026/103yosen_teamresult.pdf（確認日 2026-12-27）：公式：第103回予選会 チーム成績
+
+推測：color（本物の大学の色ではなく、見分けやすい色を選んだ）

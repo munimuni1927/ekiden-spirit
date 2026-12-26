@@ -1,34 +1,29 @@
 /**
- * 新春イベント（spec 6-18・ui-design 5-32）：お年玉・山上りタイムアタック・箱嶺の順位予想。
+ * 新春イベント（spec 6-18・ui-design 5-32）：お年玉・山上りタイムアタック・H根駅伝の順位予想。
  * - お年玉：期間中、1日1回。経歴ガチャの券がもらえる
  * - 山上り：オンラインの個人種目の期間限定の種目（走るのはオンラインの画面）
- * - 順位予想：みんな同じシードの「今年の箱嶺」の1〜3位を予想して、答え合わせの日に結果を見る。端末の中だけで決まる
+ * - 順位予想：実際の大会（名前をもじった「H根駅伝」）の1〜3位を予想して、答え合わせの日にサーバーから実際の結果を受け取る。当たるとスカウト万能券
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  cleanTop,
   dateLabel,
   dateTimeLabel,
   NEWYEAR_ID,
   otoshidamaOpen,
   otoshidamaToday,
-  PREDICT_SEASON,
   predictCloseMs,
   predictPhase,
   predictRevealMs,
-  predictSeed,
   scorePrediction,
   yamaOpen,
   yamaUntilLabel,
   yamaVisible,
 } from '../../core/events/newyear';
-import { editionForYear, initialHakoneStandings } from '../../core/race/rules';
-import { RaceSession } from '../../core/race/session';
-import type { RaceViewer } from '../../core/race/viewer';
-import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import type { EventSave } from '../../core/save/save';
 import { BALANCE } from '../../core/balance';
-import { RACES } from '../../data';
+import { PREDICT_FIELD, RACES } from '../../data';
 import { WORLD } from '../../data/world';
 import { playSe } from '../audio/sound';
 import { Button } from '../components/Button';
@@ -37,11 +32,13 @@ import { SxHeader } from '../components/success/Rows';
 import { nowMs } from '../lib/clock';
 import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
-import { usePreparedEntry } from '../lib/sessions';
 import { showToast, useGame } from '../store/gameStore';
+import { onlineApi } from '../store/onlineStore';
 
 const E = BALANCE.events.newyear;
 const HAKONE = RACES.hakone.names.short;
+/** 順位予想の大会（実際の大会をもじった名前「H根駅伝」） */
+const RACE = PREDICT_FIELD.raceName;
 
 type View = 'home' | 'predict' | 'answer';
 
@@ -57,9 +54,9 @@ export function NewYearScreen() {
     <div className="sx-root mg-root">
       <div className="sx-screen my-screen ny-screen">
         <SxHeader
-          title={view === 'predict' ? `${HAKONE} 順位予想` : view === 'answer' ? '答え合わせ' : '新春イベント'}
+          title={view === 'predict' ? `${RACE} 順位予想` : view === 'answer' ? '答え合わせ' : '新春イベント'}
           onBack={() => (view === 'home' ? navigate('modes') : setView('home'))}
-          sub={<span className="mg-date">{view === 'home' ? '期間限定のイベント' : `第${editionLabel()}回 ${HAKONE}`}</span>}
+          sub={<span className="mg-date">{view === 'home' ? '期間限定のイベント' : `第${PREDICT_FIELD.edition}回 ${RACE}`}</span>}
         />
         {view === 'predict' ? (
           <PredictPanel ev={ev} onDone={() => setView('home')} />
@@ -75,11 +72,6 @@ export function NewYearScreen() {
       </div>
     </div>
   );
-}
-
-function editionLabel(): number {
-  // 年度の翌年の1月の大会
-  return editionForYear(RACES.hakone.editionRule, PREDICT_SEASON + 1);
 }
 
 /** お年玉（1日1回・経歴ガチャの券） */
@@ -194,11 +186,12 @@ function PredictCard({ ev, onPredict, onAnswer }: { ev: EventSave; onPredict(): 
   return (
     <section className="my-card ny-card">
       <h2 className="my-card__title">
-        {HAKONE} 順位予想
+        {RACE} 順位予想
         <small>{phase === 'open' ? `締め切り ${dateTimeLabel(predictCloseMs())}` : phase === 'closed' ? `答え合わせ ${dateTimeLabel(predictRevealMs())}` : '答え合わせ中'}</small>
       </h2>
       <p className="ny-text">
-        今年の{HAKONE}（みんな同じレース）の1位・2位・3位を予想しよう。優勝校を当てると経歴ガチャの券{E.predictWinTickets}枚、3校ぴったりならさらに{E.predictPerfectTickets}枚！
+        お正月の本物の大学駅伝（第{PREDICT_FIELD.edition}回 {RACE}）の1位・2位・3位を予想しよう。優勝校を当てると<b>スカウト万能券</b>（どのスカウトでも引ける券）{E.predictWinWild}
+        枚、3校ぴったりならさらに{E.predictPerfectWild}枚！
       </p>
       {picks.length === 3 && <PickList picks={picks} />}
       {phase === 'open' ? (
@@ -209,18 +202,20 @@ function PredictCard({ ev, onPredict, onAnswer }: { ev: EventSave; onPredict(): 
         <small className="my-note">{picks.length === 3 ? `答え合わせは ${dateTimeLabel(predictRevealMs())} から` : '予想の受付は終わりました'}</small>
       ) : (
         <Button variant="primary" onClick={onAnswer}>
-          答え合わせ・レースを観る
+          答え合わせ
         </Button>
       )}
     </section>
   );
 }
 
+const teamOf = (id: string) => PREDICT_FIELD.teams.find((t) => t.id === id);
+
 function PickList({ picks, top }: { picks: readonly string[]; top?: readonly string[] }) {
   return (
     <ol className="ny-picks">
       {picks.map((id, i) => {
-        const u = WORLD.universities.find((x) => x.id === id);
+        const u = teamOf(id);
         const hit = top ? (top[i] === id ? 'is-exact' : top.slice(0, 3).includes(id) ? 'is-in' : 'is-miss') : '';
         return (
           <li key={i} className={hit}>
@@ -235,38 +230,12 @@ function PickList({ picks, top }: { picks: readonly string[]; top?: readonly str
   );
 }
 
-/** 出場校と前評判（上位10人の総合の平均） */
-interface FieldTeam {
-  id: string;
-  name: string;
-  color: string;
-  power: number;
-  prev: number | null;
-}
+/** 一覧の並び：シード校（前回の順位）→ 予選会（予選会の順位） */
+const FIELD = [...PREDICT_FIELD.teams].sort((a, b) => (a.prev ?? 100 + (a.qual ?? 50)) - (b.prev ?? 100 + (b.qual ?? 50)));
 
 /** 順位予想：出場校から1〜3位を選ぶ */
 function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
-  const { entry, ready } = usePreparedEntry('hakone', PREDICT_SEASON, predictSeed());
   const [picks, setPicks] = useState<string[]>(ev.predict?.picks ?? []);
-  const field = useMemo<FieldTeam[]>(() => {
-    if (!ready) return [];
-    const s = entry.session;
-    const prev = initialHakoneStandings(WORLD.universities);
-    return s
-      .teams()
-      .filter((t) => t.ranked)
-      .map((t) => {
-        const u = s.university(t.teamId);
-        const top10 = (s.rosters.get(t.teamId) ?? [])
-          .map((r) => overallOf(r.ability))
-          .sort((a, b) => b - a)
-          .slice(0, 10);
-        const power = top10.length ? top10.reduce((a, b) => a + b, 0) / top10.length : 0;
-        const p = prev.indexOf(t.teamId);
-        return { id: t.teamId, name: u?.name ?? t.teamId, color: u?.color ?? '#888', power, prev: p >= 0 && p < 10 ? p + 1 : null };
-      })
-      .sort((a, b) => b.power - a.power);
-  }, [entry, ready]);
   const closed = predictPhase(nowMs()) !== 'open' || ev.predictSeen;
 
   const toggle = (id: string) => {
@@ -283,23 +252,22 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
     onDone();
   };
 
-  if (!ready) return <p className="mg-note ol-wait">出場校を集めています…</p>;
   return (
     <>
       <div className="ny-slots" aria-label="あなたの予想">
         {[0, 1, 2].map((i) => {
-          const t = field.find((f) => f.id === picks[i]);
+          const t = teamOf(picks[i] ?? '');
           return (
             <span key={i} className={`ny-slot ${t ? 'is-set' : ''}`}>
               <small className={`ny-place ny-place--${i + 1}`}>{i + 1}位</small>
-              <b>{t ? t.name : '？'}</b>
+              <b>{t ? t.short : '？'}</b>
             </span>
           );
         })}
       </div>
-      <p className="mg-note ny-hint">{closed ? '予想の受付は終わりました' : '1位から順にタップ。もう一度タップで外せます。前評判は部員の上位10人の力から'}</p>
+      <p className="mg-note ny-hint">{closed ? '予想の受付は終わりました' : `第${PREDICT_FIELD.edition}回 ${RACE}の出場${FIELD.length}校。1位から順にタップ、もう一度タップで外せます`}</p>
       <ul className="mg-list ny-field">
-        {field.map((t, i) => {
+        {FIELD.map((t) => {
           const at = picks.indexOf(t.id);
           return (
             <li key={t.id}>
@@ -312,15 +280,14 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
                   <b>
                     <span className="mg-row__name">{t.name}</span>
                   </b>
-                  <small>
-                    前評判 {i + 1}位・戦力 {rankOf(t.power)}（{t.power.toFixed(1)}）{t.prev ? `・前回 ${t.prev}位` : '・予選会から'}
-                  </small>
+                  <small>{t.prev ? `シード校・前回 ${t.prev}位` : `予選会 ${t.qual}位で出場`}</small>
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
+      <small className="my-note ny-credit">大学名・大会名は、実際の名前をもじって出しています</small>
       {!closed && (
         <div className="bottom-bar ol-bar">
           <Button variant="primary" disabled={picks.length !== 3} onClick={submit}>
@@ -332,56 +299,67 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
   );
 }
 
-/** 答え合わせの結果（重いので1回だけ計算して取っておく） */
-let answerCache: { key: string; top: string[]; times: Map<string, number> } | null = null;
-
-function runPredictRace(): { top: string[]; times: Map<string, number> } {
-  const key = `${PREDICT_SEASON}:${predictSeed()}`;
-  if (answerCache?.key === key) return answerCache;
-  const s = new RaceSession({ world: WORLD, choice: 'hakone', season: PREDICT_SEASON, seed: predictSeed() });
-  s.prepare();
-  // 観戦（team=none）と同じく、応援するチームなし
-  s.setMyTeam(null);
-  let v: RaceViewer | null = s.start();
-  while (v) {
-    v.skipToEnd();
-    v = s.nextDay();
-  }
-  const overall = (s.ekidenResult()?.overall ?? []).filter((t) => t.rank !== null).sort((a, b) => a.rank! - b.rank!);
-  answerCache = { key, top: overall.map((t) => t.teamId), times: new Map(overall.map((t) => [t.teamId, t.timeS])) };
-  return answerCache;
-}
-
-/** 答え合わせ：総合の上位10校と、予想の当たり・ごほうび */
+/** 答え合わせ：実際の総合順位（サーバーから）と、予想の当たり・ごほうび */
 function AnswerPanel({ ev }: { ev: EventSave }) {
-  const [res, setRes] = useState<{ top: string[]; times: Map<string, number> } | null>(null);
+  const [top, setTop] = useState<string[] | null>(() => cleanTop(ev.predictTop, PREDICT_FIELD));
+  const [state, setState] = useState<'loading' | 'wait' | 'error' | 'ok'>(top ? 'ok' : 'loading');
+  const load = () => {
+    setState('loading');
+    void onlineApi.eventResult(PREDICT_FIELD.eventId).then((r) => {
+      if (!r.ok) {
+        setState('error');
+        return;
+      }
+      const t = cleanTop(r.data.hakone, PREDICT_FIELD);
+      if (!t) {
+        setState('wait');
+        return;
+      }
+      useGame.getState().patchEvent(NEWYEAR_ID, { predictTop: t });
+      setTop(t);
+      setState('ok');
+    });
+  };
   useEffect(() => {
-    // 読み込み中の表示が出てから重い計算をする
-    const id = window.setTimeout(() => setRes(runPredictRace()), 60);
-    return () => window.clearTimeout(id);
+    if (!top) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const picks = ev.predict?.picks ?? [];
-  const score = res && picks.length === 3 ? scorePrediction(picks, res.top) : null;
+  const score = top && picks.length === 3 ? scorePrediction(picks, top) : null;
 
   // はじめて答え合わせを見たら、ごほうびを渡す（このあとは予想を変えられない）
   useEffect(() => {
-    if (!res) return;
+    if (!top) return;
     const g = useGame.getState();
     const cur = g.save.events?.[NEWYEAR_ID] ?? {};
     if (cur.predictRewarded || !cur.predict) {
       if (!cur.predictSeen) g.patchEvent(NEWYEAR_ID, { predictSeen: true });
       return;
     }
-    const sc = scorePrediction(cur.predict.picks, res.top);
+    const sc = scorePrediction(cur.predict.picks, top);
     g.patchEvent(NEWYEAR_ID, { predictSeen: true, predictRewarded: true });
-    if (sc.tickets > 0) g.addGachaTickets(sc.tickets);
+    if (sc.wild > 0) g.addWildTickets(sc.wild);
     const add = [...(sc.win ? ['event.predictWin'] : []), ...(sc.perfect ? ['event.predictPerfect'] : [])];
     if (add.length > 0) g.trackAch([{ kind: 'event', add }]);
     playSe(sc.win ? 'win' : 'up');
-  }, [res]);
+  }, [top]);
 
-  if (!res) return <p className="mg-note ol-wait">今年の{HAKONE}を走らせています…</p>;
-  const top1 = res.times.get(res.top[0]) ?? 0;
+  if (!top) {
+    return (
+      <section className="my-card ny-card">
+        <h2 className="my-card__title">答え合わせ</h2>
+        <p className="ny-text">
+          {state === 'loading'
+            ? '結果を確かめています…'
+            : state === 'wait'
+              ? `${RACE}の結果はまだ届いていません。レースが終わってしばらくすると見られます`
+              : 'つながりませんでした。電波のよいところで、もう一度ためしてください'}
+        </p>
+        {picks.length === 3 && <PickList picks={picks} />}
+        {state !== 'loading' && <Button onClick={load}>もう一度確かめる</Button>}
+      </section>
+    );
+  }
   return (
     <>
       {picks.length === 3 ? (
@@ -390,8 +368,17 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
             あなたの予想
             <small>{score ? (score.perfect ? 'ぴったり的中！' : score.win ? '優勝校 的中！' : `3位以内に${score.inTop3}校`) : ''}</small>
           </h2>
-          <PickList picks={picks} top={res.top} />
-          {score && score.tickets > 0 && <b className="ny-reward">ごほうび：経歴ガチャの券 {score.tickets}枚</b>}
+          <PickList picks={picks} top={top} />
+          {score && score.wild > 0 ? (
+            <>
+              <b className="ny-reward">ごほうび：スカウト万能券 {score.wild}枚</b>
+              <Button variant="primary" onClick={() => navigate('scout')}>
+                スカウトで使う
+              </Button>
+            </>
+          ) : (
+            <small className="my-note">優勝校を当てると、スカウト万能券がもらえました。また来年！</small>
+          )}
         </section>
       ) : (
         <p className="mg-note">今回は予想していません</p>
@@ -399,28 +386,22 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
       <section className="my-card ny-card">
         <h2 className="my-card__title">
           総合順位
-          <small>上位10校</small>
+          <small>
+            第{PREDICT_FIELD.edition}回 {RACE}
+          </small>
         </h2>
         <ol className="ny-result">
-          {res.top.slice(0, 10).map((id, i) => {
-            const u = WORLD.universities.find((x) => x.id === id);
-            const t = res.times.get(id) ?? 0;
+          {top.slice(0, 10).map((id, i) => {
+            const u = teamOf(id);
             return (
               <li key={id} className={picks.includes(id) ? 'is-picked' : ''}>
                 <span className={`ny-rankno ${i < 3 ? `ny-rankno--${i + 1}` : ''}`}>{i + 1}</span>
                 <i className="ny-swatch" style={{ background: u?.color }} aria-hidden="true" />
                 <b>{u?.name ?? id}</b>
-                <span className="ny-result__time">
-                  {formatTime(t)}
-                  <small>{i === 0 ? '' : `+${formatTime(t - top1)}`}</small>
-                </span>
               </li>
             );
           })}
         </ol>
-        <Button variant="primary" onClick={() => navigate('watch', { race: 'hakone', season: PREDICT_SEASON, seed: predictSeed(), team: 'none' })}>
-          このレースを観る
-        </Button>
       </section>
     </>
   );

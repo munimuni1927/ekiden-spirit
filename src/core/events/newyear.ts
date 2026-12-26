@@ -55,12 +55,39 @@ export function predictRevealMs(): number {
   return ms(E.predictReveal);
 }
 
-/** 順位予想の箱嶺のシード（みんな同じレース） */
-export function predictSeed(): string {
-  return `${E.id}-yosou`;
+/** イベントの年度（山上りタイムアタックのレースの年度） */
+export const EVENT_SEASON: number = E.season;
+
+/**
+ * 順位予想（spec 6-18）：実際の大会（第103回）の出場校を、名前をもじって出す（「H根駅伝」）。
+ * 出場校は src/data/events/hakone-2027.json、答え（実際の総合順位）はオンラインのサーバーから受け取る
+ */
+export interface PredictTeam {
+  id: string;
+  name: string;
+  short: string;
+  /** 前回の総合順位（シード校） */
+  prev?: number;
+  /** 予選会の順位（予選会から出る大学） */
+  qual?: number;
+  color: string;
 }
 
-export const PREDICT_SEASON: number = E.season;
+export interface PredictField {
+  eventId: string;
+  raceName: string;
+  edition: number;
+  teams: PredictTeam[];
+}
+
+/** サーバーから来た答え（総合順位の大学 ID の並び）を、出場校だけ・重なりなしにする。3校に足りなければ null（まだ発表前） */
+export function cleanTop(raw: unknown, field: PredictField): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const ids = new Set(field.teams.map((t) => t.id));
+  const out: string[] = [];
+  for (const x of raw) if (typeof x === 'string' && ids.has(x) && !out.includes(x)) out.push(x);
+  return out.length >= 3 ? out : null;
+}
 
 /** 予想（1位・2位・3位の大学 ID）と結果（総合の上位の大学 ID）から、当たりとごほうびを出す */
 export interface PredictScore {
@@ -72,8 +99,8 @@ export interface PredictScore {
   inTop3: number;
   /** 順位までぴったりの数 */
   exact: number;
-  /** もらえる経歴ガチャの券 */
-  tickets: number;
+  /** もらえるスカウト万能券 */
+  wild: number;
 }
 
 export function scorePrediction(picks: readonly string[], top: readonly string[]): PredictScore {
@@ -82,8 +109,8 @@ export function scorePrediction(picks: readonly string[], top: readonly string[]
   const inTop3 = picks.slice(0, 3).filter((id) => top3.includes(id)).length;
   const win = picks[0] !== undefined && picks[0] === top3[0];
   const perfect = exact === 3;
-  const tickets = (win ? E.predictWinTickets : 0) + (perfect ? E.predictPerfectTickets : 0);
-  return { win, perfect, inTop3, exact, tickets };
+  const wild = (win ? E.predictWinWild : 0) + (perfect ? E.predictPerfectWild : 0);
+  return { win, perfect, inTop3, exact, wild };
 }
 
 /** お年玉を受け取れる期間か */

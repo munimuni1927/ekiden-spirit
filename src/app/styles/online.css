@@ -1896,3 +1896,43 @@
   color: var(--c-ink-2);
   overflow-wrap: anywhere;
 }
+
+/* スカウト万能券（順位予想のごほうび。spec 6-18） */
+.scout-wallet__wild {
+  color: var(--c-newyear, #c8102e) !important;
+}
+.scout-wild {
+  display: grid;
+  gap: 4px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: linear-gradient(120deg, #fff4c2, #ffe066);
+  box-shadow: 0 3px 0 var(--c-ink);
+}
+.scout-wild__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.scout-wild__head b {
+  font-size: var(--fs-h3, 18px);
+  font-weight: var(--fw-black);
+}
+.scout-wild__head span {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+}
+.scout-wild small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.scout-wild__btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  margin-top: 4px;
+}

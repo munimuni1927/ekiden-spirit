@@ -79,6 +79,8 @@ export const K = {
   used: (runId: string) => `ek:used:${runId}`,
   rank: (cup: string) => `ek:rank:${cup}`,
   rankInfo: (cup: string) => `ek:rinfo:${cup}`,
+  /** 新春イベントの順位予想の答え（実際の総合順位の大学 ID の JSON 配列）。大会のあとに手で入れる（spec 6-18） */
+  eventHakone: (eventId: string) => `ek:event:${eventId}:hakone`,
   /** 個人種目 */
   soloRuns: (pid: string, day: string) => `ek:sruns:${pid}:${day}`,
   soloRank: (cup: string, ev: string) => `ek:srank:${cup}:${ev}`,
@@ -445,6 +447,23 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   return ok({ timeS: r.timeS, place: r.place, weekRank: rank === null ? 0 : rank + 1, entrants: await ctx.store.zcard(rk), bestTimeS: best, isBest });
 }
 
+/** 新春イベントの順位予想の答え。まだ入っていなければ hakone は null。古い端末でも呼べる（読むだけ） */
+async function eventResult(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  const id = body.id;
+  if (typeof id !== 'string' || !/^[a-z0-9-]{1,24}$/.test(id)) return fail(400, 'bad_event');
+  const raw = await ctx.store.get(K.eventHakone(id));
+  let hakone: string[] | null = null;
+  if (raw) {
+    try {
+      const a: unknown = JSON.parse(raw);
+      if (Array.isArray(a) && a.every((x) => typeof x === 'string')) hakone = (a as string[]).slice(0, 30);
+    } catch {
+      hakone = null;
+    }
+  }
+  return ok({ hakone });
+}
+
 async function report(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
   const a = await auth(ctx, body);
   if (isResp(a)) return a;
@@ -464,7 +483,7 @@ const RACE_ACTIONS: readonly string[] = ['start', 'submit', 'solostart', 'solosu
 export const UPDATE_REQUIRED_MESSAGE = 'ゲームの計算が新しくなりました。アプリを最新の版に更新してください（ブラウザ版はページを読み込み直してください）';
 export const SERVER_OLD_MESSAGE = 'サーバーの更新中です。しばらくしてから、もう一度ためしてください';
 
-export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename'] as const;
+export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename', 'event'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export function isAction(s: string): s is Action {
@@ -501,5 +520,7 @@ export async function handleOnline(ctx: ApiContext, action: string, body: unknow
       return rename(ctx, b);
     case 'solosubmit':
       return soloSubmit(ctx, b);
+    case 'event':
+      return eventResult(ctx, b);
   }
 }

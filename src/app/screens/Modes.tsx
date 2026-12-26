@@ -17,7 +17,7 @@ import { nowMs } from '../lib/clock';
 import { BALANCE } from '../../core/balance';
 import { bannerOpen } from '../../core/gacha/scout';
 import type { LoginBonus } from '../../core/gacha/points';
-import { ACHIEVEMENTS, SCOUT_BANNERS } from '../../data';
+import { ACHIEVEMENTS, PREDICT_FIELD, SCOUT_BANNERS } from '../../data';
 import { normalizeAchievements } from '../../core/achievements/achievements';
 
 /** ログインボーナス（spec 6-19）：その日はじめてモード選択を開いたら受け取って、7日の札を出す */
@@ -100,12 +100,12 @@ export function ModesScreen() {
   const nySub = nyGift
     ? '今日のお年玉を受け取ろう'
     : nyPhase === 'open' && !nyEv.predict
-      ? `${RACES.hakone.names.short}の順位予想 受付中`
+      ? `${PREDICT_FIELD.raceName}の順位予想 受付中`
       : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
         ? '順位予想の答え合わせ'
         : yamaOpen(Date.now())
           ? `山上りタイムアタック ${yamaUntilLabel()}`
-          : `${RACES.hakone.names.short}の順位予想`;
+          : `${PREDICT_FIELD.raceName}の順位予想`;
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
