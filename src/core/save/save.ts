@@ -64,6 +64,8 @@ export interface EventSave {
   predictRewarded?: boolean;
   /** お年玉を受け取った日（日本時間の YYYY-MM-DD） */
   otoshidama?: string[];
+  /** 新春の選手ガチャ：乱数のもと・引いた回数・券や広告で増えた回数（i 回目の結果は drawGachaRunner(base, i)） */
+  runnerGacha?: { base: string; used: number; bonus: number };
 }
 
 /** 経歴ガチャの途中経過。i 回目の結果は rollProfile(`${base}:${i}`) で決まる */

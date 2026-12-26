@@ -133,6 +133,7 @@ const AD_LABEL: Record<AdPlacement, { title: string; reward: string }> = {
   meet_bonus: { title: '動画を見て', reward: `経験点 +${BALANCE.ads.meetBonusExp}（4種すべて）` },
   ending_bonus: { title: '動画を見て', reward: `ボーナス経験点 +${BALANCE.ads.meetBonusExp * 2}（4種すべて）` },
   profile_draw: { title: '動画を見て', reward: '経歴ガチャをもう1回' },
+  runner_draw: { title: '動画を見て', reward: '選手ガチャをもう1回' },
 };
 
 /**

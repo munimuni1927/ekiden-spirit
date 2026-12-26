@@ -47,15 +47,18 @@ export function ModesScreen() {
   const nyEv = save.events?.[NEWYEAR_ID] ?? {};
   const nyPhase = predictPhase(now);
   const nyGift = otoshidamaToday(now, nyEv.otoshidama ?? []) !== null;
-  const nySub = nyGift
-    ? '今日のお年玉を受け取ろう'
-    : nyPhase === 'open' && !nyEv.predict
-      ? `${RACES.hakone.names.short}の順位予想 受付中`
-      : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
-        ? '順位予想の答え合わせ'
-        : yamaOpen(Date.now())
-          ? `山上りタイムアタック ${yamaUntilLabel()}`
-          : `${RACES.hakone.names.short}の順位予想`;
+  const nyRunner = save.obCards.length === 0 && yamaOpen(Date.now()) && !nyEv.runnerGacha?.used;
+  const nySub = nyRunner
+    ? '選手ガチャで選手をもらおう（無料）'
+    : nyGift
+      ? '今日のお年玉を受け取ろう'
+      : nyPhase === 'open' && !nyEv.predict
+        ? `${RACES.hakone.names.short}の順位予想 受付中`
+        : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
+          ? '順位予想の答え合わせ'
+          : yamaOpen(Date.now())
+            ? `山上りタイムアタック ${yamaUntilLabel()}`
+            : `${RACES.hakone.names.short}の順位予想`;
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
@@ -69,7 +72,7 @@ export function ModesScreen() {
               <b>新春イベント開催中</b>
               <small>{nySub}</small>
             </span>
-            {(nyGift || (nyPhase === 'open' && !nyEv.predict)) && <i className="ny-banner__dot" aria-label="新しいお知らせ" />}
+            {(nyRunner || nyGift || (nyPhase === 'open' && !nyEv.predict)) && <i className="ny-banner__dot" aria-label="新しいお知らせ" />}
             <IconChevron size={20} />
           </button>
         )}

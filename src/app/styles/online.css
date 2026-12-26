@@ -1135,3 +1135,45 @@
   height: 118px;
   min-height: 118px;
 }
+
+/* 新春の選手ガチャ（ui-design 5-32） */
+.nyg-card__who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.nyg-card__who > span {
+  display: grid;
+  min-width: 0;
+}
+.nyg-card__who small {
+  color: var(--c-ink-2);
+}
+.nyg-card__ab {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+.nyg-card__ab > div {
+  display: grid;
+  justify-items: center;
+  padding: 2px 0;
+  background: var(--c-surface-2, #f3f4f7);
+  border-radius: 6px;
+}
+.nyg-card__ab dt {
+  font-size: 11px;
+  color: var(--c-ink-2);
+}
+.nyg-card__ab dd {
+  margin: 0;
+  font-weight: 800;
+}
+.nyg-card__ab dd small {
+  margin-left: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--c-ink-2);
+}

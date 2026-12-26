@@ -300,8 +300,15 @@ function SoloPanel({
     return (
       <div className="announce__notin ob-locked">
         <b>まだ走れません</b>
-        <p>個人種目は、選手カードの選手1人で走ります。育成モードで選手を卒業させると、カードができます。</p>
-        <Button variant="primary" onClick={() => navigate('success')}>
+        <p>
+          個人種目は、選手カードの選手1人で走ります。育成モードで選手を卒業させると、カードができます。{yamaOpen(Date.now()) ? '新春イベントの選手ガチャでも、選手カードが手に入ります（無料）。' : ''}
+        </p>
+        {yamaOpen(Date.now()) && (
+          <Button variant="primary" onClick={() => navigate('event')}>
+            新春の選手ガチャへ
+          </Button>
+        )}
+        <Button variant={yamaOpen(Date.now()) ? undefined : 'primary'} onClick={() => navigate('success')}>
           育成モードへ
         </Button>
       </div>

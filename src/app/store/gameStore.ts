@@ -28,6 +28,12 @@ import { applyAchEvent, applySnapshot, evaluateAchievements, normalizeAchievemen
 import { scoreRank } from '../../core/success/game';
 import { ACHIEVEMENTS, SPECIALS_MAP } from '../../data';
 import { cardToEvents } from '../lib/achBackfill';
+import { drawGachaRunner, gachaFreeLeft, isGachaCard, type GachaRunner, type GachaRunnerData } from '../../core/events/runnerGacha';
+import { NEWYEAR_ID } from '../../core/events/newyear';
+import { NAMES, SPECIALS, UNIVERSITIES } from '../../data';
+
+/** 新春の選手ガチャに使うデータ（「◯◯大OB」は架空の大学から） */
+const GACHA_DATA: GachaRunnerData = { names: NAMES, specials: SPECIALS, universityIds: UNIVERSITIES.map((u) => u.id) };
 
 /**
  * 広告：番号は .env の VITE_ADSENSE_CLIENT。公開版で VITE_ADSENSE_LIVE=1（.env.production）なら AdSense、それ以外は見本の広告。
@@ -178,6 +184,11 @@ interface GameState {
   spendGachaTicket(): boolean;
   /** 期間限定のイベントの記録を書きかえる */
   patchEvent(id: string, patch: Partial<EventSave>): void;
+  /**
+   * 新春の選手ガチャを1回引く（spec 6-18）。無料ののこりがあれば無料、なければ useTicket のとき経歴ガチャの券1枚で。
+   * 引いた選手は選手カードに入れる。引けなければ null
+   */
+  drawNewYearRunner(useTicket: boolean): GachaRunner | null;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
   /**
@@ -205,8 +216,9 @@ const ACH_TOAST_DELAY_MS = 1600;
 /** セーブから数え直す数（実績の snapshot） */
 function snapshotOf(save: SaveData): AchSnapshot {
   return {
-    cards: save.obCards.length,
-    specials: save.obCards.flatMap((c) => c.runner.specials),
+    // 新春の選手ガチャで引いたカードは、育成の実績（カードの枚数・特殊能力の図鑑）に数えない
+    cards: save.obCards.filter((c) => !isGachaCard(c)).length,
+    specials: save.obCards.filter((c) => !isGachaCard(c)).flatMap((c) => c.runner.specials),
     obPlays: save.obEkiden?.plays ?? 0,
     // 期間限定の種目（山上り）は「オールラウンダー」の数に入れない
     onlineKinds: Object.keys(save.online?.bests ?? {}).filter((k) => k !== 'yama').length,
@@ -267,7 +279,7 @@ export const useGame = create<GameState>((set, get) => ({
     const cardFaces = (await services.storage.get<Record<string, string>>(FACES_KEY)) ?? {};
     // 実績：今のセーブ（カード・OB駅伝・オンラインの記録）から数え直す。新しく達成したものがあるときだけ保存する
     // 実績を入れる前のセーブ（achievements が無い）は、今ある選手カードの成果を1回だけ数える
-    const ach = withAchievements(save, save.achievements ? [] : save.obCards.flatMap(cardToEvents));
+    const ach = withAchievements(save, save.achievements ? [] : save.obCards.filter((c) => !isGachaCard(c)).flatMap(cardToEvents));
     set({ save: ach.save, hasSave, lastSavedAt, ui, cardFaces, loaded: true });
     if (hasSave && (ach.unlocked.length > 0 || !save.achievements)) void saveRepo.save(ach.save);
     if (hasSave && ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked), 'ach'), ACH_TOAST_DELAY_MS);
@@ -481,6 +493,33 @@ export const useGame = create<GameState>((set, get) => ({
     set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
     return true;
+  },
+
+  drawNewYearRunner(useTicket) {
+    const old = get().save;
+    const id = NEWYEAR_ID;
+    const ev = old.events?.[id] ?? {};
+    const g = ev.runnerGacha ?? { base: `r${Date.now().toString(36)}`, used: 0, bonus: 0 };
+    let tickets = old.gachaTickets ?? 0;
+    let bonus = g.bonus;
+    if (gachaFreeLeft(g.used, bonus) <= 0) {
+      if (!useTicket || tickets <= 0) return null;
+      tickets--;
+      bonus++;
+    }
+    const drawn = drawGachaRunner(GACHA_DATA, g.base, g.used, new Date().toISOString());
+    const has = old.obCards.some((c) => c.id === drawn.card.id);
+    const save: SaveData = {
+      ...old,
+      gachaTickets: tickets,
+      obCards: has ? old.obCards : [...old.obCards, drawn.card],
+      events: { ...(old.events ?? {}), [id]: { ...ev, runnerGacha: { ...g, used: g.used + 1, bonus } } },
+    };
+    const cardFaces = { ...get().cardFaces, [drawn.card.id]: drawn.card.faceSeed ?? drawn.card.id };
+    set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+    void services.storage.set(FACES_KEY, cardFaces);
+    return drawn;
   },
 
   patchEvent(id, patch) {

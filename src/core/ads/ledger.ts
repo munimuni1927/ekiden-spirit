@@ -72,7 +72,8 @@ export type AdReward =
   | { kind: 'stamina'; amount: number; injuryWeeksReduce: number }
   | { kind: 'meetBonusExp'; amount: number }
   | { kind: 'endingBonus' }
-  | { kind: 'profileDraw' };
+  | { kind: 'profileDraw' }
+  | { kind: 'runnerDraw' };
 
 /** 広告の種類ごとの報酬（数値は balance.ts） */
 export function rewardFor(placement: AdPlacement): AdReward {
@@ -88,6 +89,8 @@ export function rewardFor(placement: AdPlacement): AdReward {
       return { kind: 'endingBonus' };
     case 'profile_draw':
       return { kind: 'profileDraw' };
+    case 'runner_draw':
+      return { kind: 'runnerDraw' };
   }
 }
 
