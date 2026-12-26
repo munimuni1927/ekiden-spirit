@@ -48,10 +48,12 @@ export interface SaveData {
   achievements?: AchievementSave;
   /** 引いている途中の経歴ガチャ（spec 6-17）。育成を始めると消す。画面を出入りしても回数が戻らないようにセーブに置く */
   profileGacha?: ProfileGachaSave;
-  /** 経歴ガチャの券（お年玉・順位予想のごほうび。spec 6-18）。無料・広告の回数を使い切ったあと、1枚で1回引ける。育成を始めても消えない */
+  /** 経歴ガチャの券（お年玉・順位予想のごほうび。spec 6-18）。経歴ガチャ・選手ガチャの無料・広告の回数を使い切ったあと、1枚で1回引ける。育成を始めても消えない */
   gachaTickets?: number;
   /** 期間限定のイベントの記録（イベントの ID → 中身。spec 6-18） */
   events?: Record<string, EventSave>;
+  /** 選手ガチャ（spec 6-19）：乱数のもと・引いた回数・券や広告で増えた回数（i 回目の結果は drawGachaRunner(base, i)） */
+  runnerGacha?: { base: string; used: number; bonus: number };
 }
 
 /** 期間限定のイベント（新春イベント）の記録 */
@@ -64,8 +66,6 @@ export interface EventSave {
   predictRewarded?: boolean;
   /** お年玉を受け取った日（日本時間の YYYY-MM-DD） */
   otoshidama?: string[];
-  /** 新春の選手ガチャ：乱数のもと・引いた回数・券や広告で増えた回数（i 回目の結果は drawGachaRunner(base, i)） */
-  runnerGacha?: { base: string; used: number; bonus: number };
 }
 
 /** 経歴ガチャの途中経過。i 回目の結果は rollProfile(`${base}:${i}`) で決まる */

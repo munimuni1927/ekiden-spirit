@@ -47,18 +47,15 @@ export function ModesScreen() {
   const nyEv = save.events?.[NEWYEAR_ID] ?? {};
   const nyPhase = predictPhase(now);
   const nyGift = otoshidamaToday(now, nyEv.otoshidama ?? []) !== null;
-  const nyRunner = save.obCards.length === 0 && yamaOpen(Date.now()) && !nyEv.runnerGacha?.used;
-  const nySub = nyRunner
-    ? '選手ガチャで選手をもらおう（無料）'
-    : nyGift
-      ? '今日のお年玉を受け取ろう'
-      : nyPhase === 'open' && !nyEv.predict
-        ? `${RACES.hakone.names.short}の順位予想 受付中`
-        : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
-          ? '順位予想の答え合わせ'
-          : yamaOpen(Date.now())
-            ? `山上りタイムアタック ${yamaUntilLabel()}`
-            : `${RACES.hakone.names.short}の順位予想`;
+  const nySub = nyGift
+    ? '今日のお年玉を受け取ろう'
+    : nyPhase === 'open' && !nyEv.predict
+      ? `${RACES.hakone.names.short}の順位予想 受付中`
+      : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
+        ? '順位予想の答え合わせ'
+        : yamaOpen(Date.now())
+          ? `山上りタイムアタック ${yamaUntilLabel()}`
+          : `${RACES.hakone.names.short}の順位予想`;
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
@@ -72,7 +69,7 @@ export function ModesScreen() {
               <b>新春イベント開催中</b>
               <small>{nySub}</small>
             </span>
-            {(nyRunner || nyGift || (nyPhase === 'open' && !nyEv.predict)) && <i className="ny-banner__dot" aria-label="新しいお知らせ" />}
+            {(nyGift || (nyPhase === 'open' && !nyEv.predict)) && <i className="ny-banner__dot" aria-label="新しいお知らせ" />}
             <IconChevron size={20} />
           </button>
         )}
@@ -103,10 +100,10 @@ export function ModesScreen() {
             <span className="mode-card__name">大会モード</span>
             <span className="mode-card__sub">三大駅伝を観戦</span>
           </button>
-          <button type="button" className="mode-card" onClick={() => navigate('cards')}>
+          <button type="button" className="mode-card" onClick={() => navigate(save.obCards.length === 0 ? 'gacha' : 'cards')}>
             <i className="mode-card__stripe" aria-hidden="true" />
             <span className="mode-card__name">選手カード</span>
-            <span className="mode-card__sub">{save.obCards.length}枚</span>
+            <span className="mode-card__sub">{save.obCards.length === 0 ? 'ガチャで1人無料！' : `${save.obCards.length}枚・ガチャ`}</span>
           </button>
           <button type="button" className={`mode-card mode-card--ob ${save.obCards.length < OB_MIN ? 'is-locked' : ''}`} onClick={() => navigate('ob')}>
             <i className="mode-card__stripe" aria-hidden="true" />

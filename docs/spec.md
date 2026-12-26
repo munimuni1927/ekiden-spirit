@@ -977,17 +977,20 @@ interface AdRewardLedger {   // セーブデータに保存
 **経歴ガチャの券**（セーブの `gachaTickets`）
 - 経歴ガチャの無料の回数と広告の回数を使い切ったあと、「券で引く（のこり ◯ 枚）」で1枚1回引ける。育成を始めても消えない（途中経過の profileGacha とは別に持つ）
 
-**新春の選手ガチャ**（2026-12-26 追加。育成をしていない人でもイベントに出られるように）
-- 山上りの期間（12/26〜1/14）に引ける。1人1回は無料、そのあとは経歴ガチャの券1枚か、広告1回（`runner_draw`、1日3回まで）でもう1回
-- 引いた選手は、ふつうの選手カード（ID は `ny-` で始まる）として持ち物に入る。山上り・ほかの個人種目・OB駅伝・オンライン駅伝のチームに使える
+**セーブ**：`events['2027ny']` に予想（picks・at）・predictSeen・predictRewarded・受け取ったお年玉の日。`gachaTickets`
+**しくみ**：期間と予想の点は `src/core/events/newyear.ts`、山上りは `src/core/race/solo.ts`（YAMA_EVENT）と `server/online/api.ts`、画面は `src/app/screens/NewYear.tsx`（route `event`）。テストは tests/newyear.test.ts
+
+### 6-19. 選手ガチャ（バクエキ 1.5）（2026-12-26 決定）
+育成をしていない人でも、すぐにオンラインの個人種目などで遊べるように、ガチャで選手カードが手に入る。期間限定ではなく、いつでも引ける。
+- 1人1回は無料。そのあとは広告1回（`runner_draw`、1日3回まで）か、経歴ガチャの券1枚で1回
+- 引いた選手は、ふつうの選手カード（ID は `gc-` で始まる）として持ち物に入る。オンラインの個人種目（期間中は山上りも）・OB駅伝・オンライン駅伝のチームに使える
 - レア度（SSR 5%・SR 20%・R 35%・N 40%）で強さが決まる。総合の平均は N 68・R 73・SR 78・SSR 83 くらい。育成でよく育てた選手（85〜90）より少し下にして、育成の意味を残す
 - タイプ（山上り型・スピード型・スタミナ型・安定型）で能力がかたよる。山上り型は上りが高く、上りの特殊能力（坂巧者・山の申し子）が出やすい
 - i 回目の結果は `${base}:runner:${i}` のシードで決まる（引き直しのずるはできない）。「◯◯大OB」は架空の大学からランダム
 - 育成の実績（カードの枚数・特殊能力の図鑑）には数えない
-- 数値は balance.ts の `events.newyear.runnerGacha`、本体は `src/core/events/runnerGacha.ts`、画面は `src/app/components/event/RunnerGacha.tsx`。テストは tests/runnerGacha.test.ts
-
-**セーブ**：`events['2027ny']` に予想（picks・at）・predictSeen・predictRewarded・受け取ったお年玉の日・選手ガチャ（runnerGacha：base・used・bonus）。`gachaTickets`
-**しくみ**：期間と予想の点は `src/core/events/newyear.ts`、山上りは `src/core/race/solo.ts`（YAMA_EVENT）と `server/online/api.ts`、画面は `src/app/screens/NewYear.tsx`（route `event`）。テストは tests/newyear.test.ts
+- 入り口：モード選択の「選手カード」（カードが無いときは「ガチャで1人無料！」でガチャの画面へ）・選手カードの画面・オンラインの「まだ走れません」・新春イベントの山上り（カードが無いとき）
+- **セーブ**：`runnerGacha`（base・used・bonus）
+- **しくみ**：数値は balance.ts の `runnerGacha`、本体は `src/core/gacha/runnerGacha.ts`、画面は `src/app/screens/Gacha.tsx`（route `gacha`）と `src/app/components/gacha/RunnerGacha.tsx`。テストは tests/runnerGacha.test.ts
 
 ## 7. データの書き方ルール
 

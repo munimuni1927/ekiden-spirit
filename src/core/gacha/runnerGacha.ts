@@ -1,8 +1,8 @@
 /**
- * 新春の選手ガチャ（spec 6-18）。育成をしていない人でも、引いた選手でイベントに出られるようにする。
- * - 引いた選手は、ふつうの選手カード（ObCard）として持ち物に入る（山上り・個人種目・OB駅伝・オンライン駅伝に使える）
+ * 選手ガチャ（spec 6-19）。育成をしていない人でも、引いた選手で個人種目・OB駅伝などに出られるようにする。いつでも引ける。
+ * - 引いた選手は、ふつうの選手カード（ObCard）として持ち物に入る（個人種目・期間限定の山上り・OB駅伝・オンライン駅伝に使える）
  * - i 回目の結果は `${base}:${i}` のシードで決まる（同じセーブなら同じ結果。引き直しでずるはできない）
- * - 強さはレア度で決まり、育成でよく育てた選手より少し下（BALANCE.events.newyear.runnerGacha）
+ * - 強さはレア度で決まり、育成でよく育てた選手より少し下（BALANCE.runnerGacha）
  */
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
@@ -12,7 +12,7 @@ import type { ObCard } from '../save/save';
 import type { Ability, Runner, SpecialAbilityDef } from '../types/runner';
 import type { ProfileRarity } from '../types/success';
 
-const G = BALANCE.events.newyear.runnerGacha;
+const G = BALANCE.runnerGacha;
 const S = BALANCE.success;
 
 export type GachaRunnerType = keyof typeof G.types;
@@ -50,13 +50,13 @@ function pickWeighted<K extends string>(rng: Rng, table: Record<K, { weight: num
   return keys[keys.length - 1];
 }
 
-/** 選手カードのカード ID（ガチャで引いたものとわかるように ny- で始める） */
+/** 選手カードのカード ID（ガチャで引いたものとわかるように gc- で始める） */
 export function gachaCardId(base: string, i: number): string {
-  return `ny-${base}-${i}`;
+  return `gc-${base}-${i}`;
 }
 
 export function isGachaCard(card: ObCard): boolean {
-  return card.id.startsWith('ny-');
+  return card.id.startsWith('gc-');
 }
 
 /** i 回目の結果（now はカードを作った日時。ISO 文字列） */

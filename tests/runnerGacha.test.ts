@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/core/balance';
-import { drawGachaRunner, gachaCardId, gachaFreeLeft, isGachaCard, type GachaRunnerData } from '../src/core/events/runnerGacha';
+import { drawGachaRunner, gachaCardId, gachaFreeLeft, isGachaCard, type GachaRunnerData } from '../src/core/gacha/runnerGacha';
 import { sanitizeRunner } from '../src/core/online/team';
 import { overallOf } from '../src/core/runner/ability';
 import { NAMES, SPECIALS, UNIVERSITIES } from '../src/data';
 
-const G = BALANCE.events.newyear.runnerGacha;
+const G = BALANCE.runnerGacha;
 const DATA: GachaRunnerData = { names: NAMES, specials: SPECIALS, universityIds: UNIVERSITIES.map((u) => u.id) };
 const NOW = '2026-12-26T10:00:00+09:00';
 
-describe('新春の選手ガチャ（spec 6-18）', () => {
+describe('選手ガチャ（spec 6-19）', () => {
   it('レア度の重みの合計は1', () => {
     const sum = Object.values(G.rarity).reduce((a, r) => a + r.weight, 0);
     expect(sum).toBeCloseTo(1, 6);

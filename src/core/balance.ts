@@ -571,7 +571,7 @@ export const BALANCE = {
       ending_bonus: 1,
       /** 経歴ガチャをもう1回引く */
       profile_draw: 5,
-      /** 新春の選手ガチャをもう1回引く */
+      /** 選手ガチャをもう1回引く */
       runner_draw: 3,
     } as Record<string, number>,
     /** 体力の回復量 */
@@ -695,6 +695,31 @@ export const BALANCE = {
     medalExp: 40,
   },
   /**
+   * 選手ガチャ（spec 6-19）：育成をしていない人でも、引いた選手カードで個人種目・OB駅伝・オンライン駅伝に出られる。いつでも引ける
+   * - 1人 freeDraws 回は無料、そのあとは経歴ガチャの券1枚か広告1回（ads.dailyLimit.runner_draw）で1回
+   * - rarity：weight の合計を 1 に。mean は主な能力（スピード・スタミナ）の平均。育成でよく育てた選手（総合 85〜90）より少し下にして、育成の意味を残す
+   * - blue / gold：青特・金特がつく数と確率。types：選手のタイプ（能力のかたより。山上り型は上りが得意）
+   */
+  runnerGacha: {
+    freeDraws: 1,
+    rarity: {
+      SSR: { weight: 0.05, mean: 84, blue: 2, goldChance: 0.6 },
+      SR: { weight: 0.2, mean: 79, blue: 2, goldChance: 0.15 },
+      R: { weight: 0.35, mean: 74, blue: 1, goldChance: 0 },
+      N: { weight: 0.4, mean: 69, blue: 1, goldChance: 0 },
+    } as Record<'SSR' | 'SR' | 'R' | 'N', { weight: number; mean: number; blue: number; goldChance: number }>,
+    /** 青特が1つつく確率（blue の数だけくり返す） */
+    blueChance: 0.6,
+    /** 能力のばらつき（標準偏差） */
+    sd: 2.5,
+    types: {
+      climber: { weight: 0.3, shift: { uphill: 10, downhill: 2, speed: -1 } },
+      speed: { weight: 0.25, shift: { speed: 3, stamina: -2, downhill: 3 } },
+      stamina: { weight: 0.25, shift: { stamina: 3, speed: -2, guts: 3 } },
+      balance: { weight: 0.2, shift: { stability: 4, judgment: 4 } },
+    } as Record<'climber' | 'speed' | 'stamina' | 'balance', { weight: number; shift: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment', number>> }>,
+  },
+  /**
    * 期間限定のイベント（spec 6-18）。時刻は日本時間。来年も開くときは、ここの日付と id を変える
    */
   events: {
@@ -723,31 +748,6 @@ export const BALANCE = {
       /** 順位予想のごほうび（経歴ガチャの券）：優勝校を当てた・1〜3位をぴったり当てた（両方なら足す） */
       predictWinTickets: 2,
       predictPerfectTickets: 3,
-      /**
-       * 新春の選手ガチャ（spec 6-18）：育成をしていない人でも、引いた選手カードで山上り・個人種目・OB駅伝に出られる。
-       * - from〜to のあいだ引ける（山上りの期間と同じ）。1人 freeDraws 回は無料、そのあとは経歴ガチャの券1枚か広告1回で1回
-       * - rarity：weight の合計を 1 に。mean は主な能力（スピード・スタミナ）の平均。育成でよく育てた選手（総合 85〜90）より少し下にして、育成の意味を残す
-       * - blue / gold：青特・金特がつく数と確率。types：選手のタイプ（能力のかたより。山上り型は上りが得意）
-       */
-      runnerGacha: {
-        freeDraws: 1,
-        rarity: {
-          SSR: { weight: 0.05, mean: 84, blue: 2, goldChance: 0.6 },
-          SR: { weight: 0.2, mean: 79, blue: 2, goldChance: 0.15 },
-          R: { weight: 0.35, mean: 74, blue: 1, goldChance: 0 },
-          N: { weight: 0.4, mean: 69, blue: 1, goldChance: 0 },
-        } as Record<'SSR' | 'SR' | 'R' | 'N', { weight: number; mean: number; blue: number; goldChance: number }>,
-        /** 青特が1つつく確率（blue の数だけくり返す） */
-        blueChance: 0.6,
-        /** 能力のばらつき（標準偏差） */
-        sd: 2.5,
-        types: {
-          climber: { weight: 0.3, shift: { uphill: 10, downhill: 2, speed: -1 } },
-          speed: { weight: 0.25, shift: { speed: 3, stamina: -2, downhill: 3 } },
-          stamina: { weight: 0.25, shift: { stamina: 3, speed: -2, guts: 3 } },
-          balance: { weight: 0.2, shift: { stability: 4, judgment: 4 } },
-        } as Record<'climber' | 'speed' | 'stamina' | 'balance', { weight: number; shift: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment', number>> }>,
-      },
     },
   },
 } as const;

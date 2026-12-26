@@ -1,6 +1,5 @@
 /**
- * 新春イベント（spec 6-18・ui-design 5-32）：選手ガチャ・お年玉・山上りタイムアタック・箱嶺の順位予想。
- * - 選手ガチャ：育成をしていない人でも、引いた選手カードで山上りなどに出られる（カードが無い人には、いちばん上に出す）
+ * 新春イベント（spec 6-18・ui-design 5-32）：お年玉・山上りタイムアタック・箱嶺の順位予想。
  * - お年玉：期間中、1日1回。経歴ガチャの券がもらえる
  * - 山上り：オンラインの個人種目の期間限定の種目（走るのはオンラインの画面）
  * - 順位予想：みんな同じシードの「今年の箱嶺」の1〜3位を予想して、答え合わせの日に結果を見る。端末の中だけで決まる
@@ -40,8 +39,6 @@ import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
 import { usePreparedEntry } from '../lib/sessions';
 import { showToast, useGame } from '../store/gameStore';
-import { RunnerGachaCard } from '../components/event/RunnerGacha';
-import { isGachaCard } from '../../core/events/runnerGacha';
 
 const E = BALANCE.events.newyear;
 const HAKONE = RACES.hakone.names.short;
@@ -55,8 +52,6 @@ export function NewYearScreen() {
   const [view, setView] = useState<View>('home');
   useReady(loaded);
   const ev: EventSave = save.events?.[NEWYEAR_ID] ?? {};
-  // 育成のカードが無い人には、選手ガチャをいちばん上に（ガチャで引いたカードでは動かさない。引いた直後に場所が変わらないように）
-  const gachaFirst = !save.obCards.some((c) => !isGachaCard(c));
 
   return (
     <div className="sx-root mg-root">
@@ -72,10 +67,8 @@ export function NewYearScreen() {
           <AnswerPanel ev={ev} />
         ) : (
           <>
-            {gachaFirst && <RunnerGachaCard />}
             <OtoshidamaCard ev={ev} />
             <YamaCard />
-            {!gachaFirst && <RunnerGachaCard />}
             <PredictCard ev={ev} onPredict={() => setView('predict')} onAnswer={() => setView('answer')} />
           </>
         )}
@@ -181,8 +174,11 @@ function YamaCard() {
           <small>あなたのベスト</small>
           <b>{best ? formatTime(best.timeS) : '-'}</b>
         </span>
-        <Button variant={open ? 'primary' : undefined} disabled={cards === 0} onClick={() => navigate('online', open ? { tab: 'solo', kind: 'yama' } : { tab: 'ranking', kind: 'yama' })}>
-          {cards === 0 ? '選手ガチャで選手を手に入れよう' : open ? '走る・ランキング' : 'ランキングを見る'}
+        <Button
+          variant={open ? 'primary' : undefined}
+          onClick={() => (cards === 0 && open ? navigate('gacha') : navigate('online', open ? { tab: 'solo', kind: 'yama' } : { tab: 'ranking', kind: 'yama' }))}
+        >
+          {cards === 0 && open ? '選手ガチャで選手をもらう（無料）' : open ? '走る・ランキング' : 'ランキングを見る'}
         </Button>
       </div>
       <small className="my-note">1時間12分以内で称号「山のぼり名人」。もっと速いと…？</small>

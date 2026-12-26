@@ -42,10 +42,11 @@ export function CardsScreen() {
             <circle cx="60" cy="48" r="22" fill="var(--c-surface-2)" stroke="var(--c-ink-3)" strokeWidth="3" />
             <path d="M18 112c0-26 18-38 42-38s42 12 42 38z" fill="var(--c-surface-2)" stroke="var(--c-ink-3)" strokeWidth="3" strokeLinejoin="round" />
           </svg>
-          <p>育成モードを終えると、ここに選手カードが増えます</p>
-          <Button variant="primary" onClick={() => navigate('success-new')}>
-            育成モードへ
+          <p>育成モードを終えると、ここに選手カードが増えます。選手ガチャでも選手が手に入ります（はじめの1回は無料）</p>
+          <Button variant="primary" onClick={() => navigate('gacha')}>
+            選手ガチャへ
           </Button>
+          <Button onClick={() => navigate('success-new')}>育成モードへ</Button>
         </div>
       ) : (
         <>
@@ -58,6 +59,9 @@ export function CardsScreen() {
             value={sort}
             onChange={setSort}
           />
+          <Button className="cards__gacha" onClick={() => navigate('gacha')}>
+            選手ガチャ
+          </Button>
           <ul className="cards__grid">
             {list.map((c) => (
               <li key={c.id}>

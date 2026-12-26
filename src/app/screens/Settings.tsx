@@ -19,7 +19,7 @@ const AD_NAMES: Record<string, string> = {
   meet_bonus: '記録会のあと（経験点ボーナス）',
   ending_bonus: '4年間の終了（ボーナス）',
   profile_draw: '経歴ガチャをもう1回',
-  runner_draw: '新春の選手ガチャをもう1回',
+  runner_draw: '選手ガチャをもう1回',
 };
 
 /** 削除するボタンを押せるようになるまでの秒数 */
