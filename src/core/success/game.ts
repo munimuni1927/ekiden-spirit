@@ -28,6 +28,7 @@ import {
   TRAINING_IDS,
   TRAINING_LABELS,
   type BackgroundId,
+  type ProfileRarity,
   type CampDef,
   type ComboDef,
   type CompanionDef,
@@ -226,14 +227,15 @@ export class SuccessGame {
     const bg = S.backgrounds[background];
     const growth = opts.growth ?? (opts.background ? rollProfile(opts.seed, opts.background).growth : rolled.growth);
     const ability = generateAbility(rng, S.playerAbilityBase + S.playerAbilityPerStrength * univ.strength + bg.abilityBonus);
-    for (const [k, v] of Object.entries(bg.shift ?? {})) ability[k as keyof Ability] = clampStat(ability[k as keyof Ability] + v);
+    for (const [k, v] of Object.entries(bg.shift ?? {})) ability[k as keyof Ability] = clampStat(ability[k as keyof Ability] + (v ?? 0));
     const player: Runner = {
       id: `${univ.id}-player`,
       name: opts.playerName?.trim() || generateName(rng, w.names, used),
       universityId: univ.id,
       grade: 1,
       ability,
-      specials: [],
+      // 経歴によっては、高校時代に身につけた特殊能力を1つ持って入学する
+      specials: bg.special && w.specialsMap.has(bg.special) ? [bg.special] : [],
       condition: 0,
       fatigue: 0,
       pb: estimatePbs(rng, ability),
@@ -1500,6 +1502,16 @@ export class SuccessGame {
  * 経歴と伸び方を乱数で決める（選手をつくる画面で「引き直し」に使う）。
  * 経歴を指定すると、その経歴に合った伸び方の出やすさで伸び方だけを決める
  */
+/** 経歴ガチャのレア度 */
+export function profileRarity(background: BackgroundId): ProfileRarity {
+  return S.backgrounds[background].rarity;
+}
+
+/** 経歴が入学時にくれる特殊能力（無ければ null） */
+export function profileSpecial(background: BackgroundId): string | null {
+  return S.backgrounds[background].special ?? null;
+}
+
 export function rollProfile(seed: string, background?: BackgroundId): { background: BackgroundId; growth: GrowthType } {
   const rng = Rng.fromSeed(`${seed}:background`);
   const rolled = rng.weighted(BACKGROUND_IDS, (b) => S.backgrounds[b].weight);

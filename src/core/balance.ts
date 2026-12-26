@@ -407,24 +407,50 @@ export const BALANCE = {
      * - expMul：練習の経験点の倍率（伸びしろ） / coachEval：監督の評価のはじめの足し算
      * - growth：伸び方の出やすさを上書き（無ければ growthWeights）
      * - shift：能力ごとの足し算（転向組はスピードが高くスタミナが低い）
+     * - rarity：経歴ガチャのレア度（SSR・SR・R・N。spec 6-17）。weight の合計が 1 になるようにする（SSR 8%・SR 25%・R 30%・N 37%）
+     * - special：入学したときから持っている特殊能力（高校時代に身につけたもの）
      */
     backgrounds: {
-      ihChamp: { weight: 0.07, abilityBonus: 13, expMul: 0.9, coachEval: 15, growth: { early: 0.55, normal: 0.35, late: 0.1 } },
-      national: { weight: 0.2, abilityBonus: 6, expMul: 1, coachEval: 5 },
-      prefecture: { weight: 0.4, abilityBonus: 0, expMul: 1, coachEval: 0 },
-      unknown: { weight: 0.23, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
-      convert: { weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+      ihChamp: { rarity: 'SSR', weight: 0.05, abilityBonus: 13, expMul: 0.9, coachEval: 15, special: 'last_spurt', growth: { early: 0.55, normal: 0.35, late: 0.1 } },
+      ekidenAce: {
+        rarity: 'SSR',
+        weight: 0.03,
+        abilityBonus: 10,
+        expMul: 0.95,
+        coachEval: 12,
+        special: 'road_master',
+        shift: { stamina: 3, stability: 4 },
+        growth: { early: 0.35, normal: 0.45, late: 0.2 },
+      },
+      national: { rarity: 'SR', weight: 0.17, abilityBonus: 6, expMul: 1, coachEval: 5 },
+      mountain: {
+        rarity: 'SR',
+        weight: 0.08,
+        abilityBonus: 1,
+        expMul: 1.05,
+        coachEval: 0,
+        special: 'hill_climber',
+        shift: { uphill: 12, downhill: 4, coldTolerance: 5 },
+        growth: { early: 0.15, normal: 0.45, late: 0.4 },
+      },
+      convert: { rarity: 'R', weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+      unknown: { rarity: 'R', weight: 0.2, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
+      prefecture: { rarity: 'N', weight: 0.37, abilityBonus: 0, expMul: 1, coachEval: 0 },
     } as Record<
-      'ihChamp' | 'national' | 'prefecture' | 'unknown' | 'convert',
+      'ihChamp' | 'ekidenAce' | 'national' | 'mountain' | 'convert' | 'unknown' | 'prefecture',
       {
+        rarity: 'SSR' | 'SR' | 'R' | 'N';
         weight: number;
         abilityBonus: number;
         expMul: number;
         coachEval: number;
+        special?: string;
         growth?: Record<'early' | 'normal' | 'late', number>;
-        shift?: Partial<Record<'speed' | 'stamina' | 'guts', number>>;
+        shift?: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment' | 'heatTolerance' | 'coldTolerance', number>>;
       }
     >,
+    /** 経歴ガチャ：育成を始めるときに無料で引ける回数（広告を見ると1回ずつ増える。ads.dailyLimit.profile_draw） */
+    profileFreeDraws: 3,
     /** 絆の段階の境目（画面の表示用。これ以上で 1・2・3 段階目） */
     bondStages: [20, 50, 80] as readonly number[],
     /** 1ターンに練習へ顔を出す仲間の数 */
@@ -543,6 +569,8 @@ export const BALANCE = {
       stamina_recover: 3,
       meet_bonus: 3,
       ending_bonus: 1,
+      /** 経歴ガチャをもう1回引く */
+      profile_draw: 5,
     } as Record<string, number>,
     /** 体力の回復量 */
     staminaRecover: 30,

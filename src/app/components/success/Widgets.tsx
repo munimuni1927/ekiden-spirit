@@ -132,6 +132,7 @@ const AD_LABEL: Record<AdPlacement, { title: string; reward: string }> = {
   stamina_recover: { title: '動画を見て', reward: `体力 +${BALANCE.ads.staminaRecover} 回復` },
   meet_bonus: { title: '動画を見て', reward: `経験点 +${BALANCE.ads.meetBonusExp}（4種すべて）` },
   ending_bonus: { title: '動画を見て', reward: `ボーナス経験点 +${BALANCE.ads.meetBonusExp * 2}（4種すべて）` },
+  profile_draw: { title: '動画を見て', reward: '経歴ガチャをもう1回' },
 };
 
 /**
@@ -188,7 +189,7 @@ export function AdBox({ placement, ctx, onReward, compact = false, className = '
           </>
         }
       >
-        <p>動画広告（約30秒）を見ると {info.reward} になります。最後まで見たときだけもらえます</p>
+        <p>動画広告（約30秒）を見ると、ごほうび「{info.reward}」がもらえます。最後まで見たときだけです</p>
       </Modal>
     </div>
   );

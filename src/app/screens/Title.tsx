@@ -5,6 +5,7 @@ import { FullRunner } from '../components/face/FullRunner';
 import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
 import { isAnimOffByUrl, navigate } from '../lib/router';
+import { APP_VERSION } from '../lib/version';
 
 /** 帯の上を走るランナーの数 */
 const RUNNERS = 3;
@@ -37,7 +38,7 @@ export function TitleScreen() {
         <span className="title-screen__tap">
           <span className="title-screen__tap-text">タップしてスタート</span>
         </span>
-        <span className="title-screen__foot">v0.3　© 架空の大学のみ登場</span>
+        <span className="title-screen__foot">v{APP_VERSION}　© 架空の大学のみ登場</span>
       </button>
       {/* 画面全体がボタンなので、リンクはその外に重ねる */}
       <nav className="title-legal" aria-label="規約">

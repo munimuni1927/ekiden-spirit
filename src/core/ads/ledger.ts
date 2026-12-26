@@ -68,7 +68,11 @@ export function toDateKey(d: Date): string {
 }
 
 export type AdReward =
-  { kind: 'expMultiplier'; multiplier: number } | { kind: 'stamina'; amount: number; injuryWeeksReduce: number } | { kind: 'meetBonusExp'; amount: number } | { kind: 'endingBonus' };
+  | { kind: 'expMultiplier'; multiplier: number }
+  | { kind: 'stamina'; amount: number; injuryWeeksReduce: number }
+  | { kind: 'meetBonusExp'; amount: number }
+  | { kind: 'endingBonus' }
+  | { kind: 'profileDraw' };
 
 /** 広告の種類ごとの報酬（数値は balance.ts） */
 export function rewardFor(placement: AdPlacement): AdReward {
@@ -82,6 +86,8 @@ export function rewardFor(placement: AdPlacement): AdReward {
       return { kind: 'meetBonusExp', amount: A.meetBonusExp };
     case 'ending_bonus':
       return { kind: 'endingBonus' };
+    case 'profile_draw':
+      return { kind: 'profileDraw' };
   }
 }
 

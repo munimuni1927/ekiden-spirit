@@ -49,6 +49,11 @@
   --c-record: #b5179e;
   --c-record-soft: #fbe0f5;
   --c-award: #f4c430;
+  /* 経歴ガチャのレア度（spec 6-17）：SSR 金・SR 紫・R 青・N 灰 */
+  --c-rarity-ssr: #f4c430;
+  --c-rarity-sr: #9b5de5;
+  --c-rarity-r: #2f80ed;
+  --c-rarity-n: #8a8f99;
   --c-medal-1: #f4c430;      /* ランキングの1〜3位の丸 */
   --c-medal-2: #cfd5de;
   --c-medal-3: #e0a46e;

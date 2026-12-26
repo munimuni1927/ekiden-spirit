@@ -11,15 +11,16 @@ import { useReady } from '../lib/ready';
 import { showToast, useGame, type TextSpeed } from '../store/gameStore';
 import { TransferCard } from './settings/Transfer';
 import { playSe, type Volume } from '../audio/sound';
+import { APP_VERSION } from '../lib/version';
 
 const AD_NAMES: Record<string, string> = {
   exp_boost: '練習・大会のあと（経験点ボーナス）',
   stamina_recover: '体力の回復',
   meet_bonus: '記録会のあと（経験点ボーナス）',
   ending_bonus: '4年間の終了（ボーナス）',
+  profile_draw: '経歴ガチャをもう1回',
 };
 
-const APP_VERSION = '1.5';
 /** 削除するボタンを押せるようになるまでの秒数 */
 const DELETE_LOCK_S = 2;
 

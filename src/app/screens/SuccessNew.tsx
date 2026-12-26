@@ -1,5 +1,5 @@
 /** 育成モードの始まり：難易度（強豪・中堅・新興）と大学を選び、選手をつくる（docs/ui-design.md 5-1） */
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Rng } from '../../core/rng';
 import { generateName, type UniversityTier } from '../../core/teams/generate';
 import { NAMES, RACES, UNIVERSITIES } from '../../data';
@@ -14,11 +14,8 @@ import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
 import type { TeamInfo } from '../lib/teams';
 import { useGame } from '../store/gameStore';
-import { rollProfile } from '../../core/success/game';
-import { BACKGROUND_LABELS, BACKGROUND_NOTES } from '../../core/types/success';
-import { GROWTH_LABELS } from '../../core/types/runner';
-
-const GROWTH_NOTES = { early: '1・2年で大きく伸びる', normal: '4年間まんべんなく伸びる', late: '3・4年で大きく伸びる' } as const;
+import type { ProfileGachaSave } from '../../core/save/save';
+import { drawnAt, ProfileGacha } from '../components/success/ProfileGacha';
 
 interface Diff {
   id: UniversityTier;
@@ -122,17 +119,29 @@ export function SuccessNewScreen() {
 function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
   const uni = UNIVERSITIES.find((u) => u.id === uniId)!;
   const newGame = useGame((s) => s.newGame);
-  const [base] = useState(() => `p${Date.now().toString(36)}`);
+  const saved = useGame((s) => s.save.profileGacha);
+  const setProfileGacha = useGame((s) => s.setProfileGacha);
+  // 経歴ガチャの途中経過（セーブにあれば続きから。base は育成のシードにも使う）
+  const [gacha, setGacha] = useState<ProfileGachaSave>(() => saved ?? { base: `p${Date.now().toString(36)}`, used: 0, bonus: 0, pick: 0 });
+  // セーブは画面が出たあとに読み込まれることがあるので、まだ引いていなければ届いたものに合わせる
+  useEffect(() => {
+    if (saved && saved.base !== gacha.base && gacha.used === 0) setGacha(saved);
+  }, [saved, gacha.base, gacha.used]);
+  const base = gacha.base;
+  const updateGacha = (g: ProfileGachaSave) => {
+    setGacha(g);
+    setProfileGacha(g);
+  };
   const [n, setN] = useState(0);
   const [name, setName] = useState(() => generateName(Rng.fromSeed(`name:${base}`), NAMES, new Set()));
   const [entering, setEntering] = useState(false);
-  const [roll, setRoll] = useState(0);
-  const profile = useMemo(() => rollProfile(`${base}:${roll}`), [base, roll]);
+  const profile = gacha.used > 0 ? drawnAt(gacha, gacha.pick) : null;
   const faceSeed = `${base}:${n}`;
   const parts = useMemo(() => partsFromSeed(faceSeed), [faceSeed]);
   useReady(true);
 
   const start = () => {
+    if (!profile) return;
     setEntering(true);
     newGame({ universityId: uniId, seed: base, playerName: name.trim() || 'ランナー', faceSeed, background: profile.background, growth: profile.growth });
     window.setTimeout(() => navigate('success', { uni: null, turn: null, view: null, seed: null }), animOff() ? 0 : 1600);
@@ -165,26 +174,12 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
           <input className="input input--name" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="選手の名前" />
         </label>
         <Button onClick={() => setN(n + 1)}>顔をもう一度つくる</Button>
-        <section className={`profile profile--${profile.background}`} aria-label="経歴と伸び方">
-          <div className="profile__row">
-            <span className="profile__key">経歴</span>
-            <b className="profile__val">{BACKGROUND_LABELS[profile.background]}</b>
-          </div>
-          <p className="profile__note">{BACKGROUND_NOTES[profile.background]}</p>
-          <div className="profile__row">
-            <span className="profile__key">伸び方</span>
-            <b className={`profile__growth profile__growth--${profile.growth}`}>{GROWTH_LABELS[profile.growth]}</b>
-            <small className="profile__hint">{GROWTH_NOTES[profile.growth]}</small>
-          </div>
-          <Button className="btn--small" onClick={() => setRoll(roll + 1)}>
-            経歴を引き直す
-          </Button>
-        </section>
+        <ProfileGacha gacha={gacha} onChange={updateGacha} />
         <p className="muted newgame__lead">{uni.name}の1年生として入学します。4年間で何を目指すかは、あなた次第です。</p>
       </div>
       <div className="bottom-bar">
-        <Button variant="primary" disabled={entering} onClick={start}>
-          この選手で始める！
+        <Button variant="primary" disabled={entering || !profile} onClick={start}>
+          {profile ? 'この選手で始める！' : 'まず経歴ガチャを引こう'}
         </Button>
       </div>
       {entering && (

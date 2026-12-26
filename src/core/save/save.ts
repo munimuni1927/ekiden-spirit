@@ -46,6 +46,20 @@ export interface SaveData {
   teamName?: string;
   /** 実績・称号・図鑑（spec 6-13） */
   achievements?: AchievementSave;
+  /** 引いている途中の経歴ガチャ（spec 6-17）。育成を始めると消す。画面を出入りしても回数が戻らないようにセーブに置く */
+  profileGacha?: ProfileGachaSave;
+}
+
+/** 経歴ガチャの途中経過。i 回目の結果は rollProfile(`${base}:${i}`) で決まる */
+export interface ProfileGachaSave {
+  /** 乱数のもと */
+  base: string;
+  /** 引いた回数 */
+  used: number;
+  /** 広告で増えた回数 */
+  bonus: number;
+  /** 選んでいる結果の番号（0 から） */
+  pick: number;
 }
 
 /** オンラインの自己ベストを数える種目（駅伝と個人の7種目） */

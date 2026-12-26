@@ -109,7 +109,8 @@ describe('能力アップ・特殊能力', () => {
   });
 
   it('コツがあると特殊能力が安く取れる', () => {
-    const g = newGame();
+    // 経歴で特殊能力を持たない選手で確かめる
+    const g = SuccessGame.create(SUCCESS_DATA, { universityId: 'kikyo', startYear: 2027, seed: 't1', background: 'prefecture' });
     const full = g.specialOptions().find((o) => o.def.id === 'last_spurt')!;
     g.state.hints.push('last_spurt');
     const cheap = g.specialOptions().find((o) => o.def.id === 'last_spurt')!;

@@ -9,7 +9,7 @@
  * - レース中・イベントの途中では絶対に出さない
  * - 報酬は completed: true（最後まで再生された通知）を受けてから渡す
  */
-export type AdPlacement = 'exp_boost' | 'stamina_recover' | 'meet_bonus' | 'ending_bonus';
+export type AdPlacement = 'exp_boost' | 'stamina_recover' | 'meet_bonus' | 'ending_bonus' | 'profile_draw';
 
 /**
  * インタースティシャル広告を出す場所。

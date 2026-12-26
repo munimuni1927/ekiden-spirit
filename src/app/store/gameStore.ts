@@ -7,7 +7,7 @@ import { pauseSoundForAd, setSoundPrefs, type Volume } from '../audio/sound';
 import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
-import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type SaveData } from '../../core/save/save';
+import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type ProfileGachaSave, type SaveData } from '../../core/save/save';
 import { applyBundle, makeBundle, type TransferBundle, type TransferMode } from '../../core/save/transfer';
 import { encodeTransfer } from '../lib/transferCode';
 import type { AdPlacement, InterstitialPlacement } from '../../core/services/ad';
@@ -170,6 +170,8 @@ interface GameState {
   setOnline(next: OnlineSave | undefined): void;
   /** 自分で決めたチーム名（マイページ）。空なら消す */
   setTeamName(name: string | undefined): void;
+  /** 経歴ガチャの途中経過を保存する（undefined で消す） */
+  setProfileGacha(g: ProfileGachaSave | undefined): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
   /**
@@ -326,6 +328,12 @@ export const useGame = create<GameState>((set, get) => ({
     });
     if (opts.faceSeed) game.state.faceSeed = opts.faceSeed;
     set({ game });
+    // 経歴ガチャは使い切ったので消す（commit がセーブを書く）
+    if (get().save.profileGacha) {
+      const save: SaveData = { ...get().save };
+      delete save.profileGacha;
+      set({ save });
+    }
     get().trackAch([{ kind: 'enter', universityId: opts.universityId }]);
     get().commit();
     return game;
@@ -441,6 +449,14 @@ export const useGame = create<GameState>((set, get) => ({
     if (next) save.online = next;
     else delete save.online;
     set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  setProfileGacha(g) {
+    const save: SaveData = { ...get().save };
+    if (g) save.profileGacha = g;
+    else delete save.profileGacha;
+    set({ save, rev: get().rev + 1 });
     void saveRepo.save(save);
   },
 

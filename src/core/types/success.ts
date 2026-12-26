@@ -204,18 +204,24 @@ export interface ComboDef {
 }
 
 /** 入学前の経歴 */
-export type BackgroundId = 'ihChamp' | 'national' | 'prefecture' | 'unknown' | 'convert';
-export const BACKGROUND_IDS: readonly BackgroundId[] = ['ihChamp', 'national', 'prefecture', 'unknown', 'convert'];
+export type BackgroundId = 'ihChamp' | 'ekidenAce' | 'national' | 'mountain' | 'prefecture' | 'unknown' | 'convert';
+export const BACKGROUND_IDS: readonly BackgroundId[] = ['ihChamp', 'ekidenAce', 'national', 'mountain', 'prefecture', 'unknown', 'convert'];
+/** 経歴ガチャのレア度 */
+export type ProfileRarity = 'SSR' | 'SR' | 'R' | 'N';
 export const BACKGROUND_LABELS: Record<BackgroundId, string> = {
   ihChamp: '元インターハイ王者',
+  ekidenAce: '高校駅伝の全国大会で区間賞',
   national: '全国大会の経験者',
+  mountain: '山あいの町で育った',
   prefecture: '県大会の上位',
   unknown: '無名の高校出身',
   convert: 'ほかの競技からの転向',
 };
 export const BACKGROUND_NOTES: Record<BackgroundId, string> = {
   ihChamp: '入学時から力がある。期待も大きいが、伸びしろは小さめ',
+  ekidenAce: '襷をつなぐ走りを知っている。ロードに強く、安定している',
   national: '全国の舞台を知っている。ふつうより少し強い',
+  mountain: '通学路はずっと坂道。上りにめっぽう強い',
   prefecture: 'ごく普通のスタート。ここからが勝負',
   unknown: '入学時は弱いが、練習の吸収がいい',
   convert: 'スピードはあるが長い距離はこれから。練習の吸収がいい',

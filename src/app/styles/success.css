@@ -1879,6 +1879,140 @@ div.obcard { cursor: default; }
 .psheet__profile { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-bold); }
 .psheet__profile .profile__growth { font-size: var(--fs-xs); }
 
+
+/* ---------------------------------------------------------------- 経歴ガチャ（ui-design 5-31） */
+.rarity {
+  --r: var(--c-rarity-n);
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.6em;
+  padding: 1px 6px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: var(--r);
+  border: 2px solid var(--c-ink);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.rarity--SSR { --r: var(--c-rarity-ssr); background: linear-gradient(120deg, #ffe066, var(--c-rarity-ssr) 40%, #ff9f1c 70%, #ffe066); color: var(--c-ink); text-shadow: none; }
+.rarity--SR { --r: var(--c-rarity-sr); }
+.rarity--R { --r: var(--c-rarity-r); }
+.rarity--big { font-size: 40px; padding: 2px 18px; border-width: 4px; box-shadow: var(--sh-stamp-lg); transform: rotate(-6deg); }
+
+.pgacha { gap: var(--sp-3); }
+.pgacha__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.pgacha__head > b { font-size: var(--fs-h3); font-weight: var(--fw-black); }
+.pgacha__left { font-size: var(--fs-sm); color: var(--c-ink-2); font-weight: var(--fw-bold); }
+.pgacha__left .num { font-size: var(--fs-h3); color: var(--c-ink); }
+.pgacha__empty { margin: 0; font-size: var(--fs-sm); color: var(--c-ink-2); text-wrap: pretty; }
+.pgacha__draw { justify-self: stretch; }
+
+.pgcard {
+  --r: var(--c-rarity-n);
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: var(--bw-thick) solid var(--c-ink);
+  border-left: 10px solid var(--r);
+}
+.pgcard--SSR { --r: var(--c-rarity-ssr); background: linear-gradient(135deg, #fffbe6, #fff 55%, #fff4d6); }
+.pgcard--SR { --r: var(--c-rarity-sr); background: linear-gradient(135deg, #f6efff, #fff 60%); }
+.pgcard--R { --r: var(--c-rarity-r); }
+.pgcard__head { display: flex; align-items: center; gap: var(--sp-2); }
+.pgcard__head small { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-2); }
+.pgcard__label { font-size: var(--fs-h3); font-weight: var(--fw-black); line-height: 1.3; text-wrap: balance; }
+.pgcard__note { margin: 0; font-size: var(--fs-sm); color: var(--c-ink-2); text-wrap: pretty; }
+.pgcard__row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.pgcard__key { min-width: 4.5em; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-ink-2); }
+
+.pgacha__history { display: flex; flex-wrap: wrap; gap: 6px; }
+.pgchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 2px 8px 2px 4px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+  background: var(--c-surface-2);
+  border: 2px solid var(--c-line);
+  border-radius: 999px;
+}
+.pgchip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgchip.is-on { background: var(--c-myteam-soft); border-color: var(--c-ink); box-shadow: var(--sh-stamp); }
+
+/* 引いた瞬間の演出 */
+.pgreveal {
+  --r: var(--c-rarity-n);
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  overflow: hidden;
+  background: var(--c-bc);
+  cursor: pointer;
+}
+/* 開く前は後ろの結果が透けないように真っ暗、開いたら少し透かす */
+.pgreveal.is-open { background: rgba(16, 22, 42, 0.9); }
+.pgreveal--SSR { --r: var(--c-rarity-ssr); }
+.pgreveal--SR { --r: var(--c-rarity-sr); }
+.pgreveal--R { --r: var(--c-rarity-r); }
+.pgreveal__rays {
+  position: absolute;
+  inset: -50%;
+  opacity: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r) 55%, transparent) 0deg 10deg, transparent 10deg 20deg);
+  transition: opacity 0.3s ease;
+}
+.pgreveal.is-open .pgreveal__rays { opacity: 1; animation: pg-spin 14s linear infinite; }
+.pgreveal--N.is-open .pgreveal__rays { opacity: 0.35; }
+.pgreveal__env {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(72vw, 260px);
+  aspect-ratio: 4 / 3;
+  font-weight: var(--fw-black);
+  color: var(--c-ink);
+  background: #f1e3c0;
+  border: 4px solid var(--c-ink);
+  box-shadow: 0 0 0 0 var(--r);
+  animation: pg-shake 0.5s ease-in-out infinite, pg-glow 1s ease-in-out infinite alternate;
+}
+.pgreveal__env::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 45% 0;
+  background: #e6d3a6;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-bottom: 3px solid var(--c-ink);
+}
+.pgreveal__env span { position: relative; margin-top: 38%; font-size: var(--fs-sm); }
+.pgreveal__card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(92vw, 380px);
+  animation: pg-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.pgreveal__card .pgcard { width: 100%; box-shadow: var(--sh-stamp-lg); }
+.pgreveal__tap { color: var(--c-on-bc-2); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+@keyframes pg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes pg-glow { to { box-shadow: 0 0 36px 8px var(--r); } }
+@keyframes pg-spin { to { transform: rotate(360deg); } }
+@keyframes pg-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pgreveal__env, .pgreveal.is-open .pgreveal__rays, .pgreveal__card { animation: none; }
+}
+
 /* ---------------------------------------------------------------- 練習のコンボ */
 .cmd__combo {
   position: absolute;
