@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { BALANCE } from '../../core/balance';
-import { bannerOpen, drawCost, type GachaRunner, type ScoutBanner } from '../../core/gacha/scout';
+import { bannerOpen, drawCost, RARITY_ORDER, rarityRates, type GachaRunner, type ScoutBanner } from '../../core/gacha/scout';
 import { SCOUT_BANNERS } from '../../data';
 import { playSe } from '../audio/sound';
 import { Button } from '../components/Button';
@@ -27,6 +27,15 @@ function untilLabel(b: ScoutBanner): string {
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}まで`;
 }
 
+/** のこり日数（「あと3日」。最後の日は「今日まで」） */
+function daysLeft(b: ScoutBanner, now: number): string {
+  if (!b.to) return 'いつでも引ける';
+  const d = Math.ceil((Date.parse(b.to) - now) / 86_400_000);
+  return d <= 1 ? '今日まで！' : `あと${d}日`;
+}
+
+const PCT = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
 export function ScoutScreen() {
   const loaded = useGame((s) => s.loaded);
   const scout = useGame((s) => s.save.scout);
@@ -35,6 +44,9 @@ export function ScoutScreen() {
   useGame((s) => s.rev);
   const draw = useGame((s) => s.scoutDraw);
   const pity = useGame((s) => s.scoutPity);
+  useGame((s) => s.save.adLedger);
+  const adRem = useGame((s) => s.adRemaining)('runner_draw');
+  const adLeft = adRem.limit - adRem.used;
   useReady(loaded);
   const now = Date.now();
   const banners = SCOUT_BANNERS.filter((b) => bannerOpen(b, now));
@@ -73,21 +85,41 @@ export function ScoutScreen() {
     setReveal(r.drawn);
   };
 
+  const one = drawCost(banner, 1);
+  const ten = drawCost(banner, 10);
+  const rr = rarityRates();
+  const bannerStyle = { '--scout-c': banner.color ?? 'var(--c-ink)' } as React.CSSProperties;
+
   return (
     <div className="sx-root mg-root">
       <div className="sx-screen my-screen scout">
-        <SxHeader title="スカウト" onBack={() => navigate('modes')} sub={<span className="mg-date">選手カード {cards}枚</span>} />
+        <SxHeader title="スカウト" onBack={() => navigate('modes')} />
         <div className="scout-wallet" aria-label="持っているもの">
-          <span>
-            <small>スカウトpt</small>
-            <b className="num">{pt.toLocaleString('ja-JP')}</b>
+          <span className="scout-wallet__pt">
+            <i className="scout-coin" aria-hidden="true">
+              pt
+            </i>
+            <span>
+              <small>スカウトpt</small>
+              <b className="num">{pt.toLocaleString('ja-JP')}</b>
+            </span>
           </span>
-          <span>
+          <span className="scout-wallet__sub">
             <small>1回券</small>
-            <b className="num">{tickets}</b>
+            <b className="num">
+              {tickets}
+              <i>枚</i>
+            </b>
           </span>
-          <button type="button" className="scout-wallet__help" onClick={() => setHelp(true)}>
-            ptのもらい方
+          <span className="scout-wallet__sub">
+            <small>選手カード</small>
+            <b className="num">
+              {cards}
+              <i>/{G.cardLimit}</i>
+            </b>
+          </span>
+          <button type="button" className="scout-wallet__help" onClick={() => setHelp(true)} aria-label="スカウトpt のもらい方">
+            ？
           </button>
         </div>
         {banners.length > 1 && (
@@ -98,58 +130,106 @@ export function ScoutScreen() {
                 type="button"
                 role="tab"
                 aria-selected={b.id === banner.id}
-                className={`scout-tab ${b.id === banner.id ? 'is-on' : ''} ${b.kind === 'limited' ? 'scout-tab--limited' : ''}`}
+                className={`scout-tab ${b.id === banner.id ? 'is-on' : ''}`}
+                style={{ '--scout-c': b.color ?? 'var(--c-ink)' } as React.CSSProperties}
                 onClick={() => setPick(b.id)}
               >
-                {b.kind === 'limited' && <small>期間限定</small>}
-                {b.name}
+                <small>{b.kind === 'limited' ? `期間限定・${untilLabel(b)}` : 'いつでも'}</small>
+                <span>{b.name}</span>
               </button>
             ))}
           </div>
         )}
-        <section className={`my-card scout-banner ${limited ? 'scout-banner--limited' : ''}`} style={banner.color ? ({ '--scout-c': banner.color } as React.CSSProperties) : undefined}>
-          <h2 className="scout-banner__title">
-            <b>{banner.name}</b>
-            <small>{limited ? `期間限定・${untilLabel(banner)}` : '常設'}</small>
-          </h2>
-          <p className="ny-text">{banner.note}</p>
-          {limited && (
-            <div className="scout-pity">
-              <span>
-                天井まで あと <b className="num">{Math.max(0, G.pity - pityCount)}</b> 回<small>（目玉：{banner.featured}）</small>
-              </span>
-              <i className="scout-pity__bar" aria-hidden="true">
-                <i style={{ width: `${Math.min(100, (pityCount / G.pity) * 100)}%` }} />
-              </i>
-              {pityCount >= G.pity && (
-                <Button variant="primary" onClick={takePity}>
-                  目玉の選手をもらう
-                </Button>
-              )}
-            </div>
-          )}
-          <div className="scout-buy">
-            {freeTen && (
-              <Button variant="primary" className="scout-buy__free" onClick={() => go(10, 'free')}>
-                はじめての10連 無料！
-              </Button>
-            )}
-            <Button variant={freeTen ? undefined : 'primary'} disabled={pt < drawCost(banner, 1)} onClick={() => go(1, 'pt')}>
-              1回 <small className="num">{drawCost(banner, 1)}pt</small>
-            </Button>
-            <Button variant={freeTen ? undefined : 'primary'} disabled={pt < drawCost(banner, 10)} onClick={() => go(10, 'pt')}>
-              10回 <small className="num">{drawCost(banner, 10)}pt</small>
-            </Button>
+        <section className="scout-hero" style={bannerStyle}>
+          <div className="scout-hero__band">
+            <span className="scout-hero__kind">{limited ? '期間限定' : '常設'}</span>
+            <h2 className="scout-hero__name">{banner.name}</h2>
+            <span className="scout-hero__left">{daysLeft(banner, now)}</span>
           </div>
-          <small className="my-note">
-            10回は9回分の値段で、{G.tenMin} 以上が1人は必ず出ます{limited ? `。期間限定は1回 ${G.cost.limited}pt（常設は ${G.cost.normal}pt）` : ''}
-          </small>
-          {banner.kind === 'normal' && tickets > 0 && <Button onClick={() => go(1, 'ticket')}>券で1回（のこり {tickets} 枚）</Button>}
-          {banner.kind === 'normal' && <AdBox placement="runner_draw" compact ctx={{ inRace: false, inEvent: false }} onReward={() => go(1, 'ad')} />}
-          <button type="button" className="scout-rates__open" onClick={() => setRates(true)}>
-            提供割合
-          </button>
+          <div className="scout-hero__body">
+            <p className="scout-hero__note">{banner.note}</p>
+            {banner.featured && (
+              <p className="scout-hero__feat">
+                <b>目玉</b>
+                <span>{banner.featured}</span>
+              </p>
+            )}
+            <button type="button" className="scout-odds" onClick={() => setRates(true)} aria-label="提供割合を見る">
+              {[...RARITY_ORDER].reverse().map((r) => (
+                <span key={r} className="scout-odds__r">
+                  <span className={`rarity rarity--${r}`}>{r}</span>
+                  <b className="num">{PCT(rr[r])}</b>
+                </span>
+              ))}
+              <span className="scout-odds__more">提供割合 ›</span>
+            </button>
+          </div>
         </section>
+
+        {limited && (
+          <section className={`scout-pity ${pityCount >= G.pity ? 'is-full' : ''}`} style={bannerStyle}>
+            <div className="scout-pity__head">
+              <b>天井</b>
+              <span className="num">
+                <b>{Math.min(pityCount, G.pity)}</b> / {G.pity}回
+              </span>
+            </div>
+            <i className="scout-pity__bar" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, (pityCount / G.pity) * 100)}%` }} />
+            </i>
+            {pityCount >= G.pity ? (
+              <Button variant="primary" onClick={takePity}>
+                目玉の選手をもらう！
+              </Button>
+            ) : (
+              <small>あと {G.pity - pityCount} 回引くと、目玉の SSR が必ずもらえます</small>
+            )}
+          </section>
+        )}
+
+        <section className="scout-buy" style={bannerStyle}>
+          {freeTen && (
+            <button type="button" className="scout-buy__btn scout-buy__btn--free" onClick={() => go(10, 'free')}>
+              <span className="scout-buy__ribbon">はじめての人だけ</span>
+              <b>10連スカウト 無料！</b>
+              <small>{G.tenMin} 以上が1人は必ず出る</small>
+            </button>
+          )}
+          <button type="button" className="scout-buy__btn" disabled={pt < one} onClick={() => go(1, 'pt')}>
+            <b>1回</b>
+            <span className="scout-buy__price num">
+              <i className="scout-coin" aria-hidden="true">
+                pt
+              </i>
+              {one}
+            </span>
+            <small>{pt < one ? `あと ${one - pt}pt` : '1人スカウト'}</small>
+          </button>
+          <button type="button" className="scout-buy__btn scout-buy__btn--ten" disabled={pt < ten} onClick={() => go(10, 'pt')}>
+            <span className="scout-buy__ribbon">1回分おトク</span>
+            <b>10回</b>
+            <span className="scout-buy__price num">
+              <i className="scout-coin" aria-hidden="true">
+                pt
+              </i>
+              {ten}
+            </span>
+            <small>{pt < ten ? `あと ${ten - pt}pt` : `${G.tenMin} 以上1人確定`}</small>
+          </button>
+          {limited && (
+            <p className="scout-buy__note">
+              期間限定は1回 {G.cost.limited}pt（{SCOUT_BANNERS[0].name}は {G.cost.normal}pt）。広告・券は{SCOUT_BANNERS[0].name}で使えます
+            </p>
+          )}
+        </section>
+
+        {banner.kind === 'normal' && (tickets > 0 || adLeft > 0) && (
+          <section className="scout-free">
+            <h3 className="scout-free__title">ptを使わずに引く</h3>
+            {tickets > 0 && <Button onClick={() => go(1, 'ticket')}>券で1回引く（のこり {tickets} 枚）</Button>}
+            <AdBox placement="runner_draw" compact ctx={{ inRace: false, inEvent: false }} onReward={() => go(1, 'ad')} />
+          </section>
+        )}
         {last.length > 0 && (
           <section className="my-card">
             <h2 className="my-card__title">さっき引いた選手</h2>
@@ -160,7 +240,7 @@ export function ScoutScreen() {
             </div>
           </section>
         )}
-        {cards > 0 && <Button onClick={() => navigate('cards')}>選手カードを見る</Button>}
+        {cards > 0 && <Button onClick={() => navigate('cards')}>選手カードを見る（{cards}枚）</Button>}
         {reveal && <ScoutReveal list={reveal} onClose={() => setReveal(null)} />}
         <Modal open={rates} onClose={() => setRates(false)} title={`提供割合（${banner.name}）`}>
           <ScoutRates banner={banner} />
