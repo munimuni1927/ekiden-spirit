@@ -776,9 +776,16 @@ export const BALANCE = {
       otoshidamaTo: '2027-01-08T00:00:00+09:00',
       /** お年玉でもらえる経歴ガチャの券（1日目＝元日・2日目…）。足りない日は最後の数 */
       otoshidamaTickets: [3, 1, 1, 1, 1, 1, 1],
-      /** 順位予想のごほうび（スカウト万能券＝どのスカウトでも1回引ける券）：優勝校を当てた・1〜3位をぴったり当てた（両方なら足す） */
-      predictWinWild: 3,
-      predictPerfectWild: 7,
+      /**
+       * 順位予想のごほうび（スカウト万能券＝どのスカウトでも1回引ける券）。
+       * 予想は「1〜3位」と、続けて選べば「総合順位ぜんぶ（20校）」。
+       * - predictPlaceWild：1位・2位・3位がそれぞれ当たったときの枚数（当たった分を足す）
+       * - predictPerfectWild：1〜3位が3つとも順番どおり当たったときに、さらに足す枚数（1〜3位だけで最大 3+2+2+3 = 10枚）
+       * - predictAllWild：総合順位を20校ぜんぶ当てたときの合計の枚数（1〜3位の分も入れて20枚）
+       */
+      predictPlaceWild: [3, 2, 2],
+      predictPerfectWild: 3,
+      predictAllWild: 20,
     },
   },
 } as const;

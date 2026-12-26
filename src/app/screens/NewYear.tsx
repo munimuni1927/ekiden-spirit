@@ -9,6 +9,7 @@ import {
   cleanTop,
   dateLabel,
   dateTimeLabel,
+  isFullPrediction,
   NEWYEAR_ID,
   otoshidamaOpen,
   otoshidamaToday,
@@ -39,6 +40,8 @@ const E = BALANCE.events.newyear;
 const HAKONE = RACES.hakone.names.short;
 /** 順位予想の大会（実際の大会をもじった名前「H根駅伝」） */
 const RACE = PREDICT_FIELD.raceName;
+/** 1位・2位・3位が当たったときの万能券の枚数 */
+const PLACE: readonly number[] = E.predictPlaceWild;
 
 /** 襷の色の見本（2色の襷は上下に分ける） */
 function swatchBg(t: { color: string; color2?: string } | undefined): string | undefined {
@@ -189,6 +192,8 @@ function PredictCard({ ev, onPredict, onAnswer }: { ev: EventSave; onPredict(): 
   const phase = predictPhase(nowMs());
   if (phase === 'over' && !ev.predict) return null;
   const picks = ev.predict?.picks ?? [];
+  const done = picks.length >= 3;
+  const full = isFullPrediction(picks, PREDICT_FIELD);
   return (
     <section className="my-card ny-card">
       <h2 className="my-card__title">
@@ -196,16 +201,18 @@ function PredictCard({ ev, onPredict, onAnswer }: { ev: EventSave; onPredict(): 
         <small>{phase === 'open' ? `締め切り ${dateTimeLabel(predictCloseMs())}` : phase === 'closed' ? `答え合わせ ${dateTimeLabel(predictRevealMs())}` : '答え合わせ中'}</small>
       </h2>
       <p className="ny-text">
-        お正月の本物の大学駅伝（第{PREDICT_FIELD.edition}回 {RACE}）の1位・2位・3位を予想しよう。優勝校を当てると<b>スカウト万能券</b>（どのスカウトでも引ける券）{E.predictWinWild}
-        枚、3校ぴったりならさらに{E.predictPerfectWild}枚！
+        お正月の本物の大学駅伝（第{PREDICT_FIELD.edition}回 {RACE}）の順位を予想しよう。当たった順位ごとに<b>スカウト万能券</b>（どのスカウトでも引ける券）：1位 {PLACE[0]}枚・2位 {PLACE[1]}枚・3位{' '}
+        {PLACE[2]}
+        枚、3つとも当たればさらに{E.predictPerfectWild}枚。総合順位を{PREDICT_FIELD.teams.length}校ぜんぶ当てたら<b>{E.predictAllWild}枚</b>！
       </p>
-      {picks.length === 3 && <PickList picks={picks} />}
+      {done && <PickList picks={picks.slice(0, 3)} />}
+      {done && <small className="my-note">{full ? `総合順位 ${PREDICT_FIELD.teams.length}校ぜんぶ予想ずみ` : '1〜3位を予想ずみ（4位から下も予想できます）'}</small>}
       {phase === 'open' ? (
         <Button variant="primary" onClick={onPredict}>
-          {picks.length === 3 ? '予想を変える' : '予想する'}
+          {done ? '予想を変える' : '予想する'}
         </Button>
       ) : phase === 'closed' ? (
-        <small className="my-note">{picks.length === 3 ? `答え合わせは ${dateTimeLabel(predictRevealMs())} から` : '予想の受付は終わりました'}</small>
+        <small className="my-note">{done ? `答え合わせは ${dateTimeLabel(predictRevealMs())} から` : '予想の受付は終わりました'}</small>
       ) : (
         <Button variant="primary" onClick={onAnswer}>
           答え合わせ
@@ -244,17 +251,30 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
   const [picks, setPicks] = useState<string[]>(ev.predict?.picks ?? []);
   const closed = predictPhase(nowMs()) !== 'open' || ev.predictSeen;
 
+  const total = FIELD.length;
+  // 1位から順にタップ。のこり1校になったら、最後の1校は自動で入れる
   const toggle = (id: string) => {
     playSe('tap');
-    setPicks((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= 3 ? cur : [...cur, id]));
+    setPicks((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      const next = [...cur, id];
+      if (next.length === total - 1) next.push(...FIELD.filter((t) => !next.includes(t.id)).map((t) => t.id));
+      return next;
+    });
   };
+  /** 4位から下を、一覧の順（シード校の前回の順 → 予選会の順）でうめる */
+  const fillRest = () => {
+    playSe('tap');
+    setPicks((cur) => [...cur, ...FIELD.filter((t) => !cur.includes(t.id)).map((t) => t.id)]);
+  };
+  const full = picks.length === total;
   const submit = () => {
-    if (picks.length !== 3 || closed) return;
+    if (picks.length < 3 || closed) return;
     const g = useGame.getState();
     const first = !ev.predict;
     g.patchEvent(NEWYEAR_ID, { predict: { picks, at: new Date().toISOString() } });
     if (first) g.trackAch([{ kind: 'event', add: ['event.predict'] }]);
-    showToast(`予想しました！ 答え合わせは ${dateTimeLabel(predictRevealMs())} から`);
+    showToast(`${full ? '総合順位ぜんぶを' : ''}予想しました！ 答え合わせは ${dateTimeLabel(predictRevealMs())} から`);
     onDone();
   };
 
@@ -271,7 +291,26 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
           );
         })}
       </div>
-      <p className="mg-note ny-hint">{closed ? '予想の受付は終わりました' : `第${PREDICT_FIELD.edition}回 ${RACE}の出場${FIELD.length}校。1位から順にタップ、もう一度タップで外せます`}</p>
+      <p className="mg-note ny-hint">
+        {closed
+          ? '予想の受付は終わりました'
+          : `第${PREDICT_FIELD.edition}回 ${RACE}の出場${total}校。1位から順にタップ（もう一度タップで外す）。3校で決められます。続けて${total}位までタップすると総合順位ぜんぶの予想に（ぜんぶ当たると万能券${E.predictAllWild}枚）`}
+      </p>
+      {!closed && picks.length > 0 && (
+        <div className="ny-progress">
+          <span className="num">
+            総合順位 <b>{picks.length}</b> / {total}校
+          </span>
+          {picks.length >= 3 && !full && (
+            <button type="button" className="ny-progress__btn" onClick={fillRest}>
+              残りを一覧の順で入れる
+            </button>
+          )}
+          <button type="button" className="ny-progress__btn" onClick={() => setPicks([])}>
+            やり直す
+          </button>
+        </div>
+      )}
       <ul className="mg-list ny-field">
         {FIELD.map((t) => {
           const at = picks.indexOf(t.id);
@@ -296,8 +335,8 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
       <small className="my-note ny-credit">大学名・大会名は、実際の名前をもじって出しています</small>
       {!closed && (
         <div className="bottom-bar ol-bar">
-          <Button variant="primary" disabled={picks.length !== 3} onClick={submit}>
-            {picks.length === 3 ? 'この予想で決める' : `あと${3 - picks.length}校えらぶ`}
+          <Button variant="primary" disabled={picks.length < 3} onClick={submit}>
+            {picks.length < 3 ? `あと${3 - picks.length}校えらぶ` : full ? '総合順位ぜんぶの予想で決める' : '1〜3位の予想で決める'}
           </Button>
         </div>
       )}
@@ -331,7 +370,7 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const picks = ev.predict?.picks ?? [];
-  const score = top && picks.length === 3 ? scorePrediction(picks, top) : null;
+  const score = top && picks.length >= 3 ? scorePrediction(picks, top) : null;
 
   // はじめて答え合わせを見たら、ごほうびを渡す（このあとは予想を変えられない）
   useEffect(() => {
@@ -345,9 +384,9 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
     const sc = scorePrediction(cur.predict.picks, top);
     g.patchEvent(NEWYEAR_ID, { predictSeen: true, predictRewarded: true });
     if (sc.wild > 0) g.addWildTickets(sc.wild);
-    const add = [...(sc.win ? ['event.predictWin'] : []), ...(sc.perfect ? ['event.predictPerfect'] : [])];
+    const add = [...(sc.win ? ['event.predictWin'] : []), ...(sc.perfect ? ['event.predictPerfect'] : []), ...(sc.all ? ['event.predictAll'] : [])];
     if (add.length > 0) g.trackAch([{ kind: 'event', add }]);
-    playSe(sc.win ? 'win' : 'up');
+    playSe(sc.exact > 0 ? 'win' : 'up');
   }, [top]);
 
   if (!top) {
@@ -361,21 +400,26 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
               ? `${RACE}の結果はまだ届いていません。レースが終わってしばらくすると見られます`
               : 'つながりませんでした。電波のよいところで、もう一度ためしてください'}
         </p>
-        {picks.length === 3 && <PickList picks={picks} />}
+        {picks.length >= 3 && <PickList picks={picks.slice(0, 3)} />}
         {state !== 'loading' && <Button onClick={load}>もう一度確かめる</Button>}
       </section>
     );
   }
   return (
     <>
-      {picks.length === 3 ? (
-        <section className={`my-card ny-card ny-score ${score?.win ? 'is-win' : ''}`}>
+      {score ? (
+        <section className={`my-card ny-card ny-score ${score.exact > 0 ? 'is-win' : ''}`}>
           <h2 className="my-card__title">
             あなたの予想
-            <small>{score ? (score.perfect ? 'ぴったり的中！' : score.win ? '優勝校 的中！' : `3位以内に${score.inTop3}校`) : ''}</small>
+            <small>{score.all ? '総合順位 完全的中！' : score.perfect ? 'ぴったり的中！' : score.exact > 0 ? `${score.exact}つの順位が的中！` : `3位以内に${score.inTop3}校`}</small>
           </h2>
-          <PickList picks={picks} top={top} />
-          {score && score.wild > 0 ? (
+          <PickList picks={picks.slice(0, 3)} top={top} />
+          {score.full && (
+            <small className="my-note">
+              総合順位：{top.length}校のうち {score.fullExact}校が順位ぴったり
+            </small>
+          )}
+          {score.wild > 0 ? (
             <>
               <b className="ny-reward">ごほうび：スカウト万能券 {score.wild}枚</b>
               <Button variant="primary" onClick={() => navigate('scout')}>
@@ -383,7 +427,7 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
               </Button>
             </>
           ) : (
-            <small className="my-note">優勝校を当てると、スカウト万能券がもらえました。また来年！</small>
+            <small className="my-note">1〜3位のどれかが当たると、スカウト万能券がもらえました。また来年！</small>
           )}
         </section>
       ) : (
@@ -397,13 +441,16 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
           </small>
         </h2>
         <ol className="ny-result">
-          {top.slice(0, 10).map((id, i) => {
+          {top.map((id, i) => {
             const u = teamOf(id);
+            const mine = picks.indexOf(id);
+            const cls = score?.full ? (mine === i ? 'is-exact' : '') : mine >= 0 && mine < 3 ? 'is-picked' : '';
             return (
-              <li key={id} className={picks.includes(id) ? 'is-picked' : ''}>
+              <li key={id} className={cls}>
                 <span className={`ny-rankno ${i < 3 ? `ny-rankno--${i + 1}` : ''}`}>{i + 1}</span>
                 <i className="ny-swatch" style={{ background: swatchBg(u) }} aria-hidden="true" />
                 <b>{u?.name ?? id}</b>
+                {score?.full && mine >= 0 && <small>{mine === i ? 'ぴったり' : `予想 ${mine + 1}位`}</small>}
               </li>
             );
           })}

@@ -153,6 +153,17 @@
       "value": 1,
       "hidden": true
     },
+    {
+      "id": "e-predict-all",
+      "group": "event",
+      "event": "2027ny",
+      "name": "完全的中",
+      "desc": "順位予想で総合順位を20校ぜんぶ当てる",
+      "title": "H根の神",
+      "stat": "event.predictAll",
+      "value": 1,
+      "hidden": true
+    },
     { "id": "e-otoshidama", "group": "event", "event": "2027ny", "name": "お年玉", "desc": "新春イベントでお年玉を受け取る", "title": "初詣ランナー", "stat": "event.otoshidama", "value": 1 },
     { "id": "sc-draw-1", "group": "scout", "name": "はじめてのスカウト", "desc": "スカウトで選手を1人引く", "title": "新米スカウト", "stat": "snap.scout.draws", "value": 1 },
     { "id": "sc-draw-50", "group": "scout", "name": "50人に声をかけた", "desc": "スカウトで50人引く", "title": "敏腕スカウト", "stat": "snap.scout.draws", "value": 50 },

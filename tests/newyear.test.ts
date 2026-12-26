@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAchEvent, emptyAchievements, evaluateAchievements } from '../src/core/achievements/achievements';
 import { BALANCE } from '../src/core/balance';
-import { cleanTop, NEWYEAR_ID, otoshidamaToday, predictPhase, scorePrediction, YAMA_CUP_ID, yamaOpen, yamaVisible } from '../src/core/events/newyear';
+import { cleanTop, isFullPrediction, NEWYEAR_ID, otoshidamaToday, predictPhase, scorePrediction, YAMA_CUP_ID, yamaOpen, yamaVisible } from '../src/core/events/newyear';
 import { PREDICT_FIELD } from '../src/data';
 import { buildSoloSession, replaySolo, soloReportOf, type SoloTicket } from '../src/core/online/solo';
 import { SIM_VERSION } from '../src/core/online/version';
@@ -48,11 +48,28 @@ describe('新春イベント：期間', () => {
 });
 
 describe('新春イベント：順位予想（実際の大会をもじった H根駅伝）', () => {
-  it('当たりとごほうび（スカウト万能券）', () => {
+  it('当たりとごほうび（スカウト万能券）：1位・2位・3位それぞれ＋3つとも当たり', () => {
+    const [p1, p2, p3] = E.predictPlaceWild;
     const top = ['a', 'b', 'c', 'd'];
-    expect(scorePrediction(['a', 'b', 'c'], top)).toMatchObject({ win: true, perfect: true, exact: 3, inTop3: 3, wild: E.predictWinWild + E.predictPerfectWild });
-    expect(scorePrediction(['a', 'c', 'b'], top)).toMatchObject({ win: true, perfect: false, exact: 1, inTop3: 3, wild: E.predictWinWild });
+    expect(scorePrediction(['a', 'b', 'c'], top)).toMatchObject({ win: true, perfect: true, exact: 3, inTop3: 3, full: false, wild: p1 + p2 + p3 + E.predictPerfectWild });
+    expect(scorePrediction(['a', 'c', 'b'], top)).toMatchObject({ places: [true, false, false], win: true, perfect: false, exact: 1, wild: p1 });
+    expect(scorePrediction(['d', 'b', 'c'], top)).toMatchObject({ places: [false, true, true], win: false, exact: 2, wild: p2 + p3 });
     expect(scorePrediction(['b', 'a', 'd'], top)).toMatchObject({ win: false, perfect: false, exact: 0, inTop3: 2, wild: 0 });
+    // 1〜3位がぜんぶ当たると10枚
+    expect(p1 + p2 + p3 + E.predictPerfectWild).toBe(10);
+  });
+
+  it('総合順位ぜんぶの予想：20校ぜんぶ当たると合計20枚。1校でもちがえば1〜3位の分だけ', () => {
+    const top = PREDICT_FIELD.teams.map((t) => t.id);
+    const all = scorePrediction(top, top);
+    expect(all).toMatchObject({ full: true, fullExact: 20, all: true, wild: E.predictAllWild });
+    expect(E.predictAllWild).toBe(20);
+    const swapped = [...top.slice(0, 18), top[19], top[18]];
+    expect(scorePrediction(swapped, top)).toMatchObject({ full: true, fullExact: 18, all: false, perfect: true, wild: 10 });
+    expect(isFullPrediction(top, PREDICT_FIELD)).toBe(true);
+    expect(isFullPrediction(top.slice(0, 3), PREDICT_FIELD)).toBe(false);
+    // 結果が10校しか入っていなければ、総合順位ぜんぶの当たりは決めない
+    expect(scorePrediction(top, top.slice(0, 10))).toMatchObject({ full: false, all: false, wild: 10 });
   });
 
   it('出場校：20校（関東学生連合は入れない）。名前はもじる（最初の1文字がローマ字）。シード10校・予選会10校', () => {

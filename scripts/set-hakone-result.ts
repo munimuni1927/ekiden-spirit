@@ -4,7 +4,7 @@
  *
  *   KV_REST_API_URL=... KV_REST_API_TOKEN=... npx vite-node scripts/set-hakone-result.ts aoyama kokugakuin juntendo ...
  *
- * 3校以上（できれば10校）。ID がまちがっていたら何も入れずに止まる。引数なしなら今入っている答えを見せる。
+ * 出場20校ぜんぶを並べる（総合順位ぜんぶの予想の答え合わせに使うため。途中棄権の大学は最後に）。ID がまちがっていたり、足りなかったりしたら何も入れずに止まる。引数なしなら今入っている答えを見せる。
  * Upstash の画面（Data Browser の CLI）で `SET ek:event:2027ny:hakone '["aoyama","kokugakuin",...]'` と打っても同じ。
  */
 import { cleanTop } from '../src/core/events/newyear';
@@ -25,8 +25,8 @@ if (ids.length === 0) {
 }
 const bad = ids.filter((id) => !PREDICT_FIELD.teams.some((t) => t.id === id));
 const top = cleanTop(ids, PREDICT_FIELD);
-if (bad.length > 0 || !top || top.length !== ids.length) {
-  console.error('ID がまちがっているか、重なっています：', bad.join(', ') || ids.join(', '));
+if (bad.length > 0 || !top || top.length !== ids.length || top.length !== PREDICT_FIELD.teams.length) {
+  console.error(`ID がまちがっているか、重なっているか、${PREDICT_FIELD.teams.length}校に足りません：`, bad.join(', ') || `${ids.length}校`);
   console.error('使える ID：', PREDICT_FIELD.teams.map((t) => `${t.id}（${t.short}）`).join(' '));
   process.exit(1);
 }

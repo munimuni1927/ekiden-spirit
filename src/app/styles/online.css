@@ -1936,3 +1936,42 @@
   gap: var(--sp-2);
   margin-top: 4px;
 }
+
+/* 順位予想：総合順位ぜんぶの予想（何校えらんだか・残りを入れる・やり直す） */
+.ny-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.ny-progress > span {
+  margin-right: auto;
+}
+.ny-progress b {
+  font-weight: var(--fw-black);
+}
+.ny-progress__btn {
+  min-height: 32px;
+  padding: 2px var(--sp-2);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.ny-result small {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.ny-result li.is-exact {
+  background: var(--c-up-soft);
+}
+.ny-result li.is-exact small {
+  color: var(--c-up);
+}

@@ -93,28 +93,49 @@ export function cleanTop(raw: unknown, field: PredictField): string[] | null {
   return out.length >= 3 ? out : null;
 }
 
-/** 予想（1位・2位・3位の大学 ID）と結果（総合の上位の大学 ID）から、当たりとごほうびを出す */
+/** 総合順位ぜんぶの予想になる校数（出場校の数） */
+export function isFullPrediction(picks: readonly string[], field: PredictField): boolean {
+  return picks.length === field.teams.length;
+}
+
+/**
+ * 予想（1位から順の大学 ID。3校だけか、総合順位ぜんぶ）と結果（総合順位の大学 ID）から、当たりとごほうびを出す。
+ * ごほうび：1位・2位・3位それぞれの当たり＋3つとも当たり。総合順位ぜんぶ当たりなら合計 predictAllWild 枚
+ */
 export interface PredictScore {
+  /** 1位・2位・3位それぞれ当たったか */
+  places: [boolean, boolean, boolean];
   /** 優勝校を当てた */
   win: boolean;
   /** 1〜3位を順番どおりに当てた */
   perfect: boolean;
   /** 予想した3校のうち、3位以内に入った数 */
   inTop3: number;
-  /** 順位までぴったりの数 */
+  /** 1〜3位で順位までぴったりの数 */
   exact: number;
+  /** 総合順位ぜんぶを予想したか（結果もぜんぶそろっているときだけ true） */
+  full: boolean;
+  /** 総合順位ぜんぶの予想で、順位までぴったりの数 */
+  fullExact: number;
+  /** 総合順位ぜんぶ当たり */
+  all: boolean;
   /** もらえるスカウト万能券 */
   wild: number;
 }
 
 export function scorePrediction(picks: readonly string[], top: readonly string[]): PredictScore {
   const top3 = top.slice(0, 3);
-  const exact = picks.slice(0, 3).filter((id, i) => top3[i] === id).length;
+  const places = [0, 1, 2].map((i) => picks[i] !== undefined && picks[i] === top3[i]) as [boolean, boolean, boolean];
+  const exact = places.filter(Boolean).length;
   const inTop3 = picks.slice(0, 3).filter((id) => top3.includes(id)).length;
-  const win = picks[0] !== undefined && picks[0] === top3[0];
+  const win = places[0];
   const perfect = exact === 3;
-  const wild = (win ? E.predictWinWild : 0) + (perfect ? E.predictPerfectWild : 0);
-  return { win, perfect, inTop3, exact, wild };
+  const full = picks.length > 3 && picks.length === top.length;
+  const fullExact = full ? picks.filter((id, i) => top[i] === id).length : 0;
+  const all = full && fullExact === top.length;
+  const place: readonly number[] = E.predictPlaceWild;
+  const wild = all ? E.predictAllWild : places.reduce((s, hit, i) => s + (hit ? (place[i] ?? 0) : 0), 0) + (perfect ? E.predictPerfectWild : 0);
+  return { places, win, perfect, inTop3, exact, full, fullExact, all, wild };
 }
 
 /** お年玉を受け取れる期間か */
