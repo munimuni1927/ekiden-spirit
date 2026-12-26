@@ -1008,7 +1008,7 @@
 }
 .ny-swatch {
   flex: none;
-  width: 10px;
+  width: 12px;
   height: 28px;
   border: 1px solid var(--c-ink);
   border-radius: 3px;

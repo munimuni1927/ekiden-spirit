@@ -70,7 +70,11 @@ export interface PredictTeam {
   prev?: number;
   /** 予選会の順位（予選会から出る大学） */
   qual?: number;
+  /** 襷の色（2色の襷は color2 も。上下に分けて塗る） */
   color: string;
+  color2?: string;
+  /** 襷の色の呼び方（例「鉄紺」） */
+  colorName?: string;
 }
 
 export interface PredictField {

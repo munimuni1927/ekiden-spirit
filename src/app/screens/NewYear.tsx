@@ -40,6 +40,12 @@ const HAKONE = RACES.hakone.names.short;
 /** 順位予想の大会（実際の大会をもじった名前「H根駅伝」） */
 const RACE = PREDICT_FIELD.raceName;
 
+/** 襷の色の見本（2色の襷は上下に分ける） */
+function swatchBg(t: { color: string; color2?: string } | undefined): string | undefined {
+  if (!t) return undefined;
+  return t.color2 ? `linear-gradient(180deg, ${t.color} 50%, ${t.color2} 50%)` : t.color;
+}
+
 type View = 'home' | 'predict' | 'answer';
 
 export function NewYearScreen() {
@@ -220,7 +226,7 @@ function PickList({ picks, top }: { picks: readonly string[]; top?: readonly str
         return (
           <li key={i} className={hit}>
             <span className={`ny-place ny-place--${i + 1}`}>{i + 1}位</span>
-            <i className="ny-swatch" style={{ background: u?.color }} aria-hidden="true" />
+            <i className="ny-swatch" style={{ background: swatchBg(u) }} aria-hidden="true" />
             <b>{u?.name ?? id}</b>
             {top && <small>{hit === 'is-exact' ? '的中！' : hit === 'is-in' ? '3位以内' : 'はずれ'}</small>}
           </li>
@@ -275,7 +281,7 @@ function PredictPanel({ ev, onDone }: { ev: EventSave; onDone(): void }) {
                 <span className={`mg-check ${at >= 0 ? `ny-place--${at + 1}` : ''}`} aria-hidden="true">
                   {at >= 0 ? at + 1 : ''}
                 </span>
-                <i className="ny-swatch" style={{ background: t.color }} aria-hidden="true" />
+                <i className="ny-swatch" style={{ background: swatchBg(t) }} aria-hidden="true" />
                 <span className="mg-row__who">
                   <b>
                     <span className="mg-row__name">{t.name}</span>
@@ -396,7 +402,7 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
             return (
               <li key={id} className={picks.includes(id) ? 'is-picked' : ''}>
                 <span className={`ny-rankno ${i < 3 ? `ny-rankno--${i + 1}` : ''}`}>{i + 1}</span>
-                <i className="ny-swatch" style={{ background: u?.color }} aria-hidden="true" />
+                <i className="ny-swatch" style={{ background: swatchBg(u) }} aria-hidden="true" />
                 <b>{u?.name ?? id}</b>
               </li>
             );

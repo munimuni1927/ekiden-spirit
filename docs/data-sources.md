@@ -329,5 +329,6 @@
 - https://www.scketto.com/news/20261229（確認日 2026-12-27）：第103回は関東学生連合を入れて21チーム
 - https://www.hakone-ekiden.jp/record/tournament-detail.php?tn=106（確認日 2026-12-27）：公式：第102回（2026年）の総合順位1〜10位
 - https://www.hakone-ekiden.jp/_assets/2026/103yosen_teamresult.pdf（確認日 2026-12-27）：公式：第103回予選会 チーム成績
+- https://www.hanacame.com/entry/tasuki（確認日 2026-12-27）：第103回（2027）出場校の襷の色と呼び方の一覧
 
-推測：color（本物の大学の色ではなく、見分けやすい色を選んだ）
+推測：color・color2（襷の色の呼び方から選んだ近い色。公式の色の番号ではない）
