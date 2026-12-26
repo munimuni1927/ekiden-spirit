@@ -2042,6 +2042,13 @@
   border-left-color: var(--c-rarity-ssr) !important;
   background: linear-gradient(120deg, #fff8d6, #ffe98a) !important;
 }
+.news-list--share {
+  border-left-color: var(--c-rarity-r) !important;
+  background: linear-gradient(120deg, #e6f0ff, #c9defc) !important;
+}
+.news-list--share .news-tag {
+  background: var(--c-rarity-r);
+}
 .news-tag {
   display: inline-block;
   margin-right: 6px;

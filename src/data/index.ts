@@ -102,10 +102,10 @@ export interface NewsItem {
   text: string;
   /** 見出しの横の札（例「期間限定」「NEW」） */
   tag?: string;
-  /** 目立たせる項目の色（newyear＝紅、scout＝金） */
-  tone?: 'newyear' | 'scout';
+  /** 目立たせる項目の色（newyear＝紅、scout＝金、share＝青） */
+  tone?: 'newyear' | 'scout' | 'share';
   /** 「見てみる」で開く画面 */
-  route?: 'event' | 'scout';
+  route?: 'event' | 'scout' | 'cards';
 }
 export const NEWS: NewsData = newsJson as NewsData;
 
