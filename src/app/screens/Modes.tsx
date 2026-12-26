@@ -4,6 +4,7 @@ import { RACES, UNIVERSITY_MAP } from '../../data';
 import { Button } from '../components/Button';
 import { IconChevron, IconGear } from '../components/Icons';
 import { Modal } from '../components/Modal';
+import { useNewsPending } from '../components/NewsModal';
 import { NextRaceBar } from '../components/NextRaceBar';
 import { ScreenHeader } from '../components/Parts';
 import { FaceBox } from '../components/success/Widgets';
@@ -23,12 +24,14 @@ import { normalizeAchievements } from '../../core/achievements/achievements';
 /** ログインボーナス（spec 6-19）：その日はじめてモード選択を開いたら受け取って、7日の札を出す */
 function LoginBonusModal() {
   const loaded = useGame((s) => s.loaded);
+  // 更新内容のお知らせが出ているあいだは待つ（閉じたら出す。spec 6-21）
+  const newsPending = useNewsPending();
   const [got, setGot] = useState<LoginBonus | null>(null);
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || newsPending) return;
     const b = useGame.getState().claimLoginBonus();
     if (b) setGot(b);
-  }, [loaded]);
+  }, [loaded, newsPending]);
   const days = BALANCE.scout.points.login;
   return (
     <Modal

@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { createServer } from 'vite';
+import { NEWS } from '../src/data';
 
 const q = 'season=2026&seed=demo&anim=0';
 const sx = 'uni=shirasagi&seed=demo&anim=0';
@@ -50,9 +51,9 @@ async function main() {
   const browser = await launch();
   try {
     const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await ctx.addInitScript(() => {
-      localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'] }));
-    });
+    await ctx.addInitScript((id: string) => {
+      localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'], newsHidden: id }));
+    }, NEWS.id);
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

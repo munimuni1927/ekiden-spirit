@@ -1975,3 +1975,46 @@
 .ny-result li.is-exact small {
   color: var(--c-up);
 }
+
+/* 更新内容のお知らせ（spec 6-21） */
+.news-list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news-list li {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2);
+  border-left: 4px solid var(--c-brand);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface-2);
+}
+.news-list b {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+}
+.news-list span {
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--c-ink-2);
+}
+.news-hide {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.news-hide input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--c-ink);
+}

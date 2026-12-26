@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { installSound, setBgm } from './audio/sound';
 import type { Theme } from './audio/music';
+import { NewsModal } from './components/NewsModal';
 import { ToastHost } from './components/Toast';
 import { isAnimOffByUrl, useRoute } from './lib/router';
 import { CardsScreen } from './screens/Cards';
@@ -116,6 +117,7 @@ export function App() {
         {screen}
       </div>
       <ToastHost aboveControls={route.name === 'watch'} />
+      <NewsModal />
     </div>
   );
 }

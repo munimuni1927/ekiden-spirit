@@ -112,6 +112,8 @@ export interface UiSettings {
   soundVolume: Volume;
   /** 見終わった「はじめての説明」（4-11）。端末ごと */
   guidesSeen: GuideId[];
+  /** 「今後表示しない」を選んだ更新内容のお知らせの id（spec 6-21）。端末ごと。お知らせの id が変わるとまた出る */
+  newsHidden?: string;
 }
 export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid', guidesSeen: [] };
 /** テキスト 1 文字あたりの ms（ふつう = --dur-type と同じ 28ms） */
@@ -140,6 +142,9 @@ export interface ManagerRaceLink {
 interface GameState {
   save: SaveData;
   loaded: boolean;
+  /** 更新内容のお知らせを、このアプリを開いているあいだに閉じた（spec 6-21。閉じるまではログインボーナスを出さない） */
+  newsClosed: boolean;
+  closeNews(hide: boolean, id: string): void;
   hasSave: boolean;
   lastSavedAt: string | null;
   toast: Toast | null;
@@ -310,6 +315,11 @@ function successEndEvent(g: SuccessGame): AchEvent {
 export const useGame = create<GameState>((set, get) => ({
   save: defaultSave(),
   loaded: false,
+  newsClosed: false,
+  closeNews(hide, id) {
+    set({ newsClosed: true });
+    if (hide) void get().setUi({ newsHidden: id });
+  },
   hasSave: false,
   lastSavedAt: null,
   toast: null,

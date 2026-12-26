@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { createServer } from 'vite';
+import { NEWS } from '../src/data';
 
 const q = 'season=2026&seed=demo&anim=0';
 const UNI = 'shirasagi';
@@ -83,10 +84,10 @@ async function main() {
         hasTouch: vp.hasTouch,
         reducedMotion: 'reduce',
       });
-      // はじめての説明（4-11）は見たことにしておく（guide=<id> の画面だけ出る）
-      await ctx.addInitScript(() => {
-        localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'] }));
-      });
+      // はじめての説明（4-11）は見たことに、更新内容のお知らせ（6-21）は「今後表示しない」にしておく（guide=<id> の画面だけ出る）
+      await ctx.addInitScript((id: string) => {
+        localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'], newsHidden: id }));
+      }, NEWS.id);
       const page = await ctx.newPage();
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
