@@ -450,7 +450,7 @@ export const BALANCE = {
       }
     >,
     /** 経歴ガチャ：育成を始めるときに無料で引ける回数（広告を見ると1回ずつ増える。ads.dailyLimit.profile_draw） */
-    profileFreeDraws: 3,
+    profileFreeDraws: 2,
     /** 絆の段階の境目（画面の表示用。これ以上で 1・2・3 段階目） */
     bondStages: [20, 50, 80] as readonly number[],
     /** 1ターンに練習へ顔を出す仲間の数 */
