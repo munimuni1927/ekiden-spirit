@@ -95,6 +95,8 @@ OBのチームを登録して、週替わりの駅伝でほかのプレイヤー
 ・経歴ガチャ、実績・称号・図鑑のページ、関東以外の大学、3000m障害の3D観戦、バランスの調整
 ```
 
+**スクリーンショット（1.5 で2枚足す）**：「新春イベント開催中！」（イベントの画面）と「スカウトで選手をゲット」（山の神スカウト）。今までの7枚の前に置く（App Store Connect でドラッグして並べかえ）。作り方：`npx vite-node scripts/store-screenshots.ts event-home`・`… scout` → `npx vite-node scripts/store-compose-web.ts`（Windows でも作れる。6.9インチは screenshots/store/、6.1・6.3インチは screenshots/store-6.3/）。**新春イベントの1枚は、イベントが終わったら（1/31 ごろ）次のバージョンで外す**（スクリーンショットは新しいバージョンを出すときしか変えられない）
+
 **審査メモ（App Review への連絡）**：オンラインのサーバーは、このバージョンが承認されたときに新しくする（1.0 の人が遊べなくならないように）。審査のあいだ、オンラインのレースの一部が動かないことがあるので、そのことを書いておく
 ```
 The online features (online ekiden / online solo events) connect to our server, which will be updated to support version 1.5 at the moment this version is released (so that current 1.0 users are not affected during review). During review, some online races may show "サーバーの更新中です" (server updating). All offline modes (training, manager, OB ekiden, scout, achievements) work fully without the server.

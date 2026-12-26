@@ -15,7 +15,7 @@ import { ScoutRates, ScoutReveal, ScoutRunnerRow } from '../components/gacha/Sco
 import { SxHeader } from '../components/success/Rows';
 import { AdBox } from '../components/success/Widgets';
 import { useReady } from '../lib/ready';
-import { navigate } from '../lib/router';
+import { currentParams, navigate } from '../lib/router';
 import { showToast, useGame, type ScoutDrawVia } from '../store/gameStore';
 
 const G = BALANCE.scout;
@@ -51,7 +51,8 @@ export function ScoutScreen() {
   const now = Date.now();
   const banners = SCOUT_BANNERS.filter((b) => bannerOpen(b, now));
   // はじめは期間限定を出す（はじめての10連（無料）が残っていれば常設）
-  const [pick, setPick] = useState<string | null>(null);
+  // URL の banner=<id> で、はじめに出すガチャを選べる（ストアのスクリーンショット用）
+  const [pick, setPick] = useState<string | null>(() => currentParams().get('banner'));
   const defaultId = G.firstTenFree && !scout?.firstTen ? banners[0]?.id : (banners.find((b) => b.kind === 'limited')?.id ?? banners[0]?.id);
   const [reveal, setReveal] = useState<GachaRunner[] | null>(null);
   const [last, setLast] = useState<GachaRunner[]>([]);

@@ -12,7 +12,7 @@ import { NEWS } from '../src/data';
 
 const q = 'season=2026&seed=demo&anim=0';
 const sx = 'uni=shirasagi&seed=demo&anim=0';
-const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number }[] = [
+const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; save?: object }[] = [
   { name: 'title', hash: '#/title?anim=0' },
   { name: 'modes', hash: '#/modes?anim=0' },
   { name: 'select', hash: `#/select?${q}` },
@@ -28,6 +28,14 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number }
   { name: 'success-camp', hash: `#/success?${sx}&turn=8&view=camp`, timeoutMs: 90_000 },
   { name: 'success-selection', hash: `#/success?${sx}&turn=12&view=selection`, timeoutMs: 120_000 },
   { name: 'success-ending', hash: `#/success?${sx}&turn=96&view=ending&step=2`, timeoutMs: 240_000 },
+  // 1.5：新春イベント（期間中に撮る。はじめての人の画面）・スカウト（はじめての10連は無料の画面）
+  { name: 'event-home', hash: '#/event?anim=0', waitMs: 800 },
+  {
+    name: 'scout',
+    hash: '#/scout?anim=0&banner=2027-yama',
+    waitMs: 800,
+    save: { version: 1, scout: { base: 'store', pt: 2400, firstTen: true, used: {}, pity: { '2027-yama': 23 }, pityTaken: {} } },
+  },
 ];
 
 async function launch(): Promise<Browser> {
@@ -59,13 +67,20 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message));
     for (const s of SHOTS) {
       if (filter && !s.name.includes(filter)) continue;
+      if (s.save) {
+        // この画面だけのセーブを入れてから開き直す（撮ったら消す）
+        await page.goto(base + '#/title?anim=0', { waitUntil: 'networkidle' });
+        await page.evaluate((v) => localStorage.setItem('ekiden:ekiden-game/save', v), JSON.stringify(s.save));
+      }
       await page.goto(base + s.hash, { waitUntil: 'networkidle', timeout: s.timeoutMs ?? 30_000 });
+      if (s.save) await page.reload({ waitUntil: 'networkidle' });
       await page.waitForSelector('html[data-ready="1"]', { timeout: s.timeoutMs ?? 20_000 }).catch(() => errors.push(`${s.name}: data-ready が付かなかった`));
       await page.waitForTimeout(s.waitMs ?? 500);
       const file = join(outDir, `${s.name}.png`);
       await page.screenshot({ path: file, fullPage: false });
       console.log('saved', file);
       await page.evaluate(() => document.documentElement.removeAttribute('data-ready'));
+      if (s.save) await page.evaluate(() => localStorage.removeItem('ekiden:ekiden-game/save'));
     }
     if (errors.length) console.log('エラー:\n  ' + errors.join('\n  '));
     await ctx.close();
