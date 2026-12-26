@@ -249,6 +249,14 @@ function snapshotOf(save: SaveData): AchSnapshot {
     obPlays: save.obEkiden?.plays ?? 0,
     // 期間限定の種目（山上り）は「オールラウンダー」の数に入れない
     onlineKinds: Object.keys(save.online?.bests ?? {}).filter((k) => k !== 'yama').length,
+    scout: save.scout
+      ? {
+          draws: [...Object.values(save.scout.used), ...Object.values(save.scout.pityTaken)].reduce((a, b) => a + b, 0),
+          login: save.scout.login?.count ?? 0,
+          pity: Object.values(save.scout.pityTaken).reduce((a, b) => a + b, 0),
+          intl: save.obCards.filter((c) => c.runner.international).length,
+        }
+      : undefined,
   };
 }
 
@@ -578,6 +586,9 @@ export const useGame = create<GameState>((set, get) => ({
     set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
     void services.storage.set(FACES_KEY, cardFaces);
+    // 実績（スカウトの区分）：超レアの数。引いた人数などはセーブから数える
+    const ssr = drawn.filter((d) => d.rarity === 'SSR').length;
+    get().trackAch([{ kind: 'event', add: [...Array<string>(ssr).fill('scout.ssr'), ...(count === 10 && ssr >= 2 ? ['scout.ssrTen'] : [])] }]);
     return { ok: true, drawn };
   },
 
@@ -597,6 +608,7 @@ export const useGame = create<GameState>((set, get) => ({
     set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
     void services.storage.set(FACES_KEY, cardFaces);
+    get().trackAch([{ kind: 'event', add: ['scout.ssr'] }]);
     return { ok: true, drawn: [d] };
   },
 
@@ -608,6 +620,7 @@ export const useGame = create<GameState>((set, get) => ({
     const save: SaveData = { ...old, scout: claimLogin(scout, b), gachaTickets: (old.gachaTickets ?? 0) + b.tickets };
     set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
+    get().trackAch([]);
     return b;
   },
 

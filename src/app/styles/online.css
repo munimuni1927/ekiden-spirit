@@ -1135,6 +1135,12 @@
   height: 118px;
   min-height: 118px;
 }
+@media (max-height: 760px) {
+  .ny-banner ~ .mode-main {
+    height: 104px;
+    min-height: 104px;
+  }
+}
 
 /* 新春の選手ガチャ（ui-design 5-32） */
 .nyg-card__who {
@@ -1493,4 +1499,146 @@
   background: var(--c-surface);
   font-weight: var(--fw-black);
   cursor: pointer;
+}
+
+/* モード選択のいちばん下：マイページ・実績・設定の背の低い札を横に3つ（ui-design 5-34） */
+.mode-mini {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.mode-mini .mode-card {
+  padding-left: var(--sp-1);
+  padding-right: var(--sp-1);
+}
+.mode-mini .mode-card__name {
+  white-space: nowrap;
+}
+.mode-card--ach {
+  flex-direction: row;
+  gap: 4px;
+}
+.mode-card--ach .mode-card__sub {
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+
+/* 実績のページ（ui-design 5-34） */
+.ach-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.ach-summary__nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.ach-summary__nums > span {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: 0 3px 0 var(--c-ink);
+}
+.ach-summary__nums small {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.ach-summary__nums b {
+  font-family: var(--font-num);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-black);
+  line-height: 1.1;
+}
+.ach-summary__nums b i {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+.ach-summary__bar {
+  height: 8px;
+}
+.ach-summary__bar i {
+  background: var(--c-award);
+}
+.ach-lead {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  overflow-wrap: anywhere;
+}
+.ach-row__pt {
+  margin-left: var(--sp-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.ach-row__title .ach-row__pt:only-child {
+  margin-left: 0;
+}
+.ach-row.is-missed {
+  opacity: 0.5;
+}
+.ach-event {
+  border-top: 6px solid var(--ach-ev);
+}
+.ach-event.is-ended {
+  border-top-color: var(--c-ink-3);
+}
+.ach-event__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ach-event__badge {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--ach-ev);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+}
+.ach-event__badge.is-ended {
+  background: var(--c-surface-2);
+  color: var(--c-ink-2);
+}
+.ach-event__badge.is-soon {
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+}
+.ach-event__name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-black);
+  color: var(--ach-ev);
+  overflow-wrap: anywhere;
+}
+.ach-event.is-ended .ach-event__name {
+  color: var(--c-ink-2);
+}
+.ach-event__n {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.ach-event__meta {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  overflow-wrap: anywhere;
 }

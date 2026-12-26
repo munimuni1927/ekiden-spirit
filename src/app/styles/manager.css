@@ -240,8 +240,8 @@
 .mode-card--settings .mode-card__name { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .mode-card--ob.is-locked .mode-card__sub { color: var(--c-ink-2); }
 
-/* モード選択：背の低いスマホ（OB駅伝の札が増えたぶん詰める） */
-@media (max-height: 640px) {
+/* モード選択：背の低いスマホ（OB駅伝・新春・スカウトの札が増えたぶん詰める。iPhone SE の 667px でもスクロールなし） */
+@media (max-height: 760px) {
   .mode-main, .mode-main--manager { height: 104px; min-height: 104px; }
   .mode-main__name { font-size: var(--fs-h2); white-space: nowrap; }
   .mode-card { height: 80px; padding-top: var(--sp-2); padding-bottom: var(--sp-2); gap: 2px; }

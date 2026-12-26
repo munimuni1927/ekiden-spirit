@@ -17,7 +17,8 @@ import { nowMs } from '../lib/clock';
 import { BALANCE } from '../../core/balance';
 import { bannerOpen } from '../../core/gacha/scout';
 import type { LoginBonus } from '../../core/gacha/points';
-import { SCOUT_BANNERS } from '../../data';
+import { ACHIEVEMENTS, SCOUT_BANNERS } from '../../data';
+import { normalizeAchievements } from '../../core/achievements/achievements';
 
 /** ログインボーナス（spec 6-19）：その日はじめてモード選択を開いたら受け取って、7日の札を出す */
 function LoginBonusModal() {
@@ -63,6 +64,7 @@ function LoginBonusModal() {
 export function ModesScreen() {
   const loaded = useGame((s) => s.loaded);
   const save = useGame((s) => s.save);
+  const achGot = Object.keys(normalizeAchievements(save.achievements).unlocked).length;
   const cardFaces = useGame((s) => s.cardFaces);
   const [confirm, setConfirm] = useState(false);
   useReady(loaded);
@@ -179,14 +181,22 @@ export function ModesScreen() {
               {save.online?.teamName ? `${save.online.teamName}で週の大会へ` : save.obCards.length < OB_MIN ? '個人種目はカード1枚から' : 'みんなのOBチームと走る'}
             </span>
           </button>
-          <button type="button" className="mode-card mode-card--mypage" onClick={() => navigate('mypage')}>
-            <span className="mode-card__name">マイページ</span>
-          </button>
-          <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
-            <span className="mode-card__name">
-              <IconGear size={20} /> 設定
-            </span>
-          </button>
+          <div className="mode-mini">
+            <button type="button" className="mode-card mode-card--mypage" onClick={() => navigate('mypage')}>
+              <span className="mode-card__name">マイページ</span>
+            </button>
+            <button type="button" className="mode-card mode-card--mypage mode-card--ach" onClick={() => navigate('achievements')}>
+              <span className="mode-card__name">実績</span>
+              <span className="mode-card__sub">
+                {achGot}/{ACHIEVEMENTS.length}
+              </span>
+            </button>
+            <button type="button" className="mode-card mode-card--settings" onClick={() => navigate('settings')}>
+              <span className="mode-card__name">
+                <IconGear size={20} /> 設定
+              </span>
+            </button>
+          </div>
         </div>
       </main>
       <NextRaceBar />

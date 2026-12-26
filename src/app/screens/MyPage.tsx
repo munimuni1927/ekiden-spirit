@@ -156,7 +156,7 @@ export function MyPageScreen() {
             称号 <b>{title ?? 'なし'}</b>
           </p>
           <small className="my-note">実績を達成すると称号がもらえます。つけた称号はシェアの画像にも出ます</small>
-          <Button onClick={() => navigate('achievements')}>実績・称号・図鑑を見る</Button>
+          <Button onClick={() => navigate('achievements', { from: 'mypage' })}>実績・称号・図鑑を見る</Button>
         </section>
 
         <section className="my-card">

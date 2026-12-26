@@ -1,5 +1,16 @@
 {
   "note": "実績・称号（spec 6-13）。stat の意味は src/core/achievements/achievements.ts。min. で始まる数は秒（小さいほど良い）。総合評価のランクは G=0 〜 A=6・S=7。称号はゲームのための創作で、実在の選手の愛称は使わない",
+  "events": [
+    {
+      "id": "2027ny",
+      "name": "新春イベント 2027",
+      "from": "2026-12-26T00:00:00+09:00",
+      "to": "2027-01-31T00:00:00+09:00",
+      "note": "山上りタイムアタック・箱嶺の順位予想・お年玉",
+      "route": "event",
+      "color": "#c8102e"
+    }
+  ],
   "achievements": [
     { "id": "s-grad-1", "group": "success", "name": "はじめての卒業", "desc": "育成モードで4年間を終える", "title": "駅伝部OB", "stat": "success.plays", "value": 1 },
     { "id": "s-grad-10", "group": "success", "name": "10人の卒業生", "desc": "育成モードを10回終える", "title": "名コーチ", "stat": "success.plays", "value": 10 },
@@ -87,11 +98,31 @@
     { "id": "c-races-5", "group": "collect", "name": "優勝旗の数", "desc": "5種類の大会に優勝する", "title": "優勝請負人", "stat": "zukan.racesWon", "value": 5 },
     { "id": "c-ach-20", "group": "collect", "name": "実績20", "desc": "実績を20こ達成する", "title": "駅伝通", "stat": "ach.count", "value": 20 },
     { "id": "c-ach-40", "group": "collect", "name": "実績40", "desc": "実績を40こ達成する", "title": "駅伝マスター", "stat": "ach.count", "value": 40 },
-    { "id": "e-yama-run", "group": "event", "name": "新春の山へ", "desc": "新春イベントの山上りタイムアタックで公式記録を出す", "title": "山の挑戦者", "stat": "event.yama.runs", "value": 1 },
-    { "id": "e-yama-72", "group": "event", "name": "山のぼり名人", "desc": "山上りタイムアタックで 1時間12分00秒 以内", "title": "山のぼり名人", "stat": "min.event.yama", "op": "lte", "value": 4320 },
+    {
+      "id": "e-yama-run",
+      "group": "event",
+      "event": "2027ny",
+      "name": "新春の山へ",
+      "desc": "新春イベントの山上りタイムアタックで公式記録を出す",
+      "title": "山の挑戦者",
+      "stat": "event.yama.runs",
+      "value": 1
+    },
+    {
+      "id": "e-yama-72",
+      "group": "event",
+      "event": "2027ny",
+      "name": "山のぼり名人",
+      "desc": "山上りタイムアタックで 1時間12分00秒 以内",
+      "title": "山のぼり名人",
+      "stat": "min.event.yama",
+      "op": "lte",
+      "value": 4320
+    },
     {
       "id": "e-yama-70",
       "group": "event",
+      "event": "2027ny",
       "name": "新春の山の神",
       "desc": "山上りタイムアタックで 1時間10分00秒 以内",
       "title": "新春の山の神",
@@ -100,11 +131,21 @@
       "value": 4200,
       "hidden": true
     },
-    { "id": "e-predict", "group": "event", "name": "箱嶺を予想", "desc": "新春イベントで箱嶺駅伝の順位を予想する", "title": "駅伝ウォッチャー", "stat": "event.predict", "value": 1 },
-    { "id": "e-predict-win", "group": "event", "name": "優勝校を的中", "desc": "順位予想で優勝校を当てる", "title": "箱嶺の予言者", "stat": "event.predictWin", "value": 1 },
+    {
+      "id": "e-predict",
+      "group": "event",
+      "event": "2027ny",
+      "name": "箱嶺を予想",
+      "desc": "新春イベントで箱嶺駅伝の順位を予想する",
+      "title": "駅伝ウォッチャー",
+      "stat": "event.predict",
+      "value": 1
+    },
+    { "id": "e-predict-win", "group": "event", "event": "2027ny", "name": "優勝校を的中", "desc": "順位予想で優勝校を当てる", "title": "箱嶺の予言者", "stat": "event.predictWin", "value": 1 },
     {
       "id": "e-predict-perfect",
       "group": "event",
+      "event": "2027ny",
       "name": "ぴったり的中",
       "desc": "順位予想で1位〜3位を順番どおりに当てる",
       "title": "神の目",
@@ -112,6 +153,16 @@
       "value": 1,
       "hidden": true
     },
-    { "id": "e-otoshidama", "group": "event", "name": "お年玉", "desc": "新春イベントでお年玉を受け取る", "title": "初詣ランナー", "stat": "event.otoshidama", "value": 1 }
+    { "id": "e-otoshidama", "group": "event", "event": "2027ny", "name": "お年玉", "desc": "新春イベントでお年玉を受け取る", "title": "初詣ランナー", "stat": "event.otoshidama", "value": 1 },
+    { "id": "sc-draw-1", "group": "scout", "name": "はじめてのスカウト", "desc": "スカウトで選手を1人引く", "title": "新米スカウト", "stat": "snap.scout.draws", "value": 1 },
+    { "id": "sc-draw-50", "group": "scout", "name": "50人に声をかけた", "desc": "スカウトで50人引く", "title": "敏腕スカウト", "stat": "snap.scout.draws", "value": 50 },
+    { "id": "sc-draw-200", "group": "scout", "name": "200人のスカウト", "desc": "スカウトで200人引く", "title": "伝説のスカウト", "stat": "snap.scout.draws", "value": 200 },
+    { "id": "sc-ssr", "group": "scout", "name": "超レアの新人", "desc": "スカウトで SSR の選手を引く", "title": "目利き", "stat": "scout.ssr", "value": 1 },
+    { "id": "sc-ssr-10", "group": "scout", "name": "超レアを10人", "desc": "スカウトで SSR の選手を10人引く", "title": "千里眼", "stat": "scout.ssr", "value": 10 },
+    { "id": "sc-pity", "group": "scout", "name": "目玉の選手", "desc": "期間限定のスカウトで、天井の目玉の選手をもらう", "title": "一途なスカウト", "stat": "snap.scout.pity", "value": 1 },
+    { "id": "sc-intl", "group": "scout", "name": "海をこえて", "desc": "留学生をスカウトする", "title": "国際派", "stat": "snap.scout.intl", "value": 1 },
+    { "id": "sc-login-7", "group": "scout", "name": "1週間かよった", "desc": "ログインボーナスを7日ぶん受け取る", "title": "皆勤賞", "stat": "snap.scout.login", "value": 7 },
+    { "id": "sc-login-30", "group": "scout", "name": "30日かよった", "desc": "ログインボーナスを30日ぶん受け取る", "title": "部室の主", "stat": "snap.scout.login", "value": 30 },
+    { "id": "sc-ssr-ten", "group": "scout", "name": "強運", "desc": "1回の10連で SSR を2人以上引く", "title": "強運の持ち主", "stat": "scout.ssrTen", "value": 1, "hidden": true }
   ]
 }

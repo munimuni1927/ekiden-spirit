@@ -4,7 +4,8 @@ import { bannerOpen, drawCost, drawPityRunner, drawScout, intlOk, isGachaCard, r
 import { claimLogin, loginBonusToday, newScout, payAchievements, payPlay } from '../src/core/gacha/points';
 import { sanitizeRunner, sanitizeTeam } from '../src/core/online/team';
 import { overallOf } from '../src/core/runner/ability';
-import { INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../src/data';
+import { ACH_EVENTS, ACHIEVEMENTS, INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../src/data';
+import { ACH_CATEGORIES, achEventStatus, applyAchEvent, applySnapshot, categoryOf, emptyAchievements, evaluateAchievements } from '../src/core/achievements/achievements';
 
 const G = BALANCE.scout;
 const DATA: ScoutData = { names: NAMES, intlNames: INTL_NAMES, specials: SPECIALS, universityIds: UNIVERSITIES.map((u) => u.id) };
@@ -141,5 +142,32 @@ describe('スカウトpt（spec 6-19）', () => {
     expect(payPlay(m.scout, { kind: 'manager_year', key: 'm:1' }, day(0)).pt).toBe(0);
     expect(payPlay(s, { kind: 'success_end', rank: 'S' }, day(0)).pt).toBe(G.points.successEnd.S);
     expect(payPlay(s, { kind: 'success_end', rank: 'E' }, day(0)).pt).toBe(G.points.successEnd.other);
+  });
+});
+
+describe('実績の区分（ui-design 5-34）', () => {
+  it('どの実績も区分がある。期間限定はイベントの ID があり、そのイベントがある', () => {
+    const ids = new Set(ACH_EVENTS.map((e) => e.id));
+    for (const d of ACHIEVEMENTS) {
+      expect(ACH_CATEGORIES).toContain(categoryOf(d));
+      if (categoryOf(d) === 'limited') expect(ids.has(d.event ?? '')).toBe(true);
+    }
+    expect(ACHIEVEMENTS.filter((d) => categoryOf(d) === 'scout').length).toBeGreaterThan(5);
+    expect(new Set(ACHIEVEMENTS.map((d) => d.id)).size).toBe(ACHIEVEMENTS.length);
+  });
+
+  it('イベントの期間：はじまる前・開催中・終了', () => {
+    const ev = ACH_EVENTS[0];
+    expect(achEventStatus(ev, Date.parse(ev.from) - 1)).toBe('soon');
+    expect(achEventStatus(ev, Date.parse(ev.from))).toBe('open');
+    expect(achEventStatus(ev, Date.parse(ev.to))).toBe('ended');
+  });
+
+  it('スカウトの実績：セーブの数（引いた人数・ログイン・天井・留学生）と超レアで達成', () => {
+    let a = applySnapshot(emptyAchievements(), { cards: 0, specials: [], obPlays: 0, onlineKinds: 0, scout: { draws: 10, login: 7, pity: 1, intl: 1 } });
+    a = applyAchEvent(a, { kind: 'event', add: ['scout.ssr', 'scout.ssrTen'] });
+    const got = evaluateAchievements(a, ACHIEVEMENTS, NOW).unlocked.map((d) => d.id);
+    expect(got).toEqual(expect.arrayContaining(['sc-draw-1', 'sc-ssr', 'sc-pity', 'sc-intl', 'sc-login-7', 'sc-ssr-ten']));
+    expect(got).not.toContain('sc-draw-50');
   });
 });

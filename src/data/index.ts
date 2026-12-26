@@ -28,7 +28,7 @@ import achievementsJson from './achievements.json';
 import scoutBannersJson from './scout/banners.json';
 import intlNamesJson from './names/international.json';
 import type { IntlNamePool, ScoutBanner } from '../core/gacha/scout';
-import type { AchievementDef } from '../core/achievements/achievements';
+import type { AchEventDef, AchievementDef } from '../core/achievements/achievements';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
 
@@ -85,3 +85,5 @@ export const SOLO_RECORDS: Record<string, { nr?: number; student?: number }> = (
 
 /** 実績・称号（spec 6-13） */
 export const ACHIEVEMENTS: AchievementDef[] = (achievementsJson as unknown as { achievements: AchievementDef[] }).achievements;
+/** 期間限定の実績のイベント（新しい順に並べて見せる） */
+export const ACH_EVENTS: AchEventDef[] = (achievementsJson as unknown as { events: AchEventDef[] }).events;

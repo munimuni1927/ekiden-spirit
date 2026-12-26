@@ -10,8 +10,38 @@
  */
 import type { PersonalBests } from '../types/runner';
 
-export type AchGroup = 'success' | 'race' | 'ob' | 'online' | 'collect' | 'event';
-export const ACH_GROUPS: readonly AchGroup[] = ['success', 'race', 'ob', 'online', 'collect', 'event'];
+export type AchGroup = 'success' | 'race' | 'ob' | 'online' | 'collect' | 'event' | 'scout';
+export const ACH_GROUPS: readonly AchGroup[] = ['success', 'race', 'ob', 'online', 'collect', 'event', 'scout'];
+
+/** 実績のページの区分（ui-design 5-34）：通常（いつでも）・期間限定（イベントのあいだだけ）・スカウト */
+export type AchCategory = 'normal' | 'limited' | 'scout';
+export const ACH_CATEGORIES: readonly AchCategory[] = ['normal', 'limited', 'scout'];
+
+export function categoryOf(def: AchievementDef): AchCategory {
+  if (def.group === 'event' || def.event) return 'limited';
+  if (def.group === 'scout') return 'scout';
+  return 'normal';
+}
+
+/** 期間限定の実績のイベント（achievements.json の events） */
+export interface AchEventDef {
+  id: string;
+  name: string;
+  /** 実績をとれる期間（to の時刻で終わり。ISO） */
+  from: string;
+  to: string;
+  note?: string;
+  /** 開催中に「イベントへ」で開く画面（route の名前） */
+  route?: string;
+  color?: string;
+}
+
+export type AchEventStatus = 'soon' | 'open' | 'ended';
+
+export function achEventStatus(ev: AchEventDef, nowMs: number): AchEventStatus {
+  if (nowMs < Date.parse(ev.from)) return 'soon';
+  return nowMs < Date.parse(ev.to) ? 'open' : 'ended';
+}
 
 export interface AchievementDef {
   id: string;
@@ -29,6 +59,8 @@ export interface AchievementDef {
   value: number;
   /** 達成するまで名前と条件を「？？？」にする */
   hidden?: boolean;
+  /** 期間限定の実績：イベントの ID（AchEventDef） */
+  event?: string;
 }
 
 /** 大会の記録（図鑑） */
@@ -108,7 +140,7 @@ export type AchEvent =
       timeS?: number;
     }
   | {
-      /** 期間限定のイベント（spec 6-18）。add の数を1ずつ増やす */
+      /** 期間限定のイベント（spec 6-18）・スカウト（超レアを引いた など）。add の数を1ずつ増やす */
       kind: 'event';
       add: string[];
     }
@@ -122,6 +154,8 @@ export interface AchSnapshot {
   obPlays: number;
   /** オンラインで公式記録のある種目の数（駅伝＋個人の7種目） */
   onlineKinds: number;
+  /** スカウト（spec 6-19）：引いた人数（天井も入れる）・ログインボーナスの日数・天井でもらった数・持っている留学生 */
+  scout?: { draws: number; login: number; pity: number; intl: number };
 }
 
 export function emptyAchievements(): AchievementSave {
@@ -271,6 +305,12 @@ export function applySnapshot(save: AchievementSave, snap: AchSnapshot): Achieve
   keepBest(next.stats, 'snap.cards', snap.cards);
   keepBest(next.stats, 'snap.obPlays', snap.obPlays);
   keepBest(next.stats, 'snap.onlineKinds', snap.onlineKinds);
+  if (snap.scout) {
+    keepBest(next.stats, 'snap.scout.draws', snap.scout.draws);
+    keepBest(next.stats, 'snap.scout.login', snap.scout.login);
+    keepBest(next.stats, 'snap.scout.pity', snap.scout.pity);
+    keepBest(next.stats, 'snap.scout.intl', snap.scout.intl);
+  }
   return next;
 }
 

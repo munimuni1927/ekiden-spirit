@@ -1009,6 +1009,15 @@ interface AdRewardLedger {   // セーブデータに保存
 **セーブ**：`scout`（base・pt・used・pity・pityTaken・firstTen・login・achPaid・daily・mgrPaid）
 **しくみ**：数値は balance.ts の `scout`、ガチャは `src/core/gacha/scout.ts`、pt は `src/core/gacha/points.ts`、画面は `src/app/screens/Scout.tsx`（route `scout`）と `src/app/components/gacha/Scout.tsx`、ログインボーナスは Modes.tsx。テストは tests/scout.test.ts
 
+### 6-20. 実績のページ：通常・期間限定・スカウト（バクエキ 1.5）（2026-12-26 決定）
+- 実績を3つの区分に分ける（`categoryOf`）：**通常**（育成・大会・OB駅伝・オンライン・コレクション。いつでも）・**期間限定**（イベントのあいだだけ。group が event か、`event` にイベントの ID）・**スカウト**（スカウトとログインボーナス）
+- 期間限定のイベントは achievements.json の `events`（id・name・from・to・note・route・color）。to をすぎると「終了」になり、とれなかった実績は「期間が終わりました」とうすく出す（達成したものは残る）。今は「新春イベント 2027」（12/26〜1/30）
+- スカウトの実績（10こ、うち1つはかくし）：はじめてのスカウト・50人・200人（引いた人数。天井も入れる）、SSR 1人・10人、天井の目玉、留学生、ログインボーナス7日・30日、かくし「10連で SSR 2人以上」
+  - 引いた人数・ログインの日数・天井・留学生はセーブ（`scout`・選手カード）から数える（AchSnapshot の scout）。SSR の数は引いたときの出来事（`scout.ssr`・`scout.ssrTen`）で数える。1.5 の前にスカウトはないので、さかのぼりは無い
+- どの実績も達成で スカウトpt +50（かくしは +150。6-19）。ページに「もらったスカウトpt」の合計を出す
+- 入り口：モード選択のいちばん下（マイページ・実績・設定）とマイページ。戻るは開いた画面へ（`from=mypage`）。タブは URL の `tab`
+- テストは tests/scout.test.ts の「実績の区分」
+
 ## 7. データの書き方ルール
 
 - すべての大会・記録会 JSON に `sources: [{ url, checkedAt, note }]` を書く
