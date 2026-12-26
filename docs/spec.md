@@ -996,7 +996,8 @@ interface AdRewardLedger {   // セーブデータに保存
 - 期間限定の天井：50回引くと、目玉の SSR を1人もらえる（「目玉の選手をもらう」。もらうとカウントが50へる）
 - どのガチャにも「提供割合」（レア度・タイプの確率、10連の保証、天井）
 - i 回目の結果は `${base}:${バナーID}:${i}` のシードで決まる（引き直しのずるはできない）。カード ID は `gc-` で始まる
-- 選手カードは200枚まで。いらない選手を「引退」させる（カードを消す）と 10pt もどる
+- 選手カードは200枚まで（スカウトで増やすときだけ止める。育成で卒業した選手・引き継ぎのカードは、200枚をこえても残す）。いらない選手を「引退」させる（カードを消す）と 10pt もどる（同じカードは1回だけ：`scout.retired`）
+- 二重どりを防ぐしるし：育成の終わりのごほうびは同じカードで1回だけ（`scout.endPaid`。結果の画面に戻っても、もらえない）。引き継ぎでは achPaid・mgrPaid・retired・endPaid を2つのセーブの和にする（pt・回数は残すほうのまま）。期間限定の天井も期間のあいだだけ
 
 **スカウトpt のもらい方**
 - ログインボーナス：日本時間で1日1回、モード選択を開いたとき。30・30・50・30・30・50pt、7日目は1回券（経歴ガチャの券）。7日でひとまわり、休んでもリセットしない（端末の時計で決まる。進めるずるは自分の中だけなので気にしない）
@@ -1006,7 +1007,7 @@ interface AdRewardLedger {   // セーブデータに保存
 - 目安：毎日ふつうに遊ぶと1日 100〜200pt と広告3回（1日2〜4回引ける）
 - ガチャで引いたカードは、育成の実績（カードの枚数・特殊能力の図鑑）に数えない
 
-**セーブ**：`scout`（base・pt・used・pity・pityTaken・firstTen・login・achPaid・daily・mgrPaid）
+**セーブ**：`scout`（base・pt・used・pity・pityTaken・firstTen・login・achPaid・daily・mgrPaid・retired・endPaid）
 **しくみ**：数値は balance.ts の `scout`、ガチャは `src/core/gacha/scout.ts`、pt は `src/core/gacha/points.ts`、画面は `src/app/screens/Scout.tsx`（route `scout`）と `src/app/components/gacha/Scout.tsx`、ログインボーナスは Modes.tsx。テストは tests/scout.test.ts
 
 ### 6-20. 実績のページ：通常・期間限定・スカウト（バクエキ 1.5）（2026-12-26 決定）

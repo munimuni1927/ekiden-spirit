@@ -77,6 +77,10 @@ export interface ScoutSave {
   daily?: { day: string; online: number; ob: number };
   /** スカウトpt を払った監督モードの年（`${シード}:${年}`） */
   mgrPaid?: string[];
+  /** 引退でスカウトpt をもどしたカードの ID（同じカードを引き継ぎなどで戻して、何度ももらえないように） */
+  retired?: string[];
+  /** 育成を終えたごほうびを払ったカードの ID（結果の画面に戻って、2回もらえないように） */
+  endPaid?: string[];
 }
 
 /** 期間限定のイベント（新春イベント）の記録 */

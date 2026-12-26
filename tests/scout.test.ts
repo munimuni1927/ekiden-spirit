@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/core/balance';
 import { bannerOpen, drawCost, drawPityRunner, drawScout, intlOk, isGachaCard, rarityRates, RARITY_ORDER, typeRates, type ScoutData } from '../src/core/gacha/scout';
-import { claimLogin, loginBonusToday, newScout, payAchievements, payPlay } from '../src/core/gacha/points';
+import { claimLogin, endUnpaid, loginBonusToday, markEndPaid, mergeScoutLedgers, newScout, payAchievements, payPlay, payRetire } from '../src/core/gacha/points';
 import { sanitizeRunner, sanitizeTeam } from '../src/core/online/team';
 import { overallOf } from '../src/core/runner/ability';
 import { ACH_EVENTS, ACHIEVEMENTS, INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../src/data';
@@ -169,5 +169,38 @@ describe('実績の区分（ui-design 5-34）', () => {
     const got = evaluateAchievements(a, ACHIEVEMENTS, NOW).unlocked.map((d) => d.id);
     expect(got).toEqual(expect.arrayContaining(['sc-draw-1', 'sc-ssr', 'sc-pity', 'sc-intl', 'sc-login-7', 'sc-ssr-ten']));
     expect(got).not.toContain('sc-draw-50');
+  });
+});
+
+describe('スカウトpt の二重どり（Codex のレビュー）', () => {
+  it('引退のpt は同じカードで1回だけ', () => {
+    const a = payRetire(newScout('b'), 'card-1');
+    expect(a.pt).toBe(G.retireRefund);
+    expect(payRetire(a.scout, 'card-1').pt).toBe(0);
+    expect(payRetire(a.scout, 'card-2').pt).toBe(G.retireRefund);
+  });
+
+  it('育成の終わりのごほうびは同じカードで1回だけ', () => {
+    const s = markEndPaid(newScout('b'), 'ob-1');
+    expect(endUnpaid(undefined, 'ob-1')).toBe(true);
+    expect(endUnpaid(s, 'ob-1')).toBe(false);
+    expect(markEndPaid(s, 'ob-1')).toBe(s);
+  });
+
+  it('引き継ぎで払ったしるしを合わせる。pt・回数は残すほうのまま', () => {
+    const keep = { ...newScout('k'), pt: 300, achPaid: ['a'], retired: ['c1'] };
+    const other = { ...newScout('o'), pt: 999, achPaid: ['b'], endPaid: ['e1'], mgrPaid: ['m'] };
+    const m = mergeScoutLedgers(keep, other)!;
+    expect(m.pt).toBe(300);
+    expect(m.base).toBe('k');
+    expect(new Set(m.achPaid)).toEqual(new Set(['a', 'b']));
+    expect(m.retired).toEqual(['c1']);
+    expect(m.endPaid).toEqual(['e1']);
+    expect(m.mgrPaid).toEqual(['m']);
+    const fresh = mergeScoutLedgers(undefined, other)!;
+    expect(fresh.pt).toBe(0);
+    expect(fresh.base).not.toBe('o');
+    expect(fresh.achPaid).toEqual(['b']);
+    expect(mergeScoutLedgers(keep, undefined)).toBe(keep);
   });
 });

@@ -29,7 +29,7 @@ import { scoreRank } from '../../core/success/game';
 import { ACHIEVEMENTS, SPECIALS_MAP } from '../../data';
 import { cardToEvents } from '../lib/achBackfill';
 import { bannerOpen, drawCost, drawPityRunner, drawScout, isGachaCard, type GachaRunner, type ScoutData } from '../../core/gacha/scout';
-import { claimLogin, loginBonusToday, normalizeScout, payAchievements, payPlay, type LoginBonus, type PlayReward } from '../../core/gacha/points';
+import { claimLogin, endUnpaid, loginBonusToday, markEndPaid, normalizeScout, payAchievements, payPlay, payRetire, type LoginBonus, type PlayReward } from '../../core/gacha/points';
 import { INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../../data';
 import type { ScoutSave } from '../../core/save/save';
 
@@ -174,7 +174,8 @@ interface GameState {
   importTransfer(bundle: TransferBundle, mode: TransferMode): Promise<number>;
   /** 育成を終えて選手カードを保存し、途中データを消す */
   finishGame(): ObCard | null;
-  deleteCard(id: string): Promise<void>;
+  /** 選手カードを消す（引退）。もどったスカウトpt を返す（前に引退させたことのあるカードは 0） */
+  deleteCard(id: string): Promise<number>;
   setSuccessRace(link: SuccessRaceLink | null): void;
   /** 監督モードを新しく始める */
   newManager(opts: { universityId: string; seed: string; years: number | null }): ManagerGame;
@@ -436,10 +437,13 @@ export const useGame = create<GameState>((set, get) => ({
     const card = g.makeObCard(new Date().toISOString());
     const old = get().save;
     const already = old.obCards.some((c) => c.id === card.id);
+    // 結果の画面に戻ってもう一度終えても、ごほうび（スカウトpt・実績の数）は1回だけ（引退させたあとでも）
+    const fresh = !already && endUnpaid(old.scout, card.id);
     const base: SaveData = { ...old, obCards: already ? old.obCards : [...old.obCards, card] };
     delete base.success;
+    if (fresh) base.scout = markEndPaid(scoutOf(old), card.id);
     // 実績：同じカードを2回数えない
-    const ach = withAchievements(base, already ? [] : [successEndEvent(g)]);
+    const ach = withAchievements(base, fresh ? [successEndEvent(g)] : []);
     const save = ach.save;
     const ptText = ach.pt > 0 ? `スカウトpt +${ach.pt}` : '';
     if (ach.unlocked.length > 0) window.setTimeout(() => get().showToast(`${achToastText(ach.unlocked)}${ptText ? `（${ptText}）` : ''}`, 'ach'), ACH_TOAST_DELAY_MS);
@@ -455,10 +459,12 @@ export const useGame = create<GameState>((set, get) => ({
     const old = get().save;
     const had = old.obCards.some((c) => c.id === id);
     const save: SaveData = { ...old, obCards: old.obCards.filter((c) => c.id !== id) };
-    // 引退させるとスカウトpt が少しもどる（spec 6-19）
-    if (had) save.scout = { ...scoutOf(old), pt: scoutOf(old).pt + G_SCOUT.retireRefund };
+    // 引退させるとスカウトpt が少しもどる（spec 6-19。同じカードは1回だけ）
+    const r = had ? payRetire(scoutOf(old), id) : null;
+    if (r) save.scout = r.scout;
     set({ save });
     await saveRepo.save(save);
+    return r?.pt ?? 0;
   },
 
   setSuccessRace(link) {
@@ -597,6 +603,7 @@ export const useGame = create<GameState>((set, get) => ({
     const banner = SCOUT_BANNERS.find((b) => b.id === bannerId);
     if (!banner || banner.kind !== 'limited') return { ok: false, reason: '天井のないスカウトです' };
     let scout = scoutOf(old);
+    if (!bannerOpen(banner, Date.now())) return { ok: false, reason: 'このスカウトの期間は終わりました' };
     if ((scout.pity[banner.id] ?? 0) < G_SCOUT.pity) return { ok: false, reason: 'まだ天井に届いていません' };
     if (old.obCards.length + 1 > G_SCOUT.cardLimit) return { ok: false, reason: `選手カードは${G_SCOUT.cardLimit}枚までです` };
     const n = scout.pityTaken[banner.id] ?? 0;

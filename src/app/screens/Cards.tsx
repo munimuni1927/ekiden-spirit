@@ -103,10 +103,10 @@ export function CardsScreen() {
               variant="danger"
               className="btn--solid-danger"
               onClick={async () => {
-                if (open) await deleteCard(open.id);
+                const pt = open ? await deleteCard(open.id) : 0;
                 setConfirm(false);
                 setOpen(null);
-                showToast(`引退させました（スカウトpt +${BALANCE.scout.retireRefund}）`);
+                showToast(pt > 0 ? `引退させました（スカウトpt +${pt}）` : '引退させました');
               }}
             >
               引退させる

@@ -69,12 +69,15 @@ function periodText(ev: AchEventDef): string {
 export function AchievementsScreen() {
   const loaded = useGame((s) => s.loaded);
   const raw = useGame((s) => s.save.achievements);
+  const scoutPaid = useGame((s) => s.save.scout?.achPaid);
   useGame((s) => s.rev);
   const [tab, setTab] = useState<Tab>(() => (currentParams().get('tab') as Tab | null) ?? 'normal');
   useReady(loaded);
   const ach = useMemo(() => normalizeAchievements(raw), [raw]);
   const got = ACHIEVEMENTS.filter((d) => ach.unlocked[d.id]);
-  const ptTotal = got.reduce((a, d) => a + ptOf(d), 0);
+  // 実際に払ったぶん（achPaid）だけ数える
+  const paidIds = new Set(scoutPaid ?? []);
+  const ptTotal = got.filter((d) => paidIds.has(d.id)).reduce((a, d) => a + ptOf(d), 0);
   const title = titleText(ach, ACHIEVEMENTS);
   const from = currentParams().get('from') === 'mypage' ? 'mypage' : 'modes';
   const countOf = (c: AchCategory) => {

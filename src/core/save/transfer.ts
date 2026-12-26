@@ -6,6 +6,7 @@
 import { BALANCE } from '../balance';
 import { mergeAchievements, normalizeAchievements } from '../achievements/achievements';
 import { migrateSave, type SaveData } from './save';
+import { mergeScoutLedgers } from '../gacha/points';
 
 export const TRANSFER_APP = 'ekiden-game';
 export const TRANSFER_VERSION = 1;
@@ -77,6 +78,9 @@ export function applyBundle(
     // 実績はどちらの端末で達成したものも消さない
     const ach = mergedAchievements(current.save, bundle.save);
     if (ach) save.achievements = ach;
+    // スカウトの払ったしるしも合わせる（どちらかの端末でもらった実績のptなどを、もう一度もらえないように）
+    const scout = mergeScoutLedgers(bundle.save.scout, current.save.scout);
+    if (scout) save.scout = scout;
     return { save, cardFaces: { ...bundle.cardFaces }, addedCards: bundle.save.obCards.length };
   }
   const have = new Set(current.save.obCards.map((c) => c.id));
@@ -86,6 +90,8 @@ export function applyBundle(
   const save: SaveData = { ...current.save, obCards: [...current.save.obCards, ...add] };
   const ach = mergedAchievements(current.save, bundle.save);
   if (ach) save.achievements = ach;
+  const scout = mergeScoutLedgers(current.save.scout, bundle.save.scout);
+  if (scout) save.scout = scout;
   return { save, cardFaces, addedCards: add.length };
 }
 

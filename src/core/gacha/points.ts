@@ -90,3 +90,49 @@ export function payPlay(s: ScoutSave, r: PlayReward, nowMs: number): { scout: Sc
     }
   }
 }
+
+/** 台帳（retired・endPaid）に残す数。古いものから消す */
+const LEDGER_KEEP = 1000;
+
+function pushLedger(list: readonly string[] | undefined, id: string): string[] {
+  const next = [...(list ?? []), id];
+  return next.length > LEDGER_KEEP ? next.slice(next.length - LEDGER_KEEP) : next;
+}
+
+/** 選手を引退させたときのスカウトpt（同じカードは1回だけ） */
+export function payRetire(s: ScoutSave, cardId: string): { scout: ScoutSave; pt: number } {
+  if ((s.retired ?? []).includes(cardId)) return { scout: s, pt: 0 };
+  const pt = BALANCE.scout.retireRefund;
+  return { scout: { ...s, pt: s.pt + pt, retired: pushLedger(s.retired, cardId) }, pt };
+}
+
+/** 育成を終えたごほうびをまだ払っていないカードか */
+export function endUnpaid(s: ScoutSave | undefined, cardId: string): boolean {
+  return !(s?.endPaid ?? []).includes(cardId);
+}
+
+/** 育成を終えたごほうびを払ったしるしを付ける（pt は実績と一緒に payPlay で払う） */
+export function markEndPaid(s: ScoutSave, cardId: string): ScoutSave {
+  return endUnpaid(s, cardId) ? { ...s, endPaid: pushLedger(s.endPaid, cardId) } : s;
+}
+
+/**
+ * 引き継ぎ（spec 6-6）で、払ったしるし（実績・監督の年・引退・育成の終わり）を2つのセーブの和にする。
+ * pt・回数は keep（残すほう）のまま。もう一方の端末でもらったごほうびを、こちらでもう一度もらえないように
+ */
+export function mergeScoutLedgers(keep: ScoutSave | undefined, other: ScoutSave | undefined): ScoutSave | undefined {
+  if (!other) return keep;
+  // 残すほうにスカウトがまだ無ければ、新しく作ってしるしだけ受けつぐ（乱数のもとは別にする）
+  if (!keep) keep = newScout(`${other.base}-m`);
+  const uni = (a?: string[], b?: string[]) => (a || b ? [...new Set([...(a ?? []), ...(b ?? [])])] : undefined);
+  const out: ScoutSave = { ...keep };
+  const achPaid = uni(keep.achPaid, other.achPaid);
+  const mgrPaid = uni(keep.mgrPaid, other.mgrPaid);
+  const retired = uni(keep.retired, other.retired);
+  const endPaid = uni(keep.endPaid, other.endPaid);
+  if (achPaid) out.achPaid = achPaid;
+  if (mgrPaid) out.mgrPaid = mgrPaid;
+  if (retired) out.retired = retired;
+  if (endPaid) out.endPaid = endPaid;
+  return out;
+}
