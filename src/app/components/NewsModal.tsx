@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { NEWS } from '../../data';
-import { useRoute } from '../lib/router';
+import { navigate, useRoute } from '../lib/router';
 import { useGame } from '../store/gameStore';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -39,9 +39,24 @@ export function NewsModal() {
     >
       <ul className="news-list">
         {NEWS.items.map((it) => (
-          <li key={it.title}>
-            <b>{it.title}</b>
+          <li key={it.title} className={it.tone ? `is-strong news-list--${it.tone}` : ''}>
+            <b>
+              {it.tag && <em className="news-tag">{it.tag}</em>}
+              {it.title}
+            </b>
             <span>{it.text}</span>
+            {it.route && (
+              <button
+                type="button"
+                className="news-go"
+                onClick={() => {
+                  close();
+                  navigate(it.route!);
+                }}
+              >
+                見てみる
+              </button>
+            )}
           </li>
         ))}
       </ul>

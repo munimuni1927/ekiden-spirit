@@ -95,9 +95,19 @@ export const ACH_EVENTS: AchEventDef[] = (achievementsJson as unknown as { event
 export interface NewsData {
   id: string;
   title: string;
-  items: { title: string; text: string }[];
+  items: NewsItem[];
 }
-export const NEWS: NewsData = newsJson;
+export interface NewsItem {
+  title: string;
+  text: string;
+  /** 見出しの横の札（例「期間限定」「NEW」） */
+  tag?: string;
+  /** 目立たせる項目の色（newyear＝紅、scout＝金） */
+  tone?: 'newyear' | 'scout';
+  /** 「見てみる」で開く画面 */
+  route?: 'event' | 'scout';
+}
+export const NEWS: NewsData = newsJson as NewsData;
 
 /** 新春イベントの順位予想：実際の大会の出場校（名前はもじる。spec 6-18） */
 export const PREDICT_FIELD: PredictField = hakone2027Json as unknown as PredictField;

@@ -2018,3 +2018,56 @@
   margin: 0;
   accent-color: var(--c-ink);
 }
+
+/* 目立たせる項目（新春イベント・スカウト） */
+.news-list li.is-strong {
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-left-width: 6px;
+  box-shadow: 0 3px 0 var(--c-ink);
+}
+.news-list li.is-strong b {
+  font-size: var(--fs-h3);
+}
+.news-list li.is-strong span {
+  font-size: var(--fs-sm);
+  color: var(--c-ink);
+}
+.news-list--newyear {
+  border-left-color: var(--c-newyear) !important;
+  background: var(--c-newyear-soft) !important;
+}
+.news-list--scout {
+  border-left-color: var(--c-rarity-ssr) !important;
+  background: linear-gradient(120deg, #fff8d6, #ffe98a) !important;
+}
+.news-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-ink);
+  color: var(--c-on-ink);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: var(--fw-black);
+  vertical-align: 2px;
+}
+.news-list--newyear .news-tag {
+  background: var(--c-newyear);
+}
+.news-go {
+  justify-self: start;
+  min-height: 36px;
+  margin-top: 2px;
+  padding: 2px var(--sp-3);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: 999px;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  cursor: pointer;
+}
