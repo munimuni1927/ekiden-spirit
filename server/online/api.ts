@@ -6,6 +6,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
 import { SIM_VERSION, simVersionOf } from '../../src/core/online/version';
+import { isYamaCupId, YAMA_CUP_ID, yamaOpen, yamaRange, yamaUntilLabel } from '../../src/core/events/newyear';
 import { bestRunnerIndex, replaySolo, soloEntrantOf, soloEntrantOfRunner, type SoloTicket } from '../../src/core/online/solo';
 import { overallOf } from '../../src/core/runner/ability';
 import {
@@ -23,7 +24,7 @@ import {
   type RaceTicket,
 } from '../../src/core/online/team';
 import type { WorldData } from '../../src/core/race/season';
-import { isSoloEvent, SOLO_EVENTS, type SoloEventId } from '../../src/core/race/solo';
+import { isSoloEvent, SOLO_EVENTS, soloEvent, YAMA_EVENT, type SoloEventId } from '../../src/core/race/solo';
 import type { CupInfo, MyTeamInfo, RankingData, RankingRow, StatusData } from '../../src/core/services/online';
 import type { Store } from './store';
 
@@ -105,6 +106,8 @@ function sameSig(a: string, b: string): boolean {
 }
 
 function cupInfo(id: string): CupInfo {
+  // 新春イベントの山上りは、週ではなくイベントの期間でまとめる（spec 6-18）
+  if (isYamaCupId(id)) return { id, label: `新春の期間（${yamaUntilLabel()}）`, ...yamaRange() };
   const { startMs, endMs } = cupRange(id);
   return { id, label: cupLabel(id), startMs, endMs };
 }
@@ -155,11 +158,11 @@ async function hideTeam(ctx: ApiContext, pid: string): Promise<void> {
   await removeSoloRanks(ctx, cup, pid);
 }
 
-/** 今週の個人種目のランキングから外す */
+/** 今週の個人種目のランキング（と新春イベントの山上りのランキング）から外す */
 async function removeSoloRanks(ctx: ApiContext, cup: string, pid: string): Promise<void> {
-  for (const ev of SOLO_EVENTS) {
-    await ctx.store.zrem(K.soloRank(cup, ev.id), pid);
-    await ctx.store.hdel(K.soloRankInfo(cup, ev.id), pid);
+  for (const [c, ev] of [...SOLO_EVENTS.map((e) => [cup, e.id] as const), [YAMA_CUP_ID, YAMA_EVENT.id] as const]) {
+    await ctx.store.zrem(K.soloRank(c, ev), pid);
+    await ctx.store.hdel(K.soloRankInfo(c, ev), pid);
   }
 }
 
@@ -208,7 +211,7 @@ async function rename(ctx: ApiContext, body: Record<string, unknown>): Promise<A
   const team = parseJson<StoredTeam>(await ctx.store.get(K.team(a.pid)));
   if (team) await ctx.store.set(K.team(a.pid), JSON.stringify({ ...team, name, updatedAt: ctx.now() }));
   const cup = cupIdOf(ctx.now());
-  for (const key of [K.rankInfo(cup), ...SOLO_EVENTS.map((e) => K.soloRankInfo(cup, e.id))]) {
+  for (const key of [K.rankInfo(cup), ...SOLO_EVENTS.map((e) => K.soloRankInfo(cup, e.id)), K.soloRankInfo(YAMA_CUP_ID, YAMA_EVENT.id)]) {
     const [cur] = await ctx.store.hmget(key, [a.pid]);
     const info = parseJson<RankInfo>(cur);
     if (info) await ctx.store.hset(key, a.pid, JSON.stringify({ ...info, name }));
@@ -321,9 +324,11 @@ async function submit(ctx: ApiContext, body: Record<string, unknown>): Promise<A
 }
 
 async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
-  const cup = isCupId(body.cupId) ? body.cupId : cupIdOf(ctx.now());
   if (body.event !== undefined && body.event !== null && !isSoloEvent(body.event)) return fail(400, 'bad_event');
   const ev = isSoloEvent(body.event) ? body.event : null;
+  // 期間限定の種目（山上り）は、イベントの期間で1つのランキング
+  const limited = ev !== null && soloEvent(ev).limited === true;
+  const cup = limited ? YAMA_CUP_ID : isCupId(body.cupId) ? body.cupId : cupIdOf(ctx.now());
   const rankKey = ev ? K.soloRank(cup, ev) : K.rank(cup);
   const top = await ctx.store.zrange(rankKey, 0, B.rankingTop - 1);
   const infos = await ctx.store.hmget(
@@ -363,7 +368,7 @@ async function pickSoloOpponents(ctx: ApiContext, pid: string, strength: number,
     .filter((t): t is StoredTeam => !!t && t.runners.length > 0)
     .map((t) => {
       const team = toOnlineTeam(t);
-      return { ...soloEntrantOf(team, bestRunnerIndex(team, event)), pid: t.pid };
+      return { ...soloEntrantOf(team, bestRunnerIndex(team, event, ctx.world)), pid: t.pid };
     });
 }
 
@@ -374,6 +379,8 @@ async function pickSoloOpponents(ctx: ApiContext, pid: string, strength: number,
 async function soloStart(ctx: ApiContext, body: Record<string, unknown>, ip: string): Promise<ApiResponse> {
   // 形を先に確かめる（だめなら、新しいプレイヤーも作らない）
   if (!isSoloEvent(body.event)) return fail(400, 'bad_event');
+  const limited = soloEvent(body.event).limited === true;
+  if (limited && !yamaOpen(ctx.now())) return fail(400, 'event_closed', 'この種目の期間は終わりました');
   const rr = sanitizeRunner(body.runner, 0, ctx.ng, ctx.specialIds);
   if (!rr.ok) return fail(400, 'bad_runner', rr.error);
   const a = await auth(ctx, body, true, ip);
@@ -388,7 +395,7 @@ async function soloStart(ctx: ApiContext, body: Record<string, unknown>, ip: str
     v: 1,
     kind: 'solo',
     runId: randomBytes(12).toString('base64url'),
-    cupId: cupIdOf(now),
+    cupId: limited ? YAMA_CUP_ID : cupIdOf(now),
     event: body.event,
     pid: a.pid,
     issuedAt: now,
@@ -406,7 +413,9 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   if (typeof text !== 'string' || typeof sig !== 'string' || text.length > 200_000) return fail(400, 'bad_ticket');
   if (!sameSig(signTicket(ctx.signKey, text), sig)) return fail(400, 'bad_ticket', '出走券が正しくありません');
   const ticket = parseJson<SoloTicket>(text);
-  if (!ticket || ticket.kind !== 'solo' || ticket.pid !== a.pid || !isCupId(ticket.cupId) || !isSoloEvent(ticket.event)) return fail(400, 'bad_ticket');
+  if (!ticket || ticket.kind !== 'solo' || ticket.pid !== a.pid || !isSoloEvent(ticket.event)) return fail(400, 'bad_ticket');
+  // 期間限定の種目はイベントの ID、いつもの種目は週の ID でなければだめ
+  if (soloEvent(ticket.event).limited ? !isYamaCupId(ticket.cupId) : !isCupId(ticket.cupId)) return fail(400, 'bad_ticket');
   const now = ctx.now();
   if (now > ticket.issuedAt + B.ticketHours * 3600_000) return fail(400, 'expired', '出走券の期限が切れました（24時間）');
   if (!(await ctx.store.set(K.used(ticket.runId), '1', { nx: true, exSec: (B.ticketHours + 1) * 3600 }))) return fail(409, 'used', 'このレースの記録はもう送ってあります');

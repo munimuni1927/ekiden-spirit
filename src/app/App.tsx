@@ -11,6 +11,7 @@ import { OnlineScreen } from './screens/Online';
 import { MyPageScreen } from './screens/MyPage';
 import { AchievementsScreen } from './screens/Achievements';
 import { ModesScreen } from './screens/Modes';
+import { NewYearScreen } from './screens/NewYear';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
 import { SelectScreen } from './screens/Select';
@@ -97,6 +98,9 @@ export function App() {
       break;
     case 'achievements':
       screen = <AchievementsScreen />;
+      break;
+    case 'event':
+      screen = <NewYearScreen />;
       break;
     default:
       screen = <TitleScreen />;

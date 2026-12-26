@@ -52,7 +52,6 @@
       "op": "lte",
       "value": 3660
     },
-
     { "id": "r-win-izumo", "group": "race", "name": "出彩制覇", "desc": "育成モードか監督モードで出彩駅伝に優勝する", "title": "出彩の覇者", "stat": "win.team.izumo", "value": 1 },
     { "id": "r-win-zennihon", "group": "race", "name": "全国制覇", "desc": "育成モードか監督モードで全国大学駅伝に優勝する", "title": "全国の覇者", "stat": "win.team.zennihon", "value": 1 },
     { "id": "r-win-hakone", "group": "race", "name": "箱嶺制覇", "desc": "育成モードか監督モードで箱嶺駅伝に優勝する", "title": "箱嶺の覇者", "stat": "win.team.hakone", "value": 1 },
@@ -63,11 +62,9 @@
     { "id": "r-triple-m", "group": "race", "name": "常勝軍団", "desc": "監督モードで、同じ年に出彩・全国・箱嶺の3つに優勝する", "title": "常勝軍団の将", "stat": "triple.manager", "value": 1 },
     { "id": "r-free-win", "group": "race", "name": "大会の主役", "desc": "大会モードでどれかの大会に優勝する", "title": "駅伝ファン", "stat": "win.free.any", "value": 1 },
     { "id": "r-races-50", "group": "race", "name": "大会の常連", "desc": "どのモードでも、大会を通算50回走る", "title": "大会の常連", "stat": "races.played", "value": 50 },
-
     { "id": "o-play", "group": "ob", "name": "実業団デビュー", "desc": "OB駅伝（ニューイヤーカップ）を走る", "title": "実業団ランナー", "stat": "snap.obPlays", "value": 1 },
     { "id": "o-play-10", "group": "ob", "name": "ベテラン", "desc": "OB駅伝を10回走る", "title": "ベテラン", "stat": "snap.obPlays", "value": 10 },
     { "id": "o-win", "group": "ob", "name": "実業団の頂点", "desc": "OB駅伝で優勝する", "title": "実業団の王者", "stat": "win.ob.newyear", "value": 1 },
-
     { "id": "n-ekiden", "group": "online", "name": "オンラインデビュー", "desc": "オンライン駅伝で公式記録を出す", "title": "オンラインランナー", "stat": "online.ekiden", "value": 1 },
     { "id": "n-solo", "group": "online", "name": "個人種目へ", "desc": "オンラインの個人種目で公式記録を出す", "title": "トラックの挑戦者", "stat": "online.solo", "value": 1 },
     {
@@ -82,7 +79,6 @@
     { "id": "n-top10", "group": "online", "name": "ランカー", "desc": "オンラインで、その週のランキング10位以内に入る", "title": "ランカー", "stat": "online.top10", "value": 1 },
     { "id": "n-top1", "group": "online", "name": "週間王者", "desc": "オンラインで、その週のランキング1位になる", "title": "週間王者", "stat": "online.top1", "value": 1 },
     { "id": "n-runs-50", "group": "online", "name": "オンラインの常連", "desc": "オンラインで公式記録を通算50回出す", "title": "オンラインの常連", "stat": "online.runs", "value": 50 },
-
     { "id": "c-cards-10", "group": "collect", "name": "OB会", "desc": "選手カードを10枚持つ", "title": "OB会の顔", "stat": "snap.cards", "value": 10 },
     { "id": "c-cards-30", "group": "collect", "name": "大OB会", "desc": "選手カードを30枚持つ", "title": "OB会長", "stat": "snap.cards", "value": 30 },
     { "id": "c-specials-13", "group": "collect", "name": "特殊能力の研究", "desc": "特殊能力図鑑を13こ埋める", "title": "特殊能力博士", "stat": "zukan.specials", "value": 13 },
@@ -90,6 +86,32 @@
     { "id": "c-unis-5", "group": "collect", "name": "大学めぐり", "desc": "5つの大学で育成か監督をする", "title": "大学めぐり", "stat": "zukan.universities", "value": 5 },
     { "id": "c-races-5", "group": "collect", "name": "優勝旗の数", "desc": "5種類の大会に優勝する", "title": "優勝請負人", "stat": "zukan.racesWon", "value": 5 },
     { "id": "c-ach-20", "group": "collect", "name": "実績20", "desc": "実績を20こ達成する", "title": "駅伝通", "stat": "ach.count", "value": 20 },
-    { "id": "c-ach-40", "group": "collect", "name": "実績40", "desc": "実績を40こ達成する", "title": "駅伝マスター", "stat": "ach.count", "value": 40 }
+    { "id": "c-ach-40", "group": "collect", "name": "実績40", "desc": "実績を40こ達成する", "title": "駅伝マスター", "stat": "ach.count", "value": 40 },
+    { "id": "e-yama-run", "group": "event", "name": "新春の山へ", "desc": "新春イベントの山上りタイムアタックで公式記録を出す", "title": "山の挑戦者", "stat": "event.yama.runs", "value": 1 },
+    { "id": "e-yama-72", "group": "event", "name": "山のぼり名人", "desc": "山上りタイムアタックで 1時間12分00秒 以内", "title": "山のぼり名人", "stat": "min.event.yama", "op": "lte", "value": 4320 },
+    {
+      "id": "e-yama-70",
+      "group": "event",
+      "name": "新春の山の神",
+      "desc": "山上りタイムアタックで 1時間10分00秒 以内",
+      "title": "新春の山の神",
+      "stat": "min.event.yama",
+      "op": "lte",
+      "value": 4200,
+      "hidden": true
+    },
+    { "id": "e-predict", "group": "event", "name": "箱嶺を予想", "desc": "新春イベントで箱嶺駅伝の順位を予想する", "title": "駅伝ウォッチャー", "stat": "event.predict", "value": 1 },
+    { "id": "e-predict-win", "group": "event", "name": "優勝校を的中", "desc": "順位予想で優勝校を当てる", "title": "箱嶺の予言者", "stat": "event.predictWin", "value": 1 },
+    {
+      "id": "e-predict-perfect",
+      "group": "event",
+      "name": "ぴったり的中",
+      "desc": "順位予想で1位〜3位を順番どおりに当てる",
+      "title": "神の目",
+      "stat": "event.predictPerfect",
+      "value": 1,
+      "hidden": true
+    },
+    { "id": "e-otoshidama", "group": "event", "name": "お年玉", "desc": "新春イベントでお年玉を受け取る", "title": "初詣ランナー", "stat": "event.otoshidama", "value": 1 }
   ]
 }

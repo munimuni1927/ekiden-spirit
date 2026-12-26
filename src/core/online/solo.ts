@@ -4,10 +4,11 @@
  */
 import { RaceSession } from '../race/session';
 import type { WorldData } from '../race/season';
-import { buildSoloSpec, soloEvent, soloPredict, type SoloEntrant, type SoloEventId } from '../race/solo';
+import { buildSoloSpec, soloEvent, soloHillCourse, soloPredict, type SoloEntrant, type SoloEventId } from '../race/solo';
+import { isYamaCupId, PREDICT_SEASON } from '../events/newyear';
 import { QualifierViewer, type RaceViewer } from '../race/viewer';
 import type { RunnerCommand } from '../types/race';
-import { cupLabel, cupSeason, cupSeed } from './cup';
+import { cupLabel, cupSeason, cupSeed, isCupId } from './cup';
 import { teamAsUniversity, teamIdOf, type OnlineRunner, type OnlineTeam } from './team';
 
 /** 個人種目の出走券。駅伝の出走券と取りちがえないように kind: 'solo' */
@@ -34,13 +35,14 @@ export const COMMAND_KINDS: readonly RunnerCommand[] = ['paceHold', 'paceNormal'
 /** 送れる命令の数の上限（ふつうは数十回） */
 const MAX_COMMANDS = 400;
 
-/** チームのその種目にいちばん合う選手（予想タイムがいちばん速い人）の位置 */
-export function bestRunnerIndex(team: Pick<OnlineTeam, 'runners'>, event: SoloEventId): number {
+/** チームのその種目にいちばん合う選手（予想タイムがいちばん速い人）の位置。坂のある種目は world を渡す */
+export function bestRunnerIndex(team: Pick<OnlineTeam, 'runners'>, event: SoloEventId, world?: Pick<WorldData, 'hakone'>): number {
   const ev = soloEvent(event);
+  const hill = world ? soloHillCourse(world, ev) : null;
   let best = 0;
   let bestT = Infinity;
   team.runners.forEach((r, i) => {
-    const t = soloPredict(r.ability, ev);
+    const t = soloPredict(r.ability, ev, hill);
     if (t < bestT) {
       bestT = t;
       best = i;
@@ -72,14 +74,20 @@ export function soloEntrantOfRunner(pid: string, label: string, r: OnlineRunner)
 }
 
 export function soloTitle(cupId: string, event: SoloEventId): string {
+  if (isYamaCupId(cupId)) return `新春 ${soloEvent(event).label}`;
   return `オンライン ${soloEvent(event).label}（${cupLabel(cupId)}）`;
+}
+
+/** 大会の年度（期間限定の種目は新春イベントの年度） */
+function soloSeason(cupId: string): number {
+  return isCupId(cupId) ? cupSeason(cupId) : PREDICT_SEASON;
 }
 
 /** 出走券からレースを組む（端末とサーバーで同じ関数を使う） */
 export function buildSoloSession(world: WorldData, ticket: Pick<SoloTicket, 'cupId' | 'event' | 'me' | 'opponents'>): RaceSession {
   const seed = `${cupSeed(ticket.cupId)}:${ticket.event}`;
   const solo = buildSoloSpec(world, { event: ticket.event, seed, title: soloTitle(ticket.cupId, ticket.event), me: ticket.me, opponents: ticket.opponents });
-  return new RaceSession({ world: { ...world, corporates: [...(world.corporates ?? []), ...solo.teams] }, choice: 'online-solo', season: cupSeason(ticket.cupId), seed, solo });
+  return new RaceSession({ world: { ...world, corporates: [...(world.corporates ?? []), ...solo.teams] }, choice: 'online-solo', season: soloSeason(ticket.cupId), seed, solo });
 }
 
 /** 観戦が終わったビューアから、送る中身を作る（自分の選手に出せた命令だけ） */

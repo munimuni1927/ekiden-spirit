@@ -7,7 +7,7 @@ import { pauseSoundForAd, setSoundPrefs, type Volume } from '../audio/sound';
 import { BALANCE } from '../../core/balance';
 import { canOfferAd, normalizeLedger, toDateKey, watchRewardedAd, type AdContext, type WatchOutcome } from '../../core/ads/ledger';
 import type { RaceChoice } from '../../core/race/session';
-import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type ProfileGachaSave, type SaveData } from '../../core/save/save';
+import { defaultSave, SAVE_KEY, SaveRepository, type ObCard, type OnlineSave, type EventSave, type ProfileGachaSave, type SaveData } from '../../core/save/save';
 import { applyBundle, makeBundle, type TransferBundle, type TransferMode } from '../../core/save/transfer';
 import { encodeTransfer } from '../lib/transferCode';
 import type { AdPlacement, InterstitialPlacement } from '../../core/services/ad';
@@ -172,6 +172,12 @@ interface GameState {
   setTeamName(name: string | undefined): void;
   /** 経歴ガチャの途中経過を保存する（undefined で消す） */
   setProfileGacha(g: ProfileGachaSave | undefined): void;
+  /** 経歴ガチャの券を増やす（お年玉・順位予想のごほうび） */
+  addGachaTickets(n: number): void;
+  /** 経歴ガチャの券を1枚使う。券が無ければ false */
+  spendGachaTicket(): boolean;
+  /** 期間限定のイベントの記録を書きかえる */
+  patchEvent(id: string, patch: Partial<EventSave>): void;
   adRemaining(placement: AdPlacement): { limit: number; used: number };
   watchAd(placement: AdPlacement, ctx: AdContext): Promise<WatchOutcome>;
   /**
@@ -202,7 +208,8 @@ function snapshotOf(save: SaveData): AchSnapshot {
     cards: save.obCards.length,
     specials: save.obCards.flatMap((c) => c.runner.specials),
     obPlays: save.obEkiden?.plays ?? 0,
-    onlineKinds: Object.keys(save.online?.bests ?? {}).length,
+    // 期間限定の種目（山上り）は「オールラウンダー」の数に入れない
+    onlineKinds: Object.keys(save.online?.bests ?? {}).filter((k) => k !== 'yama').length,
   };
 }
 
@@ -457,6 +464,29 @@ export const useGame = create<GameState>((set, get) => ({
     if (g) save.profileGacha = g;
     else delete save.profileGacha;
     set({ save, rev: get().rev + 1 });
+    void saveRepo.save(save);
+  },
+
+  addGachaTickets(n) {
+    if (n <= 0) return;
+    const save: SaveData = { ...get().save, gachaTickets: (get().save.gachaTickets ?? 0) + n };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+  },
+
+  spendGachaTicket() {
+    const left = get().save.gachaTickets ?? 0;
+    if (left <= 0) return false;
+    const save: SaveData = { ...get().save, gachaTickets: left - 1 };
+    set({ save, rev: get().rev + 1, hasSave: true });
+    void saveRepo.save(save);
+    return true;
+  },
+
+  patchEvent(id, patch) {
+    const old = get().save;
+    const save: SaveData = { ...old, events: { ...(old.events ?? {}), [id]: { ...(old.events?.[id] ?? {}), ...patch } } };
+    set({ save, rev: get().rev + 1, hasSave: true });
     void saveRepo.save(save);
   },
 

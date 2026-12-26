@@ -1,6 +1,7 @@
 /**
  * 経歴ガチャ（spec 6-17、ui-design 5-31）。育成の「選手をつくる」で、高校時代の経歴と伸び方を引く。
  * - 無料で BALANCE.success.profileFreeDraws 回。使い切ったら、広告を見るともう1回（AdBox）
+ * - 無料・広告の回数を使い切ったら、経歴ガチャの券（お年玉・順位予想のごほうび。spec 6-18）でも引ける
  * - 引いた結果はぜんぶ残り、どれを使うかは選べる
  * - 途中経過はセーブ（profileGacha）に置くので、画面を出入りしても回数は戻らない
  */
@@ -14,6 +15,7 @@ import { playSe } from '../../audio/sound';
 import { animOff } from '../../lib/motion';
 import { Button } from '../Button';
 import { SpecialChip } from '../Parts';
+import { useGame } from '../../store/gameStore';
 import { AdBox } from './Widgets';
 
 export interface DrawnProfile {
@@ -98,6 +100,8 @@ export function ProfileGacha({ gacha, onChange }: { gacha: ProfileGachaSave; onC
   const [reveal, setReveal] = useState<DrawnProfile | null>(null);
   const total = BALANCE.success.profileFreeDraws + gacha.bonus;
   const left = Math.max(0, total - gacha.used);
+  const tickets = useGame((s) => s.save.gachaTickets ?? 0);
+  const spendTicket = useGame((s) => s.spendGachaTicket);
   const drawn = useMemo(() => Array.from({ length: gacha.used }, (_, i) => drawnAt(gacha, i)), [gacha]);
   const current = drawn[gacha.pick];
 
@@ -109,12 +113,26 @@ export function ProfileGacha({ gacha, onChange }: { gacha: ProfileGachaSave; onC
     setReveal(drawnAt(next, next.pick));
   };
 
+  // 券で引く（券1枚 = 1回分ふやして、すぐ引く）
+  const drawWithTicket = () => {
+    if (left > 0 || !spendTicket()) return;
+    playSe('tap');
+    const next = { ...gacha, bonus: gacha.bonus + 1, used: gacha.used + 1, pick: gacha.used };
+    onChange(next);
+    setReveal(drawnAt(next, next.pick));
+  };
+
   return (
     <section className={`profile pgacha ${current ? `profile--${current.background}` : ''}`} aria-label="経歴ガチャ">
       <div className="pgacha__head">
         <b>経歴ガチャ</b>
         <span className="pgacha__left" aria-label={`のこり ${left} 回`}>
           のこり <b className="num">{left}</b> 回
+          {tickets > 0 && (
+            <small className="pgacha__tickets">
+              ＋券 <b className="num">{tickets}</b> 枚
+            </small>
+          )}
         </span>
       </div>
       {current ? (
@@ -146,6 +164,10 @@ export function ProfileGacha({ gacha, onChange }: { gacha: ProfileGachaSave; onC
       {left > 0 ? (
         <Button variant={current ? undefined : 'primary'} className="pgacha__draw" onClick={draw}>
           {current ? 'もう1回引く' : 'ガチャを引く！'}
+        </Button>
+      ) : tickets > 0 ? (
+        <Button variant="primary" className="pgacha__draw" onClick={drawWithTicket}>
+          券で引く（のこり {tickets} 枚）
         </Button>
       ) : (
         <AdBox placement="profile_draw" compact ctx={{ inRace: false, inEvent: false }} onReward={() => onChange({ ...gacha, bonus: gacha.bonus + 1 })} />

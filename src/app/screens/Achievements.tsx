@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { ACH_GROUPS, normalizeAchievements, progressOf, titleText, type AchGroup, type AchievementDef } from '../../core/achievements/achievements';
 import { ACHIEVEMENTS, QUALIFIERS, RACES, SPECIALS, UNIVERSITIES, WORLD_RACES } from '../../data';
-import { SOLO_EVENTS } from '../../core/race/solo';
+import { SOLO_EVENTS, YAMA_EVENT } from '../../core/race/solo';
 import { Button } from '../components/Button';
 import { SxHeader } from '../components/success/Rows';
 import { Tabs } from '../components/Tabs';
@@ -17,7 +17,7 @@ import { showToast, useGame } from '../store/gameStore';
 
 type Tab = 'ach' | 'zukan';
 
-const GROUP_LABEL: Record<AchGroup, string> = { success: '育成', race: '大会', ob: 'OB駅伝', online: 'オンライン', collect: 'コレクション' };
+const GROUP_LABEL: Record<AchGroup, string> = { success: '育成', race: '大会', ob: 'OB駅伝', online: 'オンライン', collect: 'コレクション', event: 'イベント' };
 const SPECIAL_MARK = { gold: '★', blue: '◆', red: '▼' } as const;
 
 /** 図鑑の大会の並び（キー → 名前） */
@@ -32,6 +32,7 @@ const ZUKAN_RACES: { key: string; name: string }[] = [
   { key: 'world-champs', name: WORLD_RACES.champs.names.short },
   { key: 'online-ekiden', name: 'オンライン駅伝' },
   ...SOLO_EVENTS.map((e) => ({ key: e.id as string, name: `個人 ${e.label}` })),
+  { key: YAMA_EVENT.id, name: `新春 ${YAMA_EVENT.label}` },
 ];
 
 export function AchievementsScreen() {

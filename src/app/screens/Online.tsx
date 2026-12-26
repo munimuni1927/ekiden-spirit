@@ -9,7 +9,8 @@ import { cupIdOf, prevCupId } from '../../core/online/cup';
 import { prepareNgList } from '../../core/online/ngwords';
 import { buildSoloSession } from '../../core/online/solo';
 import { buildCupSession, sanitizeTeam, teamStrength, type OnlineRunner } from '../../core/online/team';
-import { SOLO_EVENTS, soloEvent, soloPredict, type SoloEventId } from '../../core/race/solo';
+import { SOLO_EVENTS, soloEvent, soloHillCourse, soloPredict, YAMA_EVENT, type SoloEventDef, type SoloEventId } from '../../core/race/solo';
+import { yamaOpen, yamaUntilLabel, yamaVisible } from '../../core/events/newyear';
 import { overallOf, rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import { parseSoloTicket, parseTicket, type RankingData, type RankingRow, type StatusData } from '../../core/services/online';
@@ -34,9 +35,22 @@ type Tab = 'cup' | 'solo' | 'team' | 'ranking';
 type Kind = 'ekiden' | SoloEventId;
 const TABS: Tab[] = ['ranking', 'cup', 'solo', 'team'];
 
-function isKind(s: string | null): s is Kind {
-  return s === 'ekiden' || SOLO_EVENTS.some((e) => e.id === s);
+/** 走れる個人種目（期間中は新春イベントの山上りを足す。spec 6-18） */
+function soloEventsNow(): SoloEventDef[] {
+  return yamaOpen(Date.now()) ? [...SOLO_EVENTS, YAMA_EVENT] : [...SOLO_EVENTS];
 }
+
+/** ランキングを見られる種目（山上りは期間が終わってからも少し見られる） */
+function rankingKinds(): Kind[] {
+  return ['ekiden', ...SOLO_EVENTS.map((e) => e.id), ...(yamaVisible(Date.now()) ? [YAMA_EVENT.id] : [])];
+}
+
+function isKind(s: string | null): s is Kind {
+  return !!s && (rankingKinds() as string[]).includes(s);
+}
+
+/** 山上りの区間記録（箱嶺のデータ） */
+const YAMA_RECORD_S = RACES.hakone.sections.find((s) => s.no === YAMA_EVENT.hakoneSection)?.reference?.recordS;
 
 /** 個人種目のトラック種目は 0.1 秒まで出す */
 function soloTime(timeS: number, event: SoloEventId | null | undefined): string {
@@ -274,8 +288,11 @@ function SoloPanel({
   const [confirmErase, setConfirmErase] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
   const ev = soloEvent(event);
-  // その種目の目安のタイムが速い順（いちばん上が「おすすめ」）
-  const list = useMemo(() => cards.map((c) => ({ c, t: soloPredict(c.runner.ability, ev) })).sort((x, y) => x.t - y.t), [cards, ev]);
+  // その種目の目安のタイムが速い順（いちばん上が「おすすめ」）。山上りは坂も入れる
+  const list = useMemo(() => {
+    const hill = soloHillCourse(WORLD, ev);
+    return cards.map((c) => ({ c, t: soloPredict(c.runner.ability, ev, hill) })).sort((x, y) => x.t - y.t);
+  }, [cards, ev]);
   const chosen = list.find((x) => x.c.id === pick) ?? list[0];
   const rec = SOLO_RECORDS[event] ?? {};
   if (!status) return <p className="mg-note ol-wait">読み込んでいます…</p>;
@@ -310,17 +327,26 @@ function SoloPanel({
   return (
     <div className="ol-panel">
       <div className="ol-events" role="radiogroup" aria-label="種目">
-        {SOLO_EVENTS.map((e) => (
-          <button key={e.id} type="button" role="radio" aria-checked={e.id === event} className={`ol-ev ${e.id === event ? 'is-on' : ''}`} onClick={() => setEvent(e.id)}>
+        {soloEventsNow().map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            role="radio"
+            aria-checked={e.id === event}
+            className={`ol-ev ${e.limited ? 'ol-ev--limited' : ''} ${e.id === event ? 'is-on' : ''}`}
+            onClick={() => setEvent(e.id)}
+          >
             {e.short}
+            {e.limited && <i className="ol-ev__tag">期間限定</i>}
           </button>
         ))}
       </div>
       <p className="mg-note ol-evinfo">
         <b>{ev.label}</b>
         <span>
-          {ev.surface === 'track' ? 'トラック' : '道路'}・{S.field[event]}人
+          {ev.hakoneSection ? `${RACES.hakone.names.short}の山上り・${yamaUntilLabel()}` : ev.surface === 'track' ? 'トラック' : '道路'}・{S.field[event]}人
         </span>
+        {ev.hakoneSection && YAMA_RECORD_S && <span>区間記録 {formatTime(YAMA_RECORD_S)}</span>}
         {rec.nr && <span>日本記録 {soloTime(rec.nr, event)}</span>}
         {rec.student && <span>学生記録 {soloTime(rec.student, event)}</span>}
       </p>
@@ -342,7 +368,7 @@ function SoloPanel({
                   </b>
                   <small>
                     目安 {formatTime(t)}　速{abil(r.ability.speed)} 持{abil(r.ability.stamina)}
-                    {ev.steeple ? ` 上${abil(r.ability.uphill)} 安${abil(r.ability.stability)}` : ` 根${abil(r.ability.guts)}`}
+                    {ev.steeple ? ` 上${abil(r.ability.uphill)} 安${abil(r.ability.stability)}` : ev.hakoneSection ? ` 上${abil(r.ability.uphill)}` : ` 根${abil(r.ability.guts)}`}
                   </small>
                 </span>
               </button>
@@ -358,6 +384,12 @@ function SoloPanel({
             相手はほかの人の選手（{S.opponents}人まで）と招待選手。種目ごとに、その週のいちばん良いタイムでランキングに載ります（名前は「{shownAs}」）。駅伝とは別に1日{S.runsPerDay}回まで
           </li>
           {ev.steeple && <li>3000m障害は、上り適性と安定感が高いほど障害で遅れにくくなります</li>}
+          {ev.limited && (
+            <li>
+              新春イベントの期間限定（{yamaUntilLabel()}）。{RACES.hakone.names.short}の山上りの区間（{YAMA_EVENT.km}
+              km・高低差およそ800m）を走ります。上り適性が高いほど速く、ランキングは週ではなく期間中のいちばん良いタイム
+            </li>
+          )}
         </ul>
         {online &&
           !status.myTeam &&
@@ -563,8 +595,11 @@ function RankingPanel({
   const [menu, setMenu] = useState<string | null>(null);
   const cupId = useMemo(() => (week === 'this' ? cupIdOf(Date.now()) : prevCupId(cupIdOf(Date.now()))), [week]);
   const solo = kind === 'ekiden' ? null : kind;
+  // 期間限定の種目（山上り）は週ではなく期間で1つのランキング
+  const limited = !!solo && soloEvent(solo).limited === true;
+  const canRun = limited ? yamaOpen(Date.now()) : week === 'this';
   const unit = solo ? '人' : 'チーム';
-  const label = solo ? soloEvent(solo).label : `駅伝（${RACES.newyear.names.short}）`;
+  const label = solo ? (limited ? `新春 ${soloEvent(solo).label}` : soloEvent(solo).label) : `駅伝（${RACES.newyear.names.short}）`;
   const t = (timeS: number) => soloTime(timeS, solo);
 
   useEffect(() => {
@@ -647,8 +682,15 @@ function RankingPanel({
   return (
     <div className="ol-panel ol-rankpanel">
       <div className="ol-kinds" role="radiogroup" aria-label="ランキングの種目">
-        {(['ekiden', ...SOLO_EVENTS.map((e) => e.id)] as Kind[]).map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={k === kind} className={`ol-ev ${k === kind ? 'is-on' : ''}`} onClick={() => setKind(k)}>
+        {rankingKinds().map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={k === kind}
+            className={`ol-ev ${k !== 'ekiden' && soloEvent(k).limited ? 'ol-ev--limited' : ''} ${k === kind ? 'is-on' : ''}`}
+            onClick={() => setKind(k)}
+          >
             {k === 'ekiden' ? '駅伝' : soloEvent(k).short}
           </button>
         ))}
@@ -658,13 +700,17 @@ function RankingPanel({
           <b>{label}</b>
           <small>{data ? `${data.cup.label}・${data.entrants}${unit}` : ' '}</small>
         </span>
-        <span className="ol-seg" role="radiogroup" aria-label="週">
-          {(['this', 'prev'] as const).map((w) => (
-            <button key={w} type="button" role="radio" aria-checked={week === w} className={week === w ? 'is-on' : ''} onClick={() => setWeek(w)}>
-              {w === 'this' ? '今週' : '先週'}
-            </button>
-          ))}
-        </span>
+        {limited ? (
+          <span className="ol-seg ol-seg--limited">期間限定</span>
+        ) : (
+          <span className="ol-seg" role="radiogroup" aria-label="週">
+            {(['this', 'prev'] as const).map((w) => (
+              <button key={w} type="button" role="radio" aria-checked={week === w} className={week === w ? 'is-on' : ''} onClick={() => setWeek(w)}>
+                {w === 'this' ? '今週' : '先週'}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
       <div className="ol-mebar">
         {data?.me ? (
@@ -682,10 +728,10 @@ function RankingPanel({
           </span>
         ) : (
           <span className="ol-mebar__rec">
-            <small>{week === 'this' ? 'あなたの記録はまだありません' : '先週の記録はありません'}</small>
+            <small>{limited || week === 'this' ? 'あなたの記録はまだありません' : '先週の記録はありません'}</small>
           </span>
         )}
-        {week === 'this' && (
+        {canRun && (
           <Button variant="primary" onClick={() => onRun(kind)}>
             {solo ? `${soloEvent(solo).short}を走る` : '駅伝を走る'}
           </Button>
@@ -717,14 +763,15 @@ function RankingPanel({
 /** 結果画面の上に出す、公式記録の箱 */
 export function OnlineResultBox({ run, onRetry }: { run: OnlineRun; onRetry(): void }) {
   const r = run.result;
+  const limited = !!run.solo && soloEvent(run.solo.event).limited === true;
   return (
     <section className={`ol-result ${r?.isBest ? 'is-best' : ''}`} aria-live="polite">
       {r ? (
         <>
-          <b className="ol-result__title">{r.isBest ? '今週の自己ベスト！' : '公式記録'}</b>
+          <b className="ol-result__title">{r.isBest ? (limited ? '期間の自己ベスト！' : '今週の自己ベスト！') : '公式記録'}</b>
           <span className="ol-result__time">{soloTime(r.timeS, run.solo?.event)}</span>
           <small>
-            このレース {r.place}位　今週 {r.weekRank}位 / {r.entrants}
+            このレース {r.place}位　{limited ? '期間' : '今週'} {r.weekRank}位 / {r.entrants}
             {run.solo ? '人' : 'チーム'}
             {!r.isBest ? `（ベスト ${soloTime(r.bestTimeS, run.solo?.event)}）` : ''}
           </small>

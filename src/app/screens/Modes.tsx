@@ -12,6 +12,8 @@ import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
 import { OB_MIN } from './ObEkiden';
 import { useGame } from '../store/gameStore';
+import { NEWYEAR_ID, newYearVisible, otoshidamaToday, predictPhase, yamaOpen, yamaUntilLabel } from '../../core/events/newyear';
+import { nowMs } from '../lib/clock';
 
 export function ModesScreen() {
   const loaded = useGame((s) => s.loaded);
@@ -40,10 +42,37 @@ export function ModesScreen() {
   const start = () => navigate(st || ending ? 'success' : 'success-new');
   const mg = save.manager;
   const mgText = mg ? (mg.finished ? 'つづきから まとめ' : `つづきから ${turnDate(mg.turn, mg.startYear).year}年目`) : 'チームを率いて三大駅伝へ';
+  // 新春イベントの帯（spec 6-18）：いちばんやることがあるものを出す
+  const now = nowMs();
+  const nyEv = save.events?.[NEWYEAR_ID] ?? {};
+  const nyPhase = predictPhase(now);
+  const nyGift = otoshidamaToday(now, nyEv.otoshidama ?? []) !== null;
+  const nySub = nyGift
+    ? '今日のお年玉を受け取ろう'
+    : nyPhase === 'open' && !nyEv.predict
+      ? `${RACES.hakone.names.short}の順位予想 受付中`
+      : nyPhase === 'revealed' && nyEv.predict && !nyEv.predictSeen
+        ? '順位予想の答え合わせ'
+        : yamaOpen(Date.now())
+          ? `山上りタイムアタック ${yamaUntilLabel()}`
+          : `${RACES.hakone.names.short}の順位予想`;
   return (
     <div className="screen">
       <ScreenHeader title="モードを選ぶ" back="title" />
       <main className="screen__body screen__body--center">
+        {newYearVisible(now) && (
+          <button type="button" className="ny-banner" onClick={() => navigate('event')}>
+            <span className="ny-banner__mark" aria-hidden="true">
+              新春
+            </span>
+            <span className="ny-banner__text">
+              <b>新春イベント開催中</b>
+              <small>{nySub}</small>
+            </span>
+            {(nyGift || (nyPhase === 'open' && !nyEv.predict)) && <i className="ny-banner__dot" aria-label="新しいお知らせ" />}
+            <IconChevron size={20} />
+          </button>
+        )}
         <button type="button" className="mode-main mode-main--success" onClick={start}>
           <span className="mode-main__stripe" aria-hidden="true" />
           <span className="mode-main__text">

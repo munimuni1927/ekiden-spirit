@@ -48,6 +48,22 @@ export interface SaveData {
   achievements?: AchievementSave;
   /** 引いている途中の経歴ガチャ（spec 6-17）。育成を始めると消す。画面を出入りしても回数が戻らないようにセーブに置く */
   profileGacha?: ProfileGachaSave;
+  /** 経歴ガチャの券（お年玉・順位予想のごほうび。spec 6-18）。無料・広告の回数を使い切ったあと、1枚で1回引ける。育成を始めても消えない */
+  gachaTickets?: number;
+  /** 期間限定のイベントの記録（イベントの ID → 中身。spec 6-18） */
+  events?: Record<string, EventSave>;
+}
+
+/** 期間限定のイベント（新春イベント）の記録 */
+export interface EventSave {
+  /** 箱嶺の順位予想：1位・2位・3位の大学 ID と、予想した日時（ISO） */
+  predict?: { picks: string[]; at: string };
+  /** 答え合わせを見た（このあとは予想を変えられない） */
+  predictSeen?: boolean;
+  /** 順位予想のごほうびを受け取った */
+  predictRewarded?: boolean;
+  /** お年玉を受け取った日（日本時間の YYYY-MM-DD） */
+  otoshidama?: string[];
 }
 
 /** 経歴ガチャの途中経過。i 回目の結果は rollProfile(`${base}:${i}`) で決まる */

@@ -6,6 +6,7 @@ import { BALANCE } from '../balance';
 import { buildLegCourse, trackCourse } from '../course/course';
 import { Rng } from '../rng';
 import { flatTime, steepleSlow } from '../runner/performance';
+import { predictLegTime } from './order';
 import { estimatePbs, generateAbility, generateName, type University } from '../teams/generate';
 import type { WorldRaceData } from '../types/data';
 import type { LegCourse, SimParticipant } from '../types/race';
@@ -15,7 +16,7 @@ import type { WorldData } from './season';
 
 const S = BALANCE.online.solo;
 
-export type SoloEventId = 'm1500' | 'm3000' | 'm3000sc' | 'm5000' | 'm10000' | 'half' | 'marathon';
+export type SoloEventId = 'm1500' | 'm3000' | 'm3000sc' | 'm5000' | 'm10000' | 'half' | 'marathon' | 'yama';
 
 export interface SoloEventDef {
   id: SoloEventId;
@@ -25,6 +26,10 @@ export interface SoloEventDef {
   km: number;
   surface: 'track' | 'road';
   steeple: boolean;
+  /** 期間限定の種目（新春イベントの山上り。spec 6-18）。ランキングは週ではなく期間でまとめる */
+  limited?: boolean;
+  /** 箱嶺の区間のコースを走る（区間の番号）。坂があるので目安のタイムも坂で計算する */
+  hakoneSection?: number;
 }
 
 export const SOLO_EVENTS: readonly SoloEventDef[] = [
@@ -37,12 +42,18 @@ export const SOLO_EVENTS: readonly SoloEventDef[] = [
   { id: 'marathon', label: 'マラソン', short: 'マラソン', km: 42.195, surface: 'road', steeple: false },
 ];
 
+/** 新春イベントの山上りタイムアタック（箱嶺の山上りの区間。距離は大会のデータと同じ） */
+export const YAMA_EVENT: SoloEventDef = { id: 'yama', label: '山上りタイムアタック', short: '山上り', km: 20.8, surface: 'road', steeple: false, limited: true, hakoneSection: 5 };
+
+/** いつもの7種目＋期間限定の種目 */
+export const ALL_SOLO_EVENTS: readonly SoloEventDef[] = [...SOLO_EVENTS, YAMA_EVENT];
+
 export function isSoloEvent(x: unknown): x is SoloEventId {
-  return typeof x === 'string' && SOLO_EVENTS.some((e) => e.id === x);
+  return typeof x === 'string' && ALL_SOLO_EVENTS.some((e) => e.id === x);
 }
 
 export function soloEvent(id: SoloEventId): SoloEventDef {
-  return SOLO_EVENTS.find((e) => e.id === id)!;
+  return ALL_SOLO_EVENTS.find((e) => e.id === id)!;
 }
 
 /** レースに出る1人（自分・ほかの人）。チームの名前と色は表示に使う */
@@ -68,13 +79,37 @@ export interface SoloSpec {
   title: string;
 }
 
-/** その種目の予想タイム（平坦。障害は遅れを足す）。相手の中から種目に合う選手を選ぶのに使う */
-export function soloPredict(a: Ability, ev: SoloEventDef): number {
+/**
+ * その種目の予想タイム（平坦。障害は遅れを足す）。相手の中から種目に合う選手を選ぶのに使う。
+ * 坂のある種目（山上り）は course を渡すと、坂の分（上り適性・下り適性）も入れる
+ */
+export function soloPredict(a: Ability, ev: SoloEventDef, course?: LegCourse | null): number {
   const t = flatTime(a, ev.km, S.staminaWeight[ev.id]);
+  if (ev.hakoneSection && course) return t * (predictLegTime(a, course) / flatTime(a, course.distanceM / 1000));
   return ev.steeple ? t * (1 + steepleSlow(a)) : t;
 }
 
-function soloCourse(ev: SoloEventDef): LegCourse {
+/** 坂のある種目のコース（それ以外は null。目安のタイムに使う） */
+export function soloHillCourse(world: Pick<WorldData, 'hakone'>, ev: SoloEventDef): LegCourse | null {
+  return ev.hakoneSection ? soloCourse(ev, world) : null;
+}
+
+function soloCourse(ev: SoloEventDef, world: Pick<WorldData, 'hakone'>): LegCourse {
+  const sec = ev.hakoneSection ? world.hakone.sections.find((s) => s.no === ev.hakoneSection) : undefined;
+  if (sec) {
+    // 箱嶺の区間のコース（標高・向き・景色）。中継所の名前は出さない
+    return buildLegCourse({
+      id: `online-${ev.id}`,
+      label: ev.label,
+      distanceKm: sec.distanceKm,
+      elevation: sec.elevation,
+      surface: 'road',
+      headingDeg: sec.headingDeg,
+      startPoint: 'スタート',
+      endPoint: 'フィニッシュ（山の上の湖）',
+      scenery: sec.scenery,
+    });
+  }
   if (ev.surface === 'track') return { ...trackCourse(`online-${ev.id}`, ev.label, ev.km), steeple: ev.steeple || undefined };
   return buildLegCourse({
     id: `online-${ev.id}`,
@@ -130,12 +165,12 @@ function shiftAbility(a: Ability, shift: number): Ability {
 }
 
 /** 目安のタイムが want にいちばん近くなるように、能力を全体に上げ下げする（上位集団の選手をそろえる） */
-function fitToTime(a: Ability, ev: SoloEventDef, want: number): Ability {
+function fitToTime(a: Ability, ev: SoloEventDef, want: number, hill: LegCourse | null): Ability {
   let best = a;
   let err = Infinity;
   for (let s = -15; s <= 15; s++) {
     const b = shiftAbility(a, s);
-    const e = Math.abs(soloPredict(b, ev) - want);
+    const e = Math.abs(soloPredict(b, ev, hill) - want);
     if (e < err) {
       err = e;
       best = b;
@@ -145,8 +180,9 @@ function fitToTime(a: Ability, ev: SoloEventDef, want: number): Ability {
 }
 
 /** 世界大会と同じ形のデータ（観戦・結果の画面がそのまま使える） */
-function soloData(ev: SoloEventDef, title: string): WorldRaceData {
+function soloData(ev: SoloEventDef, title: string, world: Pick<WorldData, 'hakone'>): WorldRaceData {
   const track = ev.surface === 'track';
+  const sec = ev.hakoneSection ? world.hakone.sections.find((s) => s.no === ev.hakoneSection) : undefined;
   return {
     id: `online-${ev.id}`,
     kind: 'qualifier',
@@ -155,15 +191,15 @@ function soloData(ev: SoloEventDef, title: string): WorldRaceData {
     editionRule: { baseEdition: 1, baseYear: 2026 },
     dateRule: { month: 1, rule: '毎週' },
     event: 'm5000',
-    venue: { name: track ? 'スタジアム' : '周回コース', surface: track ? 'track' : 'road' },
+    venue: { name: track ? 'スタジアム' : sec ? '山上りコース' : '周回コース', surface: track ? 'track' : 'road' },
     format: { maxEntriesPerTeam: 1, maxStartersPerTeam: 1, countedTop: 1, scoring: 'sum-time' },
     ruleSets: [{ id: 'online', editionFrom: 1, passingTeams: 0, eligibleRegion: 'オンライン' }],
-    climate: track ? S.climateTrack : S.climateRoad,
+    climate: track ? S.climateTrack : (sec?.climate ?? S.climateRoad),
     reference: [],
     sources: [],
     estimated: [],
     stage: 'senior',
-    clockStart: track ? S.clockTrack : S.clockRoad,
+    clockStart: track ? S.clockTrack : sec ? S.clockHill : S.clockRoad,
     japan: { id: 'online-none', name: '', color: '#888888', mates: 0, mateLevel: 0, mateFrom: '' },
     countries: [],
     namePools: {},
@@ -196,19 +232,21 @@ export function buildSoloSpec(world: WorldData, input: { event: SoloEventId; see
   const shiftEv = S.fieldShift[ev.id] ?? 0;
   const top = Math.max(1, Math.min(fill, Math.ceil(fill * S.topShare)));
   // 目安：全部の能力が fieldTop の選手のタイム
-  const tTop = soloPredict(Object.fromEntries(ABILITY_KEYS.map((k) => [k, S.fieldTop])) as unknown as Ability, ev);
+  const course = soloCourse(ev, world);
+  const hill = ev.hakoneSection ? course : null;
+  const tTop = soloPredict(Object.fromEntries(ABILITY_KEYS.map((k) => [k, S.fieldTop])) as unknown as Ability, ev, hill);
   for (let i = 0; i < fill; i++) {
     const level = invitedLevel(i, fill) + shiftEv;
     let ability = invitedAbility(rng, level);
-    if (i < top) ability = fitToTime(ability, ev, tTop * (1 + (top > 1 ? (S.topTimeBand * i) / (top - 1) : 0)));
+    if (i < top) ability = fitToTime(ability, ev, tTop * (1 + (top > 1 ? (S.topTimeBand * i) / (top - 1) : 0)), hill);
     const corp = corps.length > 0 ? corps[i % corps.length] : null;
     const id = `sf-${ev.id}-${i + 1}`;
     add(id, corp?.name ?? '招待選手', corp?.color ?? '#6b7280', { id, name: generateName(rng, world.names, used), ability, specials: [] }, estimatePbs(rng, ability));
   }
   return {
     event: ev,
-    data: soloData(ev, input.title),
-    course: soloCourse(ev),
+    data: soloData(ev, input.title, world),
+    course,
     splitsKm: soloSplits(ev),
     teams,
     starters,

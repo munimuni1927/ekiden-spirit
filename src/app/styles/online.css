@@ -771,3 +771,367 @@
 .zk-races tr.is-unknown th {
   color: var(--c-ink-2);
 }
+
+/* 新春イベントの期間限定の種目（ui-design 5-32） */
+.ol-ev--limited {
+  position: relative;
+  border-color: var(--c-newyear);
+  color: var(--c-newyear);
+  line-height: 1.1;
+}
+.ol-ev--limited.is-on {
+  background: var(--c-newyear);
+  color: var(--c-on-ink);
+}
+.ol-ev__tag {
+  display: block;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+}
+.ol-seg--limited {
+  padding: 4px var(--sp-3);
+  background: var(--c-newyear);
+  color: var(--c-on-ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+/* 新春イベント（ui-design 5-32） */
+.ny-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--c-newyear) 0 56px, var(--c-surface) 56px);
+  box-shadow: var(--sh-stamp);
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ny-banner__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 40px;
+  border: 2px solid var(--c-newyear-gold);
+  border-radius: 6px;
+  color: var(--c-on-ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  writing-mode: horizontal-tb;
+}
+.ny-banner__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--sp-2);
+}
+.ny-banner__text b {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-black);
+  color: var(--c-newyear);
+}
+.ny-banner__text small {
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ny-banner__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-newyear);
+  box-shadow: 0 0 0 2px var(--c-surface);
+}
+.ny-card {
+  border-top: 6px solid var(--c-newyear);
+}
+.ny-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.ny-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.ny-row > span {
+  display: flex;
+  flex-direction: column;
+}
+.ny-row small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.ny-row b {
+  font-size: var(--fs-h3);
+  font-variant-numeric: tabular-nums;
+}
+.ny-row .btn {
+  width: auto;
+  min-height: 40px;
+}
+/* お年玉：ぽち袋（紅に金の水引） */
+.ny-otoshi {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.ny-otoshi p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.ny-pochi {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 36px;
+  height: 50px;
+  border: var(--bw) solid var(--c-ink);
+  border-radius: 4px;
+  background: var(--c-newyear);
+}
+.ny-pochi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  border-bottom: 2px solid var(--c-ink);
+  background: var(--c-newyear);
+  filter: brightness(0.85);
+}
+.ny-pochi i {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--c-newyear-gold);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.ny-pochi--big {
+  width: 72px;
+  height: 100px;
+  animation: ny-pop 0.5s var(--ease-out, ease-out) both;
+}
+.ny-pochi--big::before {
+  height: 28px;
+}
+.ny-pochi--big i {
+  top: 38px;
+  width: 26px;
+  height: 26px;
+  border-width: 5px;
+}
+@keyframes ny-pop {
+  0% {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+[data-anim='off'] .ny-pochi--big {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-pochi--big {
+    animation: none;
+  }
+}
+.ny-gift {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.ny-gift b {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-black);
+  color: var(--c-newyear);
+}
+.ny-gift small {
+  color: var(--c-ink-2);
+}
+/* 順位予想 */
+.ny-place {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 24px;
+  padding: 0 4px;
+  border: 2px solid var(--c-ink);
+  border-radius: 6px;
+  background: var(--c-surface);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+}
+.ny-place--1 {
+  background: var(--c-medal-1);
+}
+.ny-place--2 {
+  background: var(--c-medal-2);
+}
+.ny-place--3 {
+  background: var(--c-medal-3);
+}
+.mg-row--pick.is-on .mg-check.ny-place--1 {
+  background: var(--c-medal-1);
+}
+.mg-row--pick.is-on .mg-check.ny-place--2 {
+  background: var(--c-medal-2);
+}
+.mg-row--pick.is-on .mg-check.ny-place--3 {
+  background: var(--c-medal-3);
+}
+.ny-swatch {
+  flex: none;
+  width: 10px;
+  height: 28px;
+  border: 1px solid var(--c-ink);
+  border-radius: 3px;
+}
+.ny-picks,
+.ny-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ny-picks li,
+.ny-result li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface-2);
+}
+.ny-picks b,
+.ny-result b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ny-picks small {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink-2);
+}
+.ny-picks li.is-exact {
+  background: var(--c-up-soft);
+}
+.ny-picks li.is-exact small {
+  color: var(--c-up);
+}
+.ny-picks li.is-in {
+  background: var(--c-myteam-soft);
+}
+.ny-result li.is-picked {
+  background: var(--c-myteam-soft);
+}
+.ny-rankno {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-surface);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+}
+.ny-rankno--1 {
+  background: var(--c-medal-1);
+}
+.ny-rankno--2 {
+  background: var(--c-medal-2);
+}
+.ny-rankno--3 {
+  background: var(--c-medal-3);
+}
+.ny-result__time {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.ny-result__time small {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
+.ny-reward {
+  color: var(--c-newyear);
+  font-weight: var(--fw-black);
+}
+.ny-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.ny-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-1);
+  border: var(--bw) dashed var(--c-ink-3);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface);
+}
+.ny-slot.is-set {
+  border-style: solid;
+  border-color: var(--c-ink);
+}
+.ny-slot b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ny-hint {
+  margin: 0;
+}
+.ny-field .mg-row {
+  gap: var(--sp-2);
+}
+/* 帯を出すあいだは、育成・監督の大きなボタンを少し低くして、画面の高さを増やしすぎない */
+.ny-banner ~ .mode-main {
+  height: 118px;
+  min-height: 118px;
+}

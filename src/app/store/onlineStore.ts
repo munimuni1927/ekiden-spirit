@@ -113,7 +113,7 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
     if (r.ok) {
       useOnline.getState().patchRun({ sending: false, result: r.data });
       recordBest(run.solo.event, r.data.timeS, run.solo.runnerName);
-      useGame.getState().trackAch([{ kind: 'online', race: run.solo.event, rank: r.data.weekRank }]);
+      useGame.getState().trackAch([{ kind: 'online', race: run.solo.event, rank: r.data.weekRank, timeS: r.data.timeS }]);
     } else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
     return;
   }

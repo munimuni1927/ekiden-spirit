@@ -7,7 +7,7 @@ import { raceMenu, type RaceChoice } from '../../core/race/session';
 import { WORLD } from '../../data/world';
 
 export type RouteName =
-  'title' | 'modes' | 'select' | 'order' | 'watch' | 'result' | 'settings' | 'success' | 'success-new' | 'cards' | 'manager' | 'manager-new' | 'ob' | 'online' | 'mypage' | 'achievements';
+  'title' | 'modes' | 'select' | 'order' | 'watch' | 'result' | 'settings' | 'success' | 'success-new' | 'cards' | 'manager' | 'manager-new' | 'ob' | 'online' | 'mypage' | 'achievements' | 'event';
 const ROUTE_NAMES: RouteName[] = [
   'title',
   'modes',
@@ -25,6 +25,7 @@ const ROUTE_NAMES: RouteName[] = [
   'online',
   'mypage',
   'achievements',
+  'event',
 ];
 /** 画面をまたいで引き継ぐクエリ */
 const CARRY = ['season', 'seed', 'anim'];

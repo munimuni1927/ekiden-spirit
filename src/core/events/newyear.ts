@@ -1,0 +1,123 @@
+/**
+ * 新春イベント（spec 6-18）：山上りタイムアタック・箱嶺の順位予想・お年玉。
+ * 期間は balance.ts の events.newyear。時刻は引数でもらう（core は時計を読まない）。
+ */
+import { BALANCE } from '../balance';
+import { jstDateKey } from '../online/cup';
+
+const E = BALANCE.events.newyear;
+const DAY_MS = 86_400_000;
+const ms = (iso: string) => Date.parse(iso);
+
+export const NEWYEAR_ID: string = E.id;
+/** 山上りのランキング・出走券に使う「大会の ID」（週の大会 2026-W52 と見分けがつく形） */
+export const YAMA_CUP_ID = `ev-${E.id}`;
+
+export function isYamaCupId(s: unknown): boolean {
+  return s === YAMA_CUP_ID;
+}
+
+/** 山上りタイムアタックを走れるか */
+export function yamaOpen(nowMs: number): boolean {
+  return nowMs >= ms(E.yamaFrom) && nowMs < ms(E.yamaTo);
+}
+
+/** 山上りのランキングを見せるか（走れる期間＋終わってから少し） */
+export function yamaVisible(nowMs: number): boolean {
+  return nowMs >= ms(E.yamaFrom) && nowMs < ms(E.yamaShowUntil);
+}
+
+/** 山上りを走れる期間（UTC のミリ秒。ランキングの見出しに使う） */
+export function yamaRange(): { startMs: number; endMs: number } {
+  return { startMs: ms(E.yamaFrom), endMs: ms(E.yamaTo) };
+}
+
+/** 山上りの締め切り（表示用「1/14まで」） */
+export function yamaUntilLabel(): string {
+  return `${dateLabel(ms(E.yamaTo) - DAY_MS)}まで`;
+}
+
+/** 順位予想の段階：open 予想できる／closed 締め切り後（答え合わせ待ち）／revealed 答え合わせ／over 終わり */
+export type PredictPhase = 'open' | 'closed' | 'revealed' | 'over';
+
+export function predictPhase(nowMs: number): PredictPhase {
+  if (nowMs < ms(E.predictClose)) return 'open';
+  if (nowMs < ms(E.predictReveal)) return 'closed';
+  if (nowMs < ms(E.predictShowUntil)) return 'revealed';
+  return 'over';
+}
+
+export function predictCloseMs(): number {
+  return ms(E.predictClose);
+}
+
+export function predictRevealMs(): number {
+  return ms(E.predictReveal);
+}
+
+/** 順位予想の箱嶺のシード（みんな同じレース） */
+export function predictSeed(): string {
+  return `${E.id}-yosou`;
+}
+
+export const PREDICT_SEASON: number = E.season;
+
+/** 予想（1位・2位・3位の大学 ID）と結果（総合の上位の大学 ID）から、当たりとごほうびを出す */
+export interface PredictScore {
+  /** 優勝校を当てた */
+  win: boolean;
+  /** 1〜3位を順番どおりに当てた */
+  perfect: boolean;
+  /** 予想した3校のうち、3位以内に入った数 */
+  inTop3: number;
+  /** 順位までぴったりの数 */
+  exact: number;
+  /** もらえる経歴ガチャの券 */
+  tickets: number;
+}
+
+export function scorePrediction(picks: readonly string[], top: readonly string[]): PredictScore {
+  const top3 = top.slice(0, 3);
+  const exact = picks.slice(0, 3).filter((id, i) => top3[i] === id).length;
+  const inTop3 = picks.slice(0, 3).filter((id) => top3.includes(id)).length;
+  const win = picks[0] !== undefined && picks[0] === top3[0];
+  const perfect = exact === 3;
+  const tickets = (win ? E.predictWinTickets : 0) + (perfect ? E.predictPerfectTickets : 0);
+  return { win, perfect, inTop3, exact, tickets };
+}
+
+/** お年玉を受け取れる期間か */
+export function otoshidamaOpen(nowMs: number): boolean {
+  return nowMs >= ms(E.otoshidamaFrom) && nowMs < ms(E.otoshidamaTo);
+}
+
+/**
+ * 今日のお年玉。受け取れないとき（期間外・今日はもう受け取った）は null。
+ * claimed は受け取った日（日本時間の YYYY-MM-DD）の一覧
+ */
+export function otoshidamaToday(nowMs: number, claimed: readonly string[]): { day: string; dayNo: number; tickets: number } | null {
+  if (!otoshidamaOpen(nowMs)) return null;
+  const day = jstDateKey(nowMs);
+  if (claimed.includes(day)) return null;
+  const dayNo = Math.floor((nowMs - ms(E.otoshidamaFrom)) / DAY_MS) + 1;
+  const list: readonly number[] = E.otoshidamaTickets;
+  const tickets = list[Math.min(dayNo, list.length) - 1] ?? 1;
+  return { day, dayNo, tickets };
+}
+
+/** イベントの画面・モード選択の帯を出すか（どれか1つでも見られるあいだ） */
+export function newYearVisible(nowMs: number): boolean {
+  return yamaVisible(nowMs) || predictPhase(nowMs) !== 'over' || otoshidamaOpen(nowMs);
+}
+
+/** 「1/2」の形（日本時間） */
+export function dateLabel(atMs: number): string {
+  const d = new Date(atMs + 9 * 3_600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+}
+
+/** 「1/2 8:00」の形（日本時間） */
+export function dateTimeLabel(atMs: number): string {
+  const d = new Date(atMs + 9 * 3_600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}

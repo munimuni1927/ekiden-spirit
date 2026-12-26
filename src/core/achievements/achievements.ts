@@ -10,8 +10,8 @@
  */
 import type { PersonalBests } from '../types/runner';
 
-export type AchGroup = 'success' | 'race' | 'ob' | 'online' | 'collect';
-export const ACH_GROUPS: readonly AchGroup[] = ['success', 'race', 'ob', 'online', 'collect'];
+export type AchGroup = 'success' | 'race' | 'ob' | 'online' | 'collect' | 'event';
+export const ACH_GROUPS: readonly AchGroup[] = ['success', 'race', 'ob', 'online', 'collect', 'event'];
 
 export interface AchievementDef {
   id: string;
@@ -102,8 +102,15 @@ export type AchEvent =
       kind: 'online';
       /** ekiden か個人種目の ID */
       race: string;
-      /** 公式記録を送ったときの週の順位 */
+      /** 公式記録を送ったときの週の順位（期間限定の種目は期間の順位） */
       rank: number;
+      /** 公式記録のタイム（期間限定の種目のタイムの実績に使う） */
+      timeS?: number;
+    }
+  | {
+      /** 期間限定のイベント（spec 6-18）。add の数を1ずつ増やす */
+      kind: 'event';
+      add: string[];
     }
   | { kind: 'enter'; universityId: string };
 
@@ -236,6 +243,11 @@ export function applyAchEvent(save: AchievementSave, ev: AchEvent): AchievementS
       add(s, ev.race === 'ekiden' ? 'online.ekiden' : 'online.solo');
       if (ev.rank <= 10) add(s, 'online.top10');
       if (ev.rank === 1) add(s, 'online.top1');
+      // 期間限定の種目（山上り）はタイムも残す（「◯分以内」の実績）
+      if (ev.race === 'yama') {
+        add(s, 'event.yama.runs');
+        keepBest(s, 'min.event.yama', ev.timeS);
+      }
       const key = ev.race === 'ekiden' ? 'online-ekiden' : ev.race;
       const z = (next.zukan.races[key] = { ...(next.zukan.races[key] ?? { played: 0, won: 0 }) });
       z.played += 1;
@@ -244,6 +256,9 @@ export function applyAchEvent(save: AchievementSave, ev: AchEvent): AchievementS
     }
     case 'enter':
       addUnique(next.zukan.universities, [ev.universityId]);
+      break;
+    case 'event':
+      for (const k of ev.add) add(s, k);
       break;
   }
   return next;
