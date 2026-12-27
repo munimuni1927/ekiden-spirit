@@ -4,6 +4,8 @@
 import type { AdPlacement, AdService, AdShowResult } from '../../core/services/ad';
 import { MemoryStorageService, type StorageService } from '../../core/services/storage';
 import { AdSenseH5AdService } from './adsense';
+import type { ShareService } from '../../core/services/share';
+import { WebShareService } from './share';
 
 /** localStorage に保存する（使えない環境ではメモリに保存） */
 export class LocalStorageService implements StorageService {
@@ -68,9 +70,9 @@ export interface WebServiceOptions {
   onAdResume?(): void;
 }
 
-export function createWebServices(opts: WebServiceOptions = {}): { storage: StorageService; ads: AdService } {
+export function createWebServices(opts: WebServiceOptions = {}): { storage: StorageService; ads: AdService; share: ShareService } {
   const storage = typeof localStorage !== 'undefined' ? new LocalStorageService() : new MemoryStorageService();
   const ads =
     opts.adClient && typeof window !== 'undefined' ? new AdSenseH5AdService({ client: opts.adClient, test: opts.adTest, onPause: opts.onAdPause, onResume: opts.onAdResume }) : new MockAdService();
-  return { storage, ads };
+  return { storage, ads, share: new WebShareService() };
 }

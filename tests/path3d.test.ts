@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPath, laneOf, pointAt, PATH_STEP_M } from '../src/app/three/path';
+import { buildPath, laneOf, pointAt, PATH_STEP_M, STEEPLE_JUMP, steepleJumpAt, steepleLift, TRACK_FINISH_LAP_M } from '../src/app/three/path';
 import type { ViewCourse } from '../src/core/race/viewer';
 
 const seg = (label: string, startKm: number, km: number, headingDeg: number | null, surface: 'road' | 'track' = 'road') => ({
@@ -81,5 +81,40 @@ describe('3D観戦の道の形', () => {
       expect(Math.abs(l)).toBeLessThanOrEqual(3);
       expect(laneOf(id, 3)).toBe(l);
     }
+  });
+});
+
+describe('3000m障害（3D観戦の障害と水濠）', () => {
+  const sc = buildPath(course([{ ...seg('sc', 0, 3, null, 'track'), steeple: true }]));
+
+  it('越えるのは障害28・水濠7。はじめの半端な周（スタートから1周の線まで）には無い', () => {
+    expect(sc.steeple).toHaveLength(35);
+    expect(sc.steeple.filter((c) => c.water)).toHaveLength(7);
+    const firstLine = (400 - sc.lapStart) % 400;
+    expect(sc.steeple[0].m).toBeGreaterThan(firstLine);
+    expect(sc.steeple[sc.steeple.length - 1].m).toBeLessThan(3000);
+    // 距離の順で、80m おき
+    for (let i = 1; i < sc.steeple.length; i++) expect(sc.steeple[i].m - sc.steeple[i - 1].m).toBeCloseTo(80, 6);
+    // フィニッシュはホームストレートの終わり
+    expect((sc.lapStart + 3000) % 400).toBeCloseTo(TRACK_FINISH_LAP_M, 6);
+  });
+
+  it('ほかの種目には障害が無い', () => {
+    expect(buildPath(course([seg('t', 0, 3, null, 'track')])).steeple).toEqual([]);
+    expect(buildPath(course([seg('r', 0, 5, 0)])).steeple).toEqual([]);
+  });
+
+  it('障害の前後だけ跳ぶ。浮きは踏み切りと着地で 0、水濠は着地で少し沈む', () => {
+    const b = sc.steeple.find((c) => !c.water)!;
+    const w = sc.steeple.find((c) => c.water)!;
+    expect(steepleJumpAt(sc.steeple, b.m - STEEPLE_JUMP.barrier.before - 0.1)).toBeNull();
+    expect(steepleJumpAt(sc.steeple, b.m)).toMatchObject({ water: false });
+    expect(steepleJumpAt(sc.steeple, w.m + 1)).toMatchObject({ water: true });
+    expect(steepleJumpAt(sc.steeple, 10)).toBeNull();
+    expect(steepleLift(0, false)).toBeCloseTo(0, 6);
+    expect(steepleLift(0.5, false)).toBeGreaterThan(0.3);
+    expect(steepleLift(1, false)).toBeCloseTo(0, 6);
+    expect(steepleLift(0.3, true)).toBeGreaterThan(0.5);
+    expect(steepleLift(1, true)).toBeLessThan(0);
   });
 });

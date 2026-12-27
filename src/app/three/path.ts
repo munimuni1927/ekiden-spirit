@@ -11,7 +11,7 @@ export const PATH_STEP_M = 10;
 const TURN_BLEND_M = 400;
 const TURN_BLEND_PER_RAD_M = 600;
 /** トラック1周（m）と、直線・カーブの大きさ */
-const TRACK_LAP_M = 400;
+export const TRACK_LAP_M = 400;
 const TRACK_STRAIGHT_M = 84.39;
 const TRACK_RADIUS_M = (TRACK_LAP_M - 2 * TRACK_STRAIGHT_M) / (2 * Math.PI);
 /**
@@ -41,6 +41,57 @@ export interface CoursePath {
    * （10000m はフィニッシュと同じ所、5000m は反対側の直線の終わり＝200mスタートの位置）
    */
   lapStart: number;
+  /** 3000m障害：越える障害と水濠（レースの距離の順）。ほかの種目は空 */
+  steeple: SteepleCrossing[];
+}
+
+/**
+ * 3000m障害の障害：1周の中の位置（m。0 = ホームストレートの入り口）。80m おきに5つで、はじめ（ホームストレートの中ほど・スタンドの前）が水濠。
+ * 本物の水濠はカーブの内側か外側に別の道があるが、ゲームではトラックの上に置く（観戦で見やすいように）
+ */
+export const STEEPLE_LAP_M = [42, 122, 202, 282, 362];
+export const STEEPLE_WATER_LAP_M = 42;
+/** 跳ぶ長さ（m）：障害の手前 before で踏み切り、先 after で着地する。水濠は障害に足をかけて、水の中へ長く跳ぶ */
+export const STEEPLE_JUMP = {
+  barrier: { before: 1.7, after: 1.5 },
+  water: { before: 1.4, after: 3.4 },
+};
+
+export interface SteepleCrossing {
+  /** 障害の位置（レースの距離 m） */
+  m: number;
+  water: boolean;
+}
+
+/**
+ * 3000m障害で越える障害の一覧。はじめの半端な周（スタートから、はじめて1周の線を通るまで）には障害が無く、
+ * そこから何周ぶんかだけ越える（3000m は7周で、障害28・水濠7）
+ */
+export function steepleCrossings(totalM: number, lapStart: number): SteepleCrossing[] {
+  const first = (TRACK_LAP_M - lapStart) % TRACK_LAP_M;
+  const laps = Math.floor((totalM - first) / TRACK_LAP_M);
+  const out: SteepleCrossing[] = [];
+  for (let k = 0; k < laps; k++) for (const l of STEEPLE_LAP_M) out.push({ m: first + k * TRACK_LAP_M + l, water: l === STEEPLE_WATER_LAP_M });
+  return out;
+}
+
+/** その距離で跳んでいる途中なら、進み具合（0 = 踏み切り、1 = 着地）と水濠かどうか。跳んでいなければ null */
+export function steepleJumpAt(list: readonly SteepleCrossing[], m: number): { t: number; water: boolean } | null {
+  for (const c of list) {
+    const j = c.water ? STEEPLE_JUMP.water : STEEPLE_JUMP.barrier;
+    if (m >= c.m - j.before && m <= c.m + j.after) return { t: (m - (c.m - j.before)) / (j.before + j.after), water: c.water };
+    if (c.m - j.before > m) break;
+  }
+  return null;
+}
+
+/** 跳んでいるときの体の浮き（m）。障害はなだらかな山。水濠は障害に足をかけて高く上がり、水の中へ下りる（着地は少し沈む） */
+export function steepleLift(t: number, water: boolean): number {
+  if (!water) return 0.42 * Math.sin(Math.PI * t);
+  const top = 0.3;
+  if (t < top) return 0.62 * Math.sin((Math.PI / 2) * (t / top));
+  const u = (t - top) / (1 - top);
+  return 0.62 + 0.12 * Math.sin(Math.PI * u) - 0.74 * u * u;
 }
 
 /** 文字列から 0〜1 の数（同じ文字なら同じ数） */
@@ -96,7 +147,8 @@ export function buildPath(course: ViewCourse, altScale = 1): CoursePath {
   if (track) {
     const lapStart = trackLapStart(totalM);
     for (let i = 0; i <= n; i++) points.push(trackPoint(lapStart + Math.min(totalM, i * PATH_STEP_M)));
-    return { totalM, points, track, lapStart };
+    const steeple = course.segments.some((s) => s.steeple) ? steepleCrossings(totalM, lapStart) : [];
+    return { totalM, points, track, lapStart, steeple };
   }
   let x = 0;
   let z = 0;
@@ -138,7 +190,7 @@ export function buildPath(course: ViewCourse, altScale = 1): CoursePath {
     const y0 = points[0]?.y ?? 0;
     for (const p of points) p.y = y0 + (p.y - y0) * altScale;
   }
-  return { totalM, points, track, lapStart: 0 };
+  return { totalM, points, track, lapStart: 0, steeple: [] };
 }
 
 /** 区間の境目の段差をならし、折れ目をなめらかにする（points の y を書きかえる） */

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { installSound, setBgm } from './audio/sound';
 import type { Theme } from './audio/music';
+import { NewsModal } from './components/NewsModal';
 import { ToastHost } from './components/Toast';
 import { isAnimOffByUrl, useRoute } from './lib/router';
 import { CardsScreen } from './screens/Cards';
@@ -9,7 +10,10 @@ import { ManagerNewScreen } from './screens/ManagerNew';
 import { ObEkidenScreen } from './screens/ObEkiden';
 import { OnlineScreen } from './screens/Online';
 import { MyPageScreen } from './screens/MyPage';
+import { AchievementsScreen } from './screens/Achievements';
 import { ModesScreen } from './screens/Modes';
+import { NewYearScreen } from './screens/NewYear';
+import { ScoutScreen } from './screens/Scout';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
 import { SelectScreen } from './screens/Select';
@@ -94,6 +98,15 @@ export function App() {
     case 'mypage':
       screen = <MyPageScreen />;
       break;
+    case 'achievements':
+      screen = <AchievementsScreen />;
+      break;
+    case 'event':
+      screen = <NewYearScreen />;
+      break;
+    case 'scout':
+      screen = <ScoutScreen />;
+      break;
     default:
       screen = <TitleScreen />;
   }
@@ -104,6 +117,7 @@ export function App() {
         {screen}
       </div>
       <ToastHost aboveControls={route.name === 'watch'} />
+      <NewsModal />
     </div>
   );
 }

@@ -14,9 +14,18 @@
       "startTimeNote": "10000mだけ本大会から分けて実施。2026年は4月24日（金）、平塚市総合公園陸上競技場",
       "isNight": false,
       "climate": {
-        "tempC": { "mean": 16, "sd": 3 },
-        "humidity": { "mean": 68, "sd": 12 },
-        "windMs": { "mean": 3.0, "sd": 1.5 },
+        "tempC": {
+          "mean": 16,
+          "sd": 3
+        },
+        "humidity": {
+          "mean": 68,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 3,
+          "sd": 1.5
+        },
         "rainChance": 0.3,
         "isNight": false
       }
@@ -28,35 +37,86 @@
       "startTimeNote": "3日間の大会。2026年は9月5〜7日、横浜国際総合競技場",
       "isNight": false,
       "climate": {
-        "tempC": { "mean": 26, "sd": 2.5 },
-        "humidity": { "mean": 76, "sd": 10 },
-        "windMs": { "mean": 2.5, "sd": 1.2 },
+        "tempC": {
+          "mean": 26,
+          "sd": 2.5
+        },
+        "humidity": {
+          "mean": 76,
+          "sd": 10
+        },
+        "windMs": {
+          "mean": 2.5,
+          "sd": 1.2
+        },
         "rainChance": 0.35,
         "isNight": false
       }
     }
   ],
-  "events": ["m5000", "m10000"],
+  "events": [
+    "m5000",
+    "m10000"
+  ],
   "venue": {
     "name": "横浜国際総合競技場※10000mは平塚市総合公園陸上競技場",
     "surface": "track",
     "city": "神奈川県横浜市"
   },
   "heats": [
-    { "event": "m5000", "label": "決勝", "targetTimeS": 820, "fieldSize": 30 },
-    { "event": "m10000", "label": "決勝", "targetTimeS": 1700, "fieldSize": 36 }
+    {
+      "event": "m5000",
+      "label": "決勝",
+      "targetTimeS": 820,
+      "fieldSize": 30
+    },
+    {
+      "event": "m10000",
+      "label": "決勝",
+      "targetTimeS": 1700,
+      "fieldSize": 36
+    }
   ],
   "entry": {
-    "standard": { "event": "m5000", "maxS": 840 },
+    "standard": {
+      "event": "m5000",
+      "maxS": 840
+    },
     "maxPerTeam": 3,
-    "note": "全国の大学の対校戦。参加資格は日本学連の会員で、A標準またはB標準の突破者（ほかに北日本・西日本インカレ優勝者のC資格）。1種目あたりA資格は1校3人まで、B資格は1人（Aと合わせて3人まで）。10000mの参加資格はA/B標準（10000mの標準記録は standard に入れていない）。2025年は東京世界陸上の関係で6月に岡山で開催された"
+    "note": "全国の大学の対校戦。参加資格は日本学連の会員で、A標準またはB標準の突破者（ほかに、その年度の地区インカレの優勝者と、前年度・その年度の北日本・西日本インカレの優勝者はC資格で持ち記録に関わらず出られる。C資格は1校3人まで）。1種目あたりA資格は1校3人まで、B資格は1人（Aと合わせて3人まで）。10000mの参加資格はA/B標準（10000mの標準記録は standard に入れていない）。2025年は東京世界陸上の関係で6月に岡山で開催された",
+    "championPass": true
   },
   "sources": [
-    { "url": "https://www.iuau.jp/jigyo/2026/95ic.pdf", "checkedAt": "2026-12-09", "note": "天皇賜盃第95回大会要項（2026年3月9日現在）。2026年9月5〜7日、日産スタジアム。男女10000mは個人選手権と併催で分離開催。A資格は各校3名まで、B資格は1名でAと合計3名まで" },
-    { "url": "https://iuau.jp/sp1/jigyo/2026/95ic10000m.pdf", "checkedAt": "2026-12-09", "note": "10000m開催要項。2026年4月24日（金）、レモンガススタジアム平塚" },
-    { "url": "https://www.waseda.jp/inst/athletic/news/2026/09/12/60688/", "checkedAt": "2026-12-09", "note": "2026年の本大会後半（9月6〜7日）は激しい雨。男子5000m決勝は集団走で4位が13分台" },
-    { "url": "https://www.waseda.jp/inst/athletic/?p=48771", "checkedAt": "2026-12-09", "note": "2025年大会は6月5〜8日、岡山・JFE晴れの国スタジアムで開催" },
-    { "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=46&block_no=47670", "checkedAt": "2026-12-09", "note": "気象庁 横浜の平年値（4月：14.5℃、9月：23.7℃・湿度76%）。気候の推定に使用" }
+    {
+      "url": "https://www.iuau.jp/jigyo/2026/95ic.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "天皇賜盃第95回大会要項（2026年3月9日現在）。2026年9月5〜7日、日産スタジアム。男女10000mは個人選手権と併催で分離開催。A資格は各校3名まで、B資格は1名でAと合計3名まで"
+    },
+    {
+      "url": "https://iuau.jp/sp1/jigyo/2026/95ic10000m.pdf",
+      "checkedAt": "2026-12-09",
+      "note": "10000m開催要項。2026年4月24日（金）、レモンガススタジアム平塚"
+    },
+    {
+      "url": "https://www.waseda.jp/inst/athletic/news/2026/09/12/60688/",
+      "checkedAt": "2026-12-09",
+      "note": "2026年の本大会後半（9月6〜7日）は激しい雨。男子5000m決勝は集団走で4位が13分台"
+    },
+    {
+      "url": "https://www.waseda.jp/inst/athletic/?p=48771",
+      "checkedAt": "2026-12-09",
+      "note": "2025年大会は6月5〜8日、岡山・JFE晴れの国スタジアムで開催"
+    },
+    {
+      "url": "https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=46&block_no=47670",
+      "checkedAt": "2026-12-09",
+      "note": "気象庁 横浜の平年値（4月：14.5℃、9月：23.7℃・湿度76%）。気候の推定に使用"
+    },
+    {
+      "url": "https://www.iuau.jp/jigyo/2026/95ic.pdf",
+      "checkedAt": "2026-12-25",
+      "note": "全国の対校戦（日本学生対校選手権・2026年9月5〜7日）の要項。参加資格のC資格：2026年度の地区インカレの優勝者は持ち記録に関わらず出場できる（各校3人まで）"
+    }
   ],
   "estimated": [
     "occurrences: 2026年の形式（10000mは4月、5000mは9月の本大会）を採用。年によって時期・会場が変わる",

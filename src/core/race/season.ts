@@ -5,22 +5,13 @@
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { generateRoster, rollCondition, toParticipant, type NamePool, type University } from '../teams/generate';
-import type { EkidenData, QualifierData,  WorldRaceData } from '../types/data';
+import type { EkidenData, Names, QualifierData, WorldRaceData } from '../types/data';
 import type { EkidenResult, SimParticipant } from '../types/race';
 import type { Runner, SpecialAbilityDef } from '../types/runner';
 import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
 import { autoOrder, pickEntry } from './order';
 import { runHakoneQualifier, runHeatSelection, type QualifierResult } from './qualifier';
-import {
-  buildHakoneField,
-  editionForYear,
-  initialHakoneStandings,
-  pickRegionalTeams,
-  pickSelectTeamMembers,
-  qualifierEntrants,
-  resolveRuleSet,
-  type HakoneField,
-} from './rules';
+import { buildHakoneField, editionForYear, initialHakoneStandings, pickRegionalTeams, pickSelectTeamMembers, qualifierEntrants, resolveRuleSet, type HakoneField } from './rules';
 
 export const SELECT_TEAM_ID = 'select';
 
@@ -104,14 +95,7 @@ export function runHakoneQualifierFor(world: WorldData, seed: string, edition: n
 }
 
 /** 箱根の出場チームのエントリーとオーダーを決める */
-export function hakoneEntries(
-  world: WorldData,
-  seed: string,
-  edition: number,
-  field: HakoneField,
-  qualifier: QualifierResult,
-  rosters: Rosters,
-): EkidenTeamEntry[] {
+export function hakoneEntries(world: WorldData, seed: string, edition: number, field: HakoneField, qualifier: QualifierResult, rosters: Rosters): EkidenTeamEntry[] {
   const race = world.hakone;
   const rs = resolveRuleSet(race.ruleSets, edition);
   const courses = sectionCourses(race);
@@ -203,6 +187,38 @@ export interface SimpleEkidenFieldInput {
   kantoTeams: string[];
   rosters: Rosters;
   world: WorldData;
+  /** 関東以外の1つの地区：その年の地区選考会の順位（上から地区枠の数だけ出る）。無ければ強さで選ぶ */
+  regionalRanking?: { region: string; order: readonly string[] };
+}
+
+/** 地区の選考会の通過数（全日本のその回の地区枠） */
+export function regionalSlotCount(race: EkidenData, edition: number, region: string): number {
+  const rs = resolveRuleSet(race.ruleSets, edition);
+  return rs.field.regionalSlots?.find((s) => s.region === region)?.count ?? 1;
+}
+
+/** 全日本の地区選考会の名前（関東はデータのまま、ほかの地区は regionalNames の {region} を地区名に） */
+export function selectionNamesFor(world: WorldData, region: string): Names {
+  const q = world.zennihonKantoSelection;
+  const n = q.regionalNames;
+  if (region === '関東' || !n) return q.names;
+  const fill = (s: string) => s.split('{region}').join(region);
+  return { official: fill(n.official), short: fill(n.short), organizer: fill(n.organizer) };
+}
+
+/**
+ * 全日本の地区選考会のデータ。関東はそのまま、ほかの地区は名前と通過数・出られる地区を入れかえる
+ * （形式は関東と同じ 10000m×4組・各校2人の合計タイム。実際の地区の形式は地区ごとに違うが、そろえる）
+ */
+export function selectionDataFor(world: WorldData, region: string, edition: number): QualifierData {
+  const q = world.zennihonKantoSelection;
+  if (region === '関東' || !q.regionalNames) return q;
+  const count = regionalSlotCount(world.zennihon, edition, region);
+  return {
+    ...q,
+    names: selectionNamesFor(world, region),
+    ruleSets: q.ruleSets.map((r) => ({ ...r, passingTeams: count, eligibleRegion: region })),
+  };
 }
 
 /** 出雲・全日本：関東の出場校＋地区代表でエントリーを作る（招待・選抜チームはフェーズ2で） */
@@ -213,6 +229,15 @@ export function simpleEkidenEntries(input: SimpleEkidenFieldInput): { edition: n
   const teams = new Set(input.kantoTeams);
   for (const slot of rs.field.regionalSlots ?? []) {
     if (slot.region === '関東') continue;
+    const rank = input.regionalRanking;
+    if (rank && rank.region === slot.region) {
+      // 地区選考会の順位の上から（シードなどでもう出る大学はとばす）。足りなければ強さで選んで埋める
+      const picked = rank.order.filter((id) => !teams.has(id)).slice(0, slot.count);
+      for (const id of picked) teams.add(id);
+      if (picked.length < slot.count)
+        for (const id of pickRegionalTeams(world.universities, slot.region, slot.count - picked.length, `${input.seed}:${race.id}:${edition}`, new Set([...teams, ...rank.order]))) teams.add(id);
+      continue;
+    }
     for (const id of pickRegionalTeams(world.universities, slot.region, slot.count, `${input.seed}:${race.id}:${edition}`, teams)) teams.add(id);
   }
   const courses = sectionCourses(race);

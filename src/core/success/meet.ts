@@ -78,15 +78,7 @@ export function meetForecast(seed: string, turn: number, meetId: string, occ: Me
 }
 
 /** 能力・特殊能力・体力と、記録会の条件との相性 */
-export function compatOf(
-  player: Runner,
-  stamina: number,
-  w: Weather,
-  surface: 'track' | 'road',
-  fieldSize: number,
-  defs: ReadonlyMap<string, SpecialAbilityDef>,
-  event?: EventId,
-): Compat {
+export function compatOf(player: Runner, stamina: number, w: Weather, surface: 'track' | 'road', fieldSize: number, defs: ReadonlyMap<string, SpecialAbilityDef>, event?: EventId): Compat {
   const reasons: Compat['reasons'] = [];
   const add = (good: boolean, text: string) => reasons.push({ good, text });
   const has = (id: string) => player.specials.includes(id);
@@ -123,7 +115,13 @@ export function compatOf(
   if (player.condition <= -1) add(false, '調子が悪い');
   if (w.sky === 'rain') add(false, '雨の予報');
   if (stamina < BALANCE.success.tiredLine) add(false, '疲れがたまっている');
-  const score = Math.max(-3, Math.min(3, reasons.reduce((s, r) => s + (r.good ? 1 : -1), 0)));
+  const score = Math.max(
+    -3,
+    Math.min(
+      3,
+      reasons.reduce((s, r) => s + (r.good ? 1 : -1), 0),
+    ),
+  );
   return { score, reasons };
 }
 
@@ -137,9 +135,14 @@ export function meetOptions(input: {
   specials: ReadonlyMap<string, SpecialAbilityDef>;
   /** チームメイト（持ちタイムで同じ組になる人が一緒に出る） */
   teammates?: readonly Runner[];
+  /** 自分の大学の地区。地区の対校戦はその地区の大学だけ（無ければ地区の制限なし） */
+  region?: string;
+  /** 今年の地区の対校戦で優勝した種目（全国の対校戦に標準記録なしで出られる） */
+  championEvents?: readonly EventId[];
 }): MeetOption[] {
   const out: MeetOption[] = [];
   for (const { meet, occurrence, index } of meetsAt(input.meets, input.date)) {
+    if (meet.entry.region && input.region && meet.entry.region !== input.region) continue;
     const forecast = meetForecast(input.seed, input.turn, meet.id, occurrence);
     for (const event of meet.events) {
       const heats = heatsFor(meet, event);
@@ -156,7 +159,9 @@ export function meetOptions(input: {
         .map((r) => ({ id: r.id, name: r.name, grade: r.grade }));
       let blockedReason: string | undefined;
       const std = meet.entry.standard;
-      if (std && std.event === event && (input.player.pb[event] ?? Infinity) > std.maxS) blockedReason = '参加標準記録に届いていない';
+      const champion = meet.entry.championPass === true && (input.championEvents ?? []).includes(event);
+      if (std && std.event === event && !champion && (input.player.pb[event] ?? Infinity) > std.maxS)
+        blockedReason = meet.entry.championPass ? '参加標準記録に届いていない（地区の対校戦で優勝すれば出られる）' : '参加標準記録に届いていない';
       if (input.player.injury && input.player.injury.weeksLeft > 0) blockedReason = '怪我をしている';
       out.push({
         key: `${meet.id}:${index}:${event}`,

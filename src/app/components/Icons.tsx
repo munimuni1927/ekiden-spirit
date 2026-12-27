@@ -143,3 +143,10 @@ export const IconCup = (p: IconProps) => (
     <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8" {...stroke} />
   </Svg>
 );
+/** シェア（四角から上へ出る矢印） */
+export const IconShare = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" {...stroke} />
+    <path d="M6 11H5v9h14v-9h-1" {...stroke} />
+  </Svg>
+);

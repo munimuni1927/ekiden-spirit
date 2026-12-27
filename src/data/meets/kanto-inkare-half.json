@@ -14,15 +14,26 @@
       "startTimeNote": "午前スタート",
       "isNight": false,
       "climate": {
-        "tempC": { "mean": 16, "sd": 3 },
-        "humidity": { "mean": 62, "sd": 12 },
-        "windMs": { "mean": 3.0, "sd": 1.5 },
+        "tempC": {
+          "mean": 16,
+          "sd": 3
+        },
+        "humidity": {
+          "mean": 62,
+          "sd": 12
+        },
+        "windMs": {
+          "mean": 3,
+          "sd": 1.5
+        },
         "rainChance": 0.25,
         "isNight": false
       }
     }
   ],
-  "events": ["half"],
+  "events": [
+    "half"
+  ],
   "venue": {
     "name": "焼津市内のハーフマラソンコース",
     "surface": "road",
@@ -31,27 +42,65 @@
   "course": {
     "distanceKm": 21.0975,
     "elevation": [
-      { "km": 0, "altitude": 5 },
-      { "km": 5, "altitude": 4 },
-      { "km": 10, "altitude": 6 },
-      { "km": 15, "altitude": 4 },
-      { "km": 21.0975, "altitude": 5 }
+      {
+        "km": 0,
+        "altitude": 5
+      },
+      {
+        "km": 5,
+        "altitude": 4
+      },
+      {
+        "km": 10,
+        "altitude": 6
+      },
+      {
+        "km": 15,
+        "altitude": 4
+      },
+      {
+        "km": 21.0975,
+        "altitude": 5
+      }
     ],
     "elevationEstimated": true,
     "description": "駿河湾沿いの焼津市内を走るほぼ平坦なロードコース。海沿いのため風の影響を受けやすい。2026年は関東学生対校の本大会（5月）より前に、焼津の市民マラソンと同じ日に行われた"
   },
   "heats": [
-    { "event": "half", "label": "1部", "targetTimeS": 3830, "fieldSize": 45 },
-    { "event": "half", "label": "2部", "targetTimeS": 3797, "fieldSize": 60 }
+    {
+      "event": "half",
+      "label": "1部",
+      "targetTimeS": 3830,
+      "fieldSize": 45
+    },
+    {
+      "event": "half",
+      "label": "2部",
+      "targetTimeS": 3797,
+      "fieldSize": 60
+    }
   ],
   "entry": {
     "maxPerTeam": 3,
-    "note": "関東インカレのハーフマラソン。1部・2部・3部の大学ごとに順位と得点がつく。2025年までは5月の本大会の中で行われていた"
+    "note": "関東インカレのハーフマラソン。1部・2部・3部の大学ごとに順位と得点がつく。2025年までは5月の本大会の中で行われていた",
+    "region": "関東"
   },
   "sources": [
-    { "url": "https://hakonankit-fd.com/article/post-26247.html", "checkedAt": "2026-12-09", "note": "2026年4月5日、静岡県焼津市で焼津ハーフと同日開催。1部：1位61分23秒・2位63分50秒・8位64分32秒。2部：1位62分55秒・2位63分17秒・8位64分41秒。晴れて汗ばむ陽気" },
-    { "url": "https://hakonankit-fd.com/article/post-26489.html", "checkedAt": "2026-12-09", "note": "関東インカレ2026のハーフは4月5日に焼津ハーフと同日に実施済み、本大会は5月21〜24日" },
-    { "url": "https://hakonankit-fd.com/article/post-24750.html", "checkedAt": "2026-12-09", "note": "2025年（本大会内）1部ハーフ：1位61分14秒・2位64分16秒・8位65分13秒" }
+    {
+      "url": "https://hakonankit-fd.com/article/post-26247.html",
+      "checkedAt": "2026-12-09",
+      "note": "2026年4月5日、静岡県焼津市で焼津ハーフと同日開催。1部：1位61分23秒・2位63分50秒・8位64分32秒。2部：1位62分55秒・2位63分17秒・8位64分41秒。晴れて汗ばむ陽気"
+    },
+    {
+      "url": "https://hakonankit-fd.com/article/post-26489.html",
+      "checkedAt": "2026-12-09",
+      "note": "関東インカレ2026のハーフは4月5日に焼津ハーフと同日に実施済み、本大会は5月21〜24日"
+    },
+    {
+      "url": "https://hakonankit-fd.com/article/post-24750.html",
+      "checkedAt": "2026-12-09",
+      "note": "2025年（本大会内）1部ハーフ：1位61分14秒・2位64分16秒・8位65分13秒"
+    }
   ],
   "estimated": [
     "occurrences: 2026年の形式（4月上旬・焼津）を採用。今後も同じ形かは未確認",

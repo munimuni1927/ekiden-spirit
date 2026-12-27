@@ -16,11 +16,16 @@ import { useReady } from '../../lib/ready';
 import { navigate } from '../../lib/router';
 import { ABILITY_SHORT, evalRank } from '../../lib/successUi';
 import { showToast, useGame } from '../../store/gameStore';
+import { cardShareRequest, shareWho } from '../../share/build';
+import { ShareSheet, type ShareRequest } from '../../share/ShareSheet';
+import { IconShare } from '../../components/Icons';
+import { partsFromSeed } from '../../lib/face';
 
 export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialStep?: number }) {
   const [step, setStep] = useState(initialStep);
   const [card, setCard] = useState<ObCard | null>(null);
   const [shake, setShake] = useState(false);
+  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
   const finishGame = useGame((s) => s.finishGame);
   const done = useRef(false);
   const score = game.finalScore();
@@ -35,6 +40,20 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
     setCard(c);
     showToast('選手カードに保存しました');
   }, [step, finishGame, game]);
+
+  // 4年間のしめくくりに、カードのシェアを1回だけ自分から出す（閉じれば下のボタンからいつでも出せる）
+  const autoShared = useRef(false);
+  useEffect(() => {
+    if (!card || autoShared.current) return;
+    const t = window.setTimeout(
+      () => {
+        autoShared.current = true;
+        setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)));
+      },
+      animOff() ? 300 : 1400,
+    );
+    return () => window.clearTimeout(t);
+  }, [card, game]);
 
   // 総合評価の判子で 1 回揺れる
   useEffect(() => {
@@ -128,6 +147,10 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
           <div className="ending__cardwrap">
             <ObCardView card={card} />
           </div>
+          <button type="button" className="share-btn share-btn--inline share-btn--big" onClick={() => setShareReq(cardShareRequest(card, partsFromSeed(card.faceSeed ?? game.state.faceSeed)))}>
+            <IconShare size={22} />
+            この選手を画像でシェア
+          </button>
         </section>
       )}
 
@@ -143,6 +166,7 @@ export function Ending({ game, initialStep = 0 }: { game: SuccessGame; initialSt
         />
       )}
 
+      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
       <div className="ending__foot">
         {step < 3 ? (
           <>

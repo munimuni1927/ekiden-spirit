@@ -45,11 +45,23 @@ export const BALANCE = {
     marathonFadeFrom: 85,
     /**
      * 3000m障害の遅れ = steepleSlowBase − steepleSlowPerSkill × (越えるうまさ − 75)（下限 steepleSlowMin）。
-     * 日本記録で 3000m 7:38.98 と 3000m障害 8:03.43 の差が約5.3%
+     * 日本記録で 3000m 7:38.98 と 3000m障害 8:03.43 の差が約5.3%。能力がすべて100の選手（3000m は日本記録くらい）が
+     * 3000m障害でも日本記録くらいになるよう、越えるうまさ100で約6.5%（前は3.5%で、世界記録 7:52.11 より速かった。2026-12-25）
      */
-    steepleSlowBase: 0.055,
-    steepleSlowPerSkill: 0.0008,
-    steepleSlowMin: 0.03,
+    steepleSlowBase: 0.075,
+    steepleSlowPerSkill: 0.0004,
+    steepleSlowMin: 0.06,
+    /**
+     * 特殊能力が同時にいくつも効くときの重なり方：よい効果（速くなる・余力が減りにくい）は大きい順に並べ、
+     * 1つ目はそのまま、2つ目は stackDecay 倍、3つ目は stackDecay² 倍…と小さくして足す（悪い効果はそのまま掛ける）。
+     * 特殊能力を集めるほど速くはなるが、全部持っても現実の世界記録を大きくは超えないように（2026-12-25）
+     */
+    stackDecay: 0.4,
+    /**
+     * 「残り◯m で効く」特殊能力（ラストスパート・異次元の加速）は、短い種目では残り距離の spurtMaxShare（全体の割合）までにする。
+     * 1500m で「残り1000m」はレースの3分の2になってしまうため。5km 以上（駅伝の区間すべて）は変わらない
+     */
+    spurtMaxShare: 0.25,
     /** 調子（絶好調 2 〜 絶不調 -2）の速度補正 */
     conditionSpeed: { 2: 1.015, 1: 1.007, 0: 1, [-1]: 0.99, [-2]: 0.975 } as Record<number, number>,
   },
@@ -395,24 +407,50 @@ export const BALANCE = {
      * - expMul：練習の経験点の倍率（伸びしろ） / coachEval：監督の評価のはじめの足し算
      * - growth：伸び方の出やすさを上書き（無ければ growthWeights）
      * - shift：能力ごとの足し算（転向組はスピードが高くスタミナが低い）
+     * - rarity：経歴ガチャのレア度（SSR・SR・R・N。spec 6-17）。weight の合計が 1 になるようにする（SSR 8%・SR 25%・R 30%・N 37%）
+     * - special：入学したときから持っている特殊能力（高校時代に身につけたもの）
      */
     backgrounds: {
-      ihChamp: { weight: 0.07, abilityBonus: 13, expMul: 0.9, coachEval: 15, growth: { early: 0.55, normal: 0.35, late: 0.1 } },
-      national: { weight: 0.2, abilityBonus: 6, expMul: 1, coachEval: 5 },
-      prefecture: { weight: 0.4, abilityBonus: 0, expMul: 1, coachEval: 0 },
-      unknown: { weight: 0.23, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
-      convert: { weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+      ihChamp: { rarity: 'SSR', weight: 0.05, abilityBonus: 13, expMul: 0.9, coachEval: 15, special: 'last_spurt', growth: { early: 0.55, normal: 0.35, late: 0.1 } },
+      ekidenAce: {
+        rarity: 'SSR',
+        weight: 0.03,
+        abilityBonus: 10,
+        expMul: 0.95,
+        coachEval: 12,
+        special: 'road_master',
+        shift: { stamina: 3, stability: 4 },
+        growth: { early: 0.35, normal: 0.45, late: 0.2 },
+      },
+      national: { rarity: 'SR', weight: 0.17, abilityBonus: 6, expMul: 1, coachEval: 5 },
+      mountain: {
+        rarity: 'SR',
+        weight: 0.08,
+        abilityBonus: 1,
+        expMul: 1.05,
+        coachEval: 0,
+        special: 'hill_climber',
+        shift: { uphill: 12, downhill: 4, coldTolerance: 5 },
+        growth: { early: 0.15, normal: 0.45, late: 0.4 },
+      },
+      convert: { rarity: 'R', weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+      unknown: { rarity: 'R', weight: 0.2, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
+      prefecture: { rarity: 'N', weight: 0.37, abilityBonus: 0, expMul: 1, coachEval: 0 },
     } as Record<
-      'ihChamp' | 'national' | 'prefecture' | 'unknown' | 'convert',
+      'ihChamp' | 'ekidenAce' | 'national' | 'mountain' | 'convert' | 'unknown' | 'prefecture',
       {
+        rarity: 'SSR' | 'SR' | 'R' | 'N';
         weight: number;
         abilityBonus: number;
         expMul: number;
         coachEval: number;
+        special?: string;
         growth?: Record<'early' | 'normal' | 'late', number>;
-        shift?: Partial<Record<'speed' | 'stamina' | 'guts', number>>;
+        shift?: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment' | 'heatTolerance' | 'coldTolerance', number>>;
       }
     >,
+    /** 経歴ガチャ：育成を始めるときに無料で引ける回数（広告を見ると1回ずつ増える。ads.dailyLimit.profile_draw） */
+    profileFreeDraws: 2,
     /** 絆の段階の境目（画面の表示用。これ以上で 1・2・3 段階目） */
     bondStages: [20, 50, 80] as readonly number[],
     /** 1ターンに練習へ顔を出す仲間の数 */
@@ -531,6 +569,10 @@ export const BALANCE = {
       stamina_recover: 3,
       meet_bonus: 3,
       ending_bonus: 1,
+      /** 経歴ガチャをもう1回引く */
+      profile_draw: 5,
+      /** スカウト（常設のガチャ）を1回引く */
+      runner_draw: 3,
     } as Record<string, number>,
     /** 体力の回復量 */
     staminaRecover: 30,
@@ -591,7 +633,7 @@ export const BALANCE = {
     /** 個人種目（1500m〜マラソン。spec 6-10） */
     solo: {
       /** 1レースの人数（自分＋ほかの人の選手＋架空の選手） */
-      field: { m1500: 12, m3000: 14, m3000sc: 14, m5000: 20, m10000: 24, half: 30, marathon: 30 } as Record<string, number>,
+      field: { m1500: 12, m3000: 14, m3000sc: 14, m5000: 20, m10000: 24, half: 30, marathon: 30, yama: 20 } as Record<string, number>,
       /** 相手にするほかの人の選手の数の上限（残りは架空の選手） */
       opponents: 9,
       /** 架空の選手の能力の目安（いちばん強い人〜いちばん弱い人。間は等しく分ける） */
@@ -612,7 +654,7 @@ export const BALANCE = {
        * その種目の力 = 速さ × (1 − 重み) + 持久力 × 重み。短い種目はスピード型、長い種目はスタミナ型が強くなり、
        * 持っているカードの中で種目ごとに出番が変わる（駅伝の計算は今までどおり）
        */
-      staminaWeight: { m1500: 0.1, m3000: 0.25, m3000sc: 0.3, m5000: 0.4, m10000: 0.55, half: 0.7, marathon: 0.85 } as Record<string, number>,
+      staminaWeight: { m1500: 0.1, m3000: 0.25, m3000sc: 0.3, m5000: 0.4, m10000: 0.55, half: 0.7, marathon: 0.85, yama: 0.7 } as Record<string, number>,
       /** 前の選手について行こうとする確率（一斉スタートのふつうは sim.massStartFollowChance） */
       followChance: 0.95,
       /** 架空の選手の走力（速さと持久力の平均）のばらつき。小さいほど狙った強さに近い */
@@ -629,6 +671,8 @@ export const BALANCE = {
       /** 号砲の時刻（観戦の時計）：トラック・道路 */
       clockTrack: '19:00',
       clockRoad: '09:00',
+      /** 山上り（新春イベント）の号砲：箱嶺の1日目の山上りの区間がはじまるころ */
+      clockHill: '11:20',
     },
   },
   /** 選手の「特徴」の札（一覧で選ぶときの目安。自分の平均よりこれだけ高い能力を得意とみなす） */
@@ -649,6 +693,100 @@ export const BALANCE = {
     selectedExp: 20,
     /** 世界大会でメダル（3位以内）を取ったときの経験点 */
     medalExp: 40,
+  },
+  /**
+   * スカウト（選手ガチャ。spec 6-19）：遊ぶとたまるスカウトpt（と広告・券）で引く。引いた選手はふつうの選手カードになる
+   * - 常設の「スカウトガチャ」と、期間限定のガチャ（src/data/scout/banners.json）。限定は1回の値段が高い
+   * - rarity：weight の合計を 1 に。mean は主な能力（スピード・スタミナ）の平均。育成でよく育てた選手（総合 85〜90）より少し下にして、育成の意味を残す
+   * - blue / goldChance：青特がつく数と金特の確率。types：選手のタイプ（能力のかたより。山上り型は上りが得意）
+   */
+  scout: {
+    rarity: {
+      SSR: { weight: 0.05, mean: 84, blue: 2, goldChance: 0.6 },
+      SR: { weight: 0.2, mean: 79, blue: 2, goldChance: 0.15 },
+      R: { weight: 0.35, mean: 74, blue: 1, goldChance: 0 },
+      N: { weight: 0.4, mean: 69, blue: 1, goldChance: 0 },
+    } as Record<'SSR' | 'SR' | 'R' | 'N', { weight: number; mean: number; blue: number; goldChance: number }>,
+    /** 青特が1つつく確率（blue の数だけくり返す） */
+    blueChance: 0.6,
+    /** 能力のばらつき（標準偏差） */
+    sd: 2.5,
+    types: {
+      climber: { weight: 0.3, shift: { uphill: 10, downhill: 2, speed: -1 } },
+      speed: { weight: 0.25, shift: { speed: 3, stamina: -2, downhill: 3 } },
+      stamina: { weight: 0.25, shift: { stamina: 3, speed: -2, guts: 3 } },
+      balance: { weight: 0.2, shift: { stability: 4, judgment: 4 } },
+    } as Record<'climber' | 'speed' | 'stamina' | 'balance', { weight: number; shift: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment', number>> }>,
+    /** 1回の値段（スカウトpt）：常設・期間限定 */
+    cost: { normal: 100, limited: 150 },
+    /** 10回まとめて引くと、この回数ぶん安い（10連 = 9回分の値段） */
+    tenDiscount: 1,
+    /** 10回まとめて引くと、このレア度以上が1人は必ず出る */
+    tenMin: 'SR' as 'SSR' | 'SR' | 'R' | 'N',
+    /** はじめての人は、10回まとめてが1回だけ無料（常設のガチャ） */
+    firstTenFree: true,
+    /** 期間限定のガチャの天井：この回数引くと、目玉の SSR を1人もらえる */
+    pity: 50,
+    /** 持てる選手カードの上限（セーブと引き継ぎコードが大きくなりすぎないように） */
+    cardLimit: 200,
+    /** 選手を引退させる（カードを消す）ともどるスカウトpt */
+    retireRefund: 10,
+    /** スカウトpt のもらい方 */
+    points: {
+      /** ログインボーナス（日本時間で1日1回）：1〜7日目。0 の日は経歴ガチャの券1枚（＝スカウト1回券）。7日でひとまわり。休んでもリセットしない */
+      login: [30, 30, 50, 30, 30, 50, 0] as readonly number[],
+      /** 実績を1つ達成：ふつう・かくし（1.5 にする前に達成していたぶんも、はじめにまとめてもらえる） */
+      achievement: 50,
+      achievementHidden: 150,
+      /** 育成を終えたとき（評価のランク → pt。無いランクは other） */
+      successEnd: { S: 300, A: 250, B: 200, C: 150, other: 100 } as Record<string, number>,
+      /** 監督モードの1年を終えた（ふり返りを閉じた）とき */
+      managerYear: 100,
+      /** オンラインで公式記録を送ったとき（1日 onlinePerDay 回まで） */
+      online: 20,
+      onlinePerDay: 3,
+      /** OB駅伝を走ったとき（1日 obPerDay 回まで） */
+      ob: 30,
+      obPerDay: 1,
+    },
+  },
+  /**
+   * 期間限定のイベント（spec 6-18）。時刻は日本時間。来年も開くときは、ここの日付と id を変える
+   */
+  events: {
+    /** 新春イベント：山上りタイムアタック・箱嶺の順位予想・お年玉 */
+    newyear: {
+      /** イベントの ID（セーブと、山上りのランキングの名前に使う） */
+      id: '2027ny',
+      /** イベントの年度（4月始まり。2026 = 2027年1月）。山上りタイムアタックのレースの年度に使う */
+      season: 2026,
+      /** 山上りタイムアタックを走れる期間（to の時刻になったら終わり） */
+      yamaFrom: '2026-12-26T00:00:00+09:00',
+      yamaTo: '2027-01-15T00:00:00+09:00',
+      /** 山上りの期間のランキングを見られる最後（期間が終わってから2週間） */
+      yamaShowUntil: '2027-01-29T00:00:00+09:00',
+      /** 順位予想の締め切り（箱嶺の1日目のスタート） */
+      predictClose: '2027-01-02T08:00:00+09:00',
+      /** 順位予想の答え合わせ（2日目が終わるころ） */
+      predictReveal: '2027-01-03T14:00:00+09:00',
+      /** 答え合わせを見られる最後 */
+      predictShowUntil: '2027-01-31T00:00:00+09:00',
+      /** お年玉を受け取れる期間（1日1回） */
+      otoshidamaFrom: '2027-01-01T00:00:00+09:00',
+      otoshidamaTo: '2027-01-08T00:00:00+09:00',
+      /** お年玉でもらえる経歴ガチャの券（1日目＝元日・2日目…）。足りない日は最後の数 */
+      otoshidamaTickets: [3, 1, 1, 1, 1, 1, 1],
+      /**
+       * 順位予想のごほうび（スカウト万能券＝どのスカウトでも1回引ける券）。
+       * 予想は「1〜3位」と、続けて選べば「総合順位ぜんぶ（20校）」。
+       * - predictPlaceWild：1位・2位・3位がそれぞれ当たったときの枚数（当たった分を足す）
+       * - predictPerfectWild：1〜3位が3つとも順番どおり当たったときに、さらに足す枚数（1〜3位だけで最大 3+2+2+3 = 10枚）
+       * - predictAllWild：総合順位を20校ぜんぶ当てたときの合計の枚数（1〜3位の分も入れて20枚）
+       */
+      predictPlaceWild: [3, 2, 2],
+      predictPerfectWild: 3,
+      predictAllWild: 20,
+    },
   },
 } as const;
 

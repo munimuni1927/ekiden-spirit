@@ -6,10 +6,11 @@ import type { EkidenDayViewer } from '../src/core/race/viewer';
 import { buildSoloSession, replaySolo, soloEntrantOf, soloReportOf, type SoloReport, type SoloTicket } from '../src/core/online/solo';
 import { SOLO_EVENTS, soloEvent, soloPredict } from '../src/core/race/solo';
 import { parseSoloTicket, parseTicket } from '../src/core/services/online';
+import { SIM_VERSION } from '../src/core/online/version';
 import { generateRoster } from '../src/core/teams/generate';
 import { NG_WORDS, OB_TEAM, SPECIALS } from '../src/data';
 import { WORLD } from '../src/data/world';
-import { handleOnline, type ApiContext } from '../server/online/api';
+import { handleOnline, K, UPDATE_REQUIRED_MESSAGE, type ApiContext } from '../server/online/api';
 import { createContext } from '../server/online/node';
 import { MemoryStore } from '../server/online/store';
 
@@ -127,8 +128,38 @@ describe('オンライン駅伝：API', () => {
     const ctx = { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };
     return { ctx, clock };
   }
-  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, body, '1.2.3.4');
+  // 端末と同じく、計算の版をつけて送る（HttpOnlineService）
+  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
+
+  it('新春イベントの順位予想の答え：入れる前は null、入れたら大学 ID の並び。古い端末でも読める', async () => {
+    const { ctx } = setup();
+    const before = await handleOnline(ctx, 'event', { id: '2027ny' });
+    expect(before.status).toBe(200);
+    expect((before.body as { hakone: unknown }).hakone).toBeNull();
+    await ctx.store.set(K.eventHakone('2027ny'), JSON.stringify(['aoyama', 'komazawa', 'toyo']));
+    const after = await call(ctx, 'event', { id: '2027ny' });
+    expect((after.body as { hakone: unknown }).hakone).toEqual(['aoyama', 'komazawa', 'toyo']);
+    expect((await call(ctx, 'event', { id: '../x' })).status).toBe(400);
+  });
+
+  it('計算の版：古い端末（版なし・古い版）はレースを始められず、更新をうながす文が返る。ランキングと登録は使える', async () => {
+    const { ctx } = setup();
+    const raw = (action: string, body: object) => handleOnline(ctx, action, body, '1.2.3.4');
+    expect((await raw('register', { ...id(1), team: { name: '古いOB', runners: sampleRunners('old', 80) } })).status).toBe(200);
+    for (const action of ['start', 'submit', 'solostart', 'solosubmit']) {
+      const old = await raw(action, { ...id(1) });
+      expect(old.status).toBe(426);
+      expect(old.body).toMatchObject({ error: 'update_required', message: UPDATE_REQUIRED_MESSAGE });
+      expect((await raw(action, { ...id(1), simV: SIM_VERSION - 1 })).status).toBe(426);
+      // 端末のほうが新しい（サーバーの更新が遅れている）
+      expect((await raw(action, { ...id(1), simV: SIM_VERSION + 1 })).body).toMatchObject({ error: 'server_old' });
+    }
+    expect((await raw('ranking', { cupId: null, pid: null })).status).toBe(200);
+    expect((await raw('status', {})).status).toBe(200);
+    // 今の版ならレースを始められる
+    expect((await call(ctx, 'start', { ...id(1), blocked: [] })).status).toBe(200);
+  });
 
   it('登録 → 出走券 → 再現した記録がランキングに載る。同じ券は2回使えない・書きかえた券はだめ', async () => {
     const { ctx } = setup();
@@ -197,7 +228,8 @@ describe('オンライン駅伝：個人種目', () => {
     const clock = { t: Date.UTC(2026, 11, 10, 3) };
     return { ...createContext(new MemoryStore(() => clock.t), 'test-secret'), now: () => clock.t };
   }
-  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, body, '1.2.3.4');
+  // 端末と同じく、計算の版をつけて送る（HttpOnlineService）
+  const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = (n: number) => ({ pid: pidOf(n), secret: secretOf(n) });
 
   /** 端末で走る：途中でペースを上げ、残り1000m を切ったらスパート */
@@ -254,6 +286,21 @@ describe('オンライン駅伝：個人種目', () => {
       return r.ok ? r.timeS : 0;
     };
     expect(time('m3000sc')).toBeGreaterThan(time('m3000') * 1.02);
+  });
+
+  it('能力がすべて100で、よい特殊能力を全部持っても、操作なしなら現実の世界記録くらいまで（2026-12-25 の調整）', () => {
+    const good = SPECIALS.filter((s) => s.color !== 'red').map((s) => s.id);
+    const max = Object.fromEntries(Object.keys(sampleRunners('x', 80)[0].ability).map((k) => [k, 100])) as unknown as OnlineRunner['ability'];
+    const me = { teamId: 'on-max', teamName: 'max', color: '#f00', runner: { id: 'on-max~s', name: 'max', ability: max, specials: good } };
+    const time = (event: SoloTicket['event']) => {
+      const r = replaySolo(WORLD, { v: 1, kind: 'solo', runId: 'r', cupId: '2026-W50', event, pid: 'p', issuedAt: 0, me, opponents: [] }, { commands: [] });
+      return r.ok ? r.timeS : 0;
+    };
+    // 世界記録（2026年12月）：1500m 3:26.00、3000m障害 7:52.11、5000m 12:35.36、ハーフ 56:42
+    expect(time('m1500')).toBeGreaterThan(206 * 0.99);
+    expect(time('m3000sc')).toBeGreaterThan(472.11 * 0.99);
+    expect(time('m5000')).toBeGreaterThan(755.36 * 0.99);
+    expect(time('half')).toBeGreaterThan(3402 * 0.99);
   });
 
   it('API：個人の出走券 → 再現 → 種目ごとのランキング。駅伝の券とは取りかえられない', async () => {

@@ -8,6 +8,7 @@ import type { Ability, Condition } from '../../core/types/runner';
 import { EXP_KINDS, EXP_LABELS, type CompanionDef, type ExpKind } from '../../core/types/success';
 import { SUCCESS_DATA } from '../../data/success';
 import { SuccessGame as SG } from '../../core/success/game';
+import { selectionNamesFor } from '../../core/race/season';
 import { formatTime } from '../../core/runner/performance';
 import { textOn } from './color';
 import { partsFromCompanion, partsFromSeed, type FaceParts } from './face';
@@ -113,14 +114,15 @@ export function popOf(c: { text: string; good: boolean }, i: number): PopItem {
 
 // ---------------------------------------------------------------- 暦・予定
 
-export const RACE_NAMES = (): Record<RaceChoice, string> => {
+/** 大会の名前。region（自分の大学の地区）が関東以外なら、全日本の選考会はその地区の選考会の名前 */
+export const RACE_NAMES = (region?: string): Record<RaceChoice, string> => {
   const w = SUCCESS_DATA.world;
   return {
     hakone: w.hakone.names.short,
     izumo: w.izumo.names.short,
     zennihon: w.zennihon.names.short,
     'hakone-qualifier': w.hakoneQualifier.names.short,
-    'zennihon-kanto-selection': w.zennihonKantoSelection.names.short,
+    'zennihon-kanto-selection': selectionNamesFor(w, region ?? '関東').short,
     newyear: w.newyear?.names.short ?? '',
     'world-student': w.worldStudent?.names.short ?? '',
     'world-champs': w.worldChamps?.names.short ?? '',
@@ -138,7 +140,7 @@ export function plansAt(game: SuccessGame, turn: number): PlanItem[] {
   const probe = SG.load(SUCCESS_DATA, { ...game.state, turn });
   const out: PlanItem[] = [];
   const choice = probe.teamRaceChoice();
-  if (choice) out.push({ kind: 'race', name: RACE_NAMES()[choice] });
+  if (choice) out.push({ kind: 'race', name: RACE_NAMES(game.university.region)[choice] });
   const d = turnDate(turn, game.state.startYear);
   // 世界学生大会：出られる学年の夏に「代表なら」と出しておく（選ばれなかった年は出さない）
   const ws = SUCCESS_DATA.world.worldStudent;
@@ -147,7 +149,13 @@ export function plansAt(game: SuccessGame, turn: number): PlanItem[] {
     if ((ws.selection.grades ?? []).includes(grade) && game.state.world?.[`world-student:${d.year}`]?.selected !== false) out.push({ kind: 'race', name: `${ws.names.short}（代表なら）` });
   }
   if (d.month === 8) out.push({ kind: 'camp', name: '夏合宿' });
-  for (const m of meetsAt(SUCCESS_DATA.meets, d)) out.push({ kind: 'meet', name: m.meet.names.short });
+  // 地区の対校戦は、自分の大学の地区のものだけ
+  const region = game.university.region;
+  for (const m of meetsAt(
+    SUCCESS_DATA.meets.filter((x) => !x.entry.region || x.entry.region === region),
+    d,
+  ))
+    out.push({ kind: 'meet', name: m.meet.names.short });
   return out;
 }
 

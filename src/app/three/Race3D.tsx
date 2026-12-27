@@ -12,7 +12,7 @@ import type { CanvasLive } from '../canvas/CourseCanvas';
 import type { TeamInfo } from '../lib/teams';
 import { formatTime } from '../../core/runner/performance';
 import type { SceneryKind } from '../../core/types/data';
-import { buildPath, hash01, laneOf, pointAt, type CoursePath, type PathPoint } from './path';
+import { STEEPLE_JUMP, STEEPLE_LAP_M, STEEPLE_WATER_LAP_M, TRACK_LAP_M, buildPath, hash01, laneOf, pointAt, steepleJumpAt, steepleLift, trackPoint, type CoursePath, type PathPoint } from './path';
 import { BREATH_RUNNERS, BREATH_TEMP_C, CARS_OFF_AFTER_GATE_M, CARS_OFF_BEFORE_GATE_M, COACH_BEHIND_M, TV_AHEAD_M, makeBreath, makeConvoy, makeShadows, makeWeatherFx, sunAt } from './extras';
 import type { Directive } from '../../core/types/race';
 
@@ -42,7 +42,7 @@ type Shot = 'back' | 'side' | 'gate' | 'front' | 'heli' | 'coach';
  * hand 右手でタスキを前に差し出す（渡す）／walk 渡したあと歩く／bow 渡したあと頭を下げる／stand 立つ
  * cheer 両手を上げてゴールする／jump 両手を上げて跳ぶ（ゴールで迎える仲間）
  */
-type Pose = 'run' | 'brake' | 'wait' | 'reach' | 'hand' | 'walk' | 'bow' | 'stand' | 'cheer' | 'jump';
+type Pose = 'run' | 'brake' | 'wait' | 'reach' | 'hand' | 'walk' | 'bow' | 'stand' | 'cheer' | 'jump' | 'hurdle';
 /** おまかせ：中継所・ゴールの手前・後で据え置きにする距離（m）と、後ろ⇔横を切り替えるまで待つ時間（ms） */
 const GATE_CAM_BEFORE_M = 250;
 const GATE_CAM_AFTER_M = 10;
@@ -326,6 +326,8 @@ export function Race3D(props: Race3DProps) {
     const water = path.track ? null : buildWater(scene, path, course, keep);
     const confetti = makeConfetti(scene, keep);
     const runners = makeRunnerMeshes(scene, keep, propsRef.current.sash);
+    const splash = path.steeple.length > 0 ? makeSplash(scene, keep) : null;
+    const steeple = path.steeple.length > 0 ? buildSteeple(scene, path, keep) : null;
     const scenery = makeScenery(scene, keep, path.track);
     const backdrop = makeBackdrop(scene, keep, weather?.sky ?? 'sunny', skyColor);
     // 駅伝らしさ（4-9）：車列・雨や雪・白い息・日ざしの影
@@ -1041,6 +1043,8 @@ export function Race3D(props: Race3DProps) {
       let markers = 0;
       runners.begin();
       shadows.begin();
+      splash?.begin();
+      if (steeple) steeple.update(rows.reduce((lo, s) => Math.min(lo, smooth.get(keyOf(s))?.m ?? 0), Infinity));
       breath?.begin();
       let breaths = 0;
       for (const { s, o } of vis) {
@@ -1051,14 +1055,17 @@ export function Race3D(props: Race3DProps) {
         const ng = P.sash && !path.track ? gatesM.find((g) => g > o.m) : undefined;
         const handing = ng !== undefined && ng !== lastGateM && ng - o.m < HAND_M;
         const slope = (pointAt(path, o.m + 4).y - pointAt(path, o.m - 4).y) / 8 / ALT_SCALE;
+        // 3000m障害：障害・水濠の前後では跳ぶ（体を浮かせて、脚を前後に開く）。水濠に下りたら水しぶき
+        const jump = moving && path.steeple.length > 0 ? steepleJumpAt(path.steeple, o.m) : null;
+        if (splash && moving) splash.put(path, o.m, o.lat, keyOf(s));
         runners.put(
           p.x,
-          p.y,
+          p.y + (jump ? steepleLift(jump.t, jump.water) : 0),
           p.z,
           p.heading,
-          moving ? o.phase : 0,
+          jump ? jump.t : moving ? o.phase : 0,
           info.color,
-          o.speed === 0 && !s.finished && o.eng < 1 && simT > 0 ? 'stand' : handing ? 'hand' : s.braking ? 'brake' : 'run',
+          jump ? 'hurdle' : o.speed === 0 && !s.finished && o.eng < 1 && simT > 0 ? 'stand' : handing ? 'hand' : s.braking ? 'brake' : 'run',
           true,
           slope,
         );
@@ -1177,6 +1184,7 @@ export function Race3D(props: Race3DProps) {
       }
       runners.end();
       shadows.end();
+      splash?.end();
       breath?.end();
       marker.count = markers;
       marker.instanceMatrix.needsUpdate = true;
@@ -1623,6 +1631,117 @@ function buildGround(scene: THREE.Scene, path: CoursePath, course: ViewCourse, k
   for (const off of [-ROAD_HALF + 0.25, ROAD_HALF - 0.25]) scene.add(new THREE.Mesh(keep(ribbon(path, 0, end, 10, off - 0.08, off + 0.08, 0.02)), lam(0xf4f4f4)));
 }
 
+// ------------------------------------------------------------------ 3000m障害（障害と水濠）
+
+/** 障害の高さ（男子 0.914m）、横木の太さ、はば（内側の4レーンぶん）、水濠の長さ（3.66m） */
+const STEEPLE_H = 0.914;
+const STEEPLE_RAIL = 0.127;
+const STEEPLE_W = TRACK_LANE_W * 4 + 0.3;
+const STEEPLE_STRIPES = 8;
+const WATER_PIT_M = 3.66;
+
+/**
+ * 障害と水濠を置く。スタートからはじめて1周の線を通るまでの間にある障害は、本物と同じく、
+ * 全員が通りすぎてから出す（update に、いちばん後ろの選手の距離を渡す）
+ */
+function buildSteeple(scene: THREE.Scene, path: CoursePath, keep: <T extends { dispose(): void }>(x: T) => T): { update(lastM: number): void } {
+  const lam = (color: number) => keep(new THREE.MeshLambertMaterial({ color }));
+  const white = lam(0xf7f7f2);
+  const black = lam(0x1d1f24);
+  const post = lam(0x9aa0a8);
+  const seg = keep(new THREE.BoxGeometry(STEEPLE_W / STEEPLE_STRIPES, STEEPLE_RAIL, STEEPLE_RAIL));
+  const leg = keep(new THREE.BoxGeometry(0.09, STEEPLE_H - STEEPLE_RAIL, 0.09));
+  const foot = keep(new THREE.BoxGeometry(0.1, 0.06, 1.1));
+  const left = TRACK_IN - 0.15;
+  // スタートから、はじめて1周の線を通るまで（m）
+  const firstLine = (TRACK_LAP_M - path.lapStart) % TRACK_LAP_M;
+  const late: THREE.Group[] = [];
+  for (const l of STEEPLE_LAP_M) {
+    const p = trackPoint(l);
+    const grp = new THREE.Group();
+    // 横木：白と黒のしま
+    for (let i = 0; i < STEEPLE_STRIPES; i++) {
+      const m = new THREE.Mesh(seg, i % 2 === 0 ? white : black);
+      m.position.set(left + (STEEPLE_W / STEEPLE_STRIPES) * (i + 0.5), STEEPLE_H - STEEPLE_RAIL / 2, 0);
+      grp.add(m);
+    }
+    // 両はしの脚と、地面の足
+    for (const x of [left + 0.05, left + STEEPLE_W - 0.05]) {
+      const a = new THREE.Mesh(leg, post);
+      a.position.set(x, (STEEPLE_H - STEEPLE_RAIL) / 2, 0);
+      grp.add(a);
+      const f = new THREE.Mesh(foot, post);
+      f.position.set(x, 0.03, 0);
+      grp.add(f);
+    }
+    // 水濠：障害の先（前は −z）に水。障害に近いほうが深い色
+    if (l === STEEPLE_WATER_LAP_M) {
+      const pool = (from: number, to: number, color: number, y: number) => {
+        const w = new THREE.Mesh(keep(new THREE.PlaneGeometry(STEEPLE_W, to - from)), lam(color));
+        w.rotation.x = -Math.PI / 2;
+        w.position.set(left + STEEPLE_W / 2, y, -(from + to) / 2);
+        grp.add(w);
+      };
+      pool(0.1, WATER_PIT_M + 0.3, 0xe9eef2, 0.07);
+      pool(0.2, WATER_PIT_M * 0.55, 0x2f78c8, 0.08);
+      pool(WATER_PIT_M * 0.55, WATER_PIT_M + 0.2, 0x5aa9e6, 0.08);
+    }
+    grp.position.set(p.x, 0, p.z);
+    grp.rotation.y = -p.heading;
+    scene.add(grp);
+    // スタートと1周の線の間の障害（はじめの半端な周で通る所）
+    const fromStart = (((l - path.lapStart) % TRACK_LAP_M) + TRACK_LAP_M) % TRACK_LAP_M;
+    if (fromStart < firstLine) {
+      grp.visible = false;
+      late.push(grp);
+    }
+  }
+  return {
+    update(lastM) {
+      const show = lastM > firstLine + 2;
+      for (const g of late) g.visible = show;
+    },
+  };
+}
+
+/** 水しぶき：水濠に下りた選手の足もとに、白い粒が輪になって飛ぶ */
+const SPLASH_DROPS = 10;
+const SPLASH_RUNNERS = 8;
+const SPLASH_M = 2.8;
+function makeSplash(scene: THREE.Scene, keep: <T extends { dispose(): void }>(x: T) => T) {
+  const im = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.06, 6, 4)), keep(new THREE.MeshLambertMaterial({ color: 0xeaf6ff })), SPLASH_DROPS * SPLASH_RUNNERS);
+  im.frustumCulled = false;
+  im.count = 0;
+  scene.add(im);
+  const m4 = new THREE.Matrix4();
+  let n = 0;
+  return {
+    begin() {
+      n = 0;
+    },
+    put(path: CoursePath, m: number, lat: number, key: string) {
+      if (n + SPLASH_DROPS > SPLASH_DROPS * SPLASH_RUNNERS) return;
+      const c = path.steeple.find((x) => x.water && m >= x.m + STEEPLE_JUMP.water.after - 0.3 && m <= x.m + STEEPLE_JUMP.water.after + SPLASH_M);
+      if (!c) return;
+      const land = c.m + STEEPLE_JUMP.water.after - 0.3;
+      const u = (m - land) / (SPLASH_M + 0.3);
+      for (let i = 0; i < SPLASH_DROPS; i++) {
+        const h = hash01(`${key}:sp${i}`);
+        const a = ((i + h) / SPLASH_DROPS) * Math.PI * 2;
+        const r = 0.15 + 0.9 * u * (0.7 + 0.6 * h);
+        const p = pointAt(path, land + Math.cos(a) * r * 0.6, lat + Math.sin(a) * r);
+        const s = Math.max(0.2, 1 - u);
+        m4.makeScale(s, s, s).setPosition(p.x, 0.1 + 0.6 * Math.sin(Math.PI * u) * (0.6 + 0.4 * h), p.z);
+        im.setMatrixAt(n++, m4);
+      }
+    },
+    end() {
+      im.count = n;
+      im.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 /** 文字の看板（キャンバスに書いて板に貼る） */
 function banner(text: string, keep: <T extends { dispose(): void }>(x: T) => T, w = 7, h = 1.1): THREE.Mesh {
   const cv = document.createElement('canvas');
@@ -1914,7 +2033,10 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
       // 坂：上りは前に傾けて歩幅を小さく、下りは体を起こして歩幅を大きく
       const g = running ? Math.max(-0.1, Math.min(0.1, slope)) : 0;
       const amp = amp0 * (1 - g * 2.5);
-      const lean = lean0 - g * 2.2;
+      // 障害を越える（hurdle）：phase は跳ぶ進み具合（0〜1）。hs は空中でいちばん大きくなる
+      const hurdle = pose === 'hurdle';
+      const hs = hurdle ? Math.sin(Math.PI * Math.max(0, Math.min(1, phase))) : 0;
+      const lean = lean0 - g * 2.2 - hs * 0.32;
       const swing = Math.sin(phase) * amp;
       // 上下の弾みは1歩ごと（1周期に2回）。着地の少しあとがいちばん低い
       const bounce = Math.abs(Math.cos(phase)) * bob;
@@ -1931,14 +2053,25 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
       // 脚：太ももは前に大きく・後ろに小さく振る。ひざは脚を後ろから前へ戻すときに大きく曲がる（かかとが上がる）
       for (const side of [-1, 1] as const) {
         const ph = side < 0 ? phase : phase + Math.PI;
-        const thigh = running || pose === 'walk' || pose === 'wait' || pose === 'cheer' ? FORWARD_BIAS * (amp / 0.6) + Math.sin(ph) * amp : Math.sin(ph) * amp;
-        const knee = running
-          ? KNEE_BASE + KNEE_KICK * (amp / 0.6) * Math.max(0, Math.cos(ph + Math.PI / 4))
-          : pose === 'walk'
-            ? 0.1 + 0.4 * Math.max(0, Math.cos(ph + Math.PI / 4))
-            : pose === 'jump'
-              ? 0.6 * bounceOf(phase)
-              : 0;
+        // 障害：左脚を前にまっすぐ振り上げ（踏み切りはひざを曲げて引き上げる）、右脚は後ろでひざをたたむ
+        const thigh = hurdle
+          ? side < 0
+            ? 0.2 + 1.25 * hs
+            : -0.25 - 0.35 * hs
+          : running || pose === 'walk' || pose === 'wait' || pose === 'cheer'
+            ? FORWARD_BIAS * (amp / 0.6) + Math.sin(ph) * amp
+            : Math.sin(ph) * amp;
+        const knee = hurdle
+          ? side < 0
+            ? 0.15 + 0.9 * (1 - hs)
+            : 0.4 + 1.4 * hs
+          : running
+            ? KNEE_BASE + KNEE_KICK * (amp / 0.6) * Math.max(0, Math.cos(ph + Math.PI / 4))
+            : pose === 'walk'
+              ? 0.1 + 0.4 * Math.max(0, Math.cos(ph + Math.PI / 4))
+              : pose === 'jump'
+                ? 0.6 * bounceOf(phase)
+                : 0;
         tmp.copy(at(side * 0.1, 0.9, 0)).multiply(rot.makeRotationX(thigh));
         set(side < 0 ? legL : legR, tmp);
         // すねはひざから後ろへ曲げる
@@ -1947,14 +2080,15 @@ function makeRunnerMeshes(scene: THREE.Scene, keep: <T extends { dispose(): void
       }
       // 両手を上げる：腕を前から頭の上まで回す（少し揺らす）
       const up = pose === 'cheer' || pose === 'jump' ? Math.PI - 0.35 + Math.sin(phase * 2) * 0.12 : null;
-      const armL0 = up ?? (pose === 'reach' ? -1.0 : pose === 'bow' || pose === 'stand' ? 0 : -swing * 0.9 - 0.5);
-      const armR0 = up ?? (pose === 'hand' ? 1.3 : pose === 'bow' || pose === 'stand' ? 0 : swing * 0.9 - 0.5);
+      // 障害：前に出した脚と反対の右腕を前へのばし、左腕は後ろへ引く
+      const armL0 = hurdle ? -0.5 - 0.3 * hs : (up ?? (pose === 'reach' ? -1.0 : pose === 'bow' || pose === 'stand' ? 0 : -swing * 0.9 - 0.5));
+      const armR0 = hurdle ? 0.6 + 0.8 * hs : (up ?? (pose === 'hand' ? 1.3 : pose === 'bow' || pose === 'stand' ? 0 : swing * 0.9 - 0.5));
       // 腕：走るときはひじを約90度曲げて、脚と逆に振る。手を伸ばす・上げるときはまっすぐ
-      const bent = (running && pose !== 'reach') || pose === 'walk' || pose === 'wait';
+      const bent = (running && pose !== 'reach') || pose === 'walk' || pose === 'wait' || hurdle;
       for (const side of [-1, 1] as const) {
         let a0 = side < 0 ? armL0 : armR0;
         if (bent) a0 = a0 * 0.75 + 0.35;
-        const elbow = bent && !(pose === 'hand' && side > 0) ? ELBOW_BEND : 0;
+        const elbow = bent && !(pose === 'hand' && side > 0) ? (hurdle && side > 0 ? ELBOW_BEND * (1 - 0.6 * hs) : ELBOW_BEND) : 0;
         tmp.copy(at(side * 0.28, 1.38, 0)).multiply(rot.makeRotationX(a0));
         set(side < 0 ? armL : armR, tmp);
         tmp.multiply(local.makeTranslation(0, -UPPER_ARM_M, 0)).multiply(rot.makeRotationX(elbow));
@@ -2002,6 +2136,7 @@ const POSE_SHAPE: Record<Pose, [number, number, number]> = {
   stand: [0, 0, 0],
   cheer: [0.45, 0.04, 0.05],
   jump: [0, 0.3, 0],
+  hurdle: [0, 0, -0.14],
 };
 
 // ------------------------------------------------------------------ 木・観客・家

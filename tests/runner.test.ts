@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { overallOf, rankOf } from '../src/core/runner/ability';
-import { flatTime, formatTime } from '../src/core/runner/performance';
-import { conditionMatches, evalRunningEffects, type EffectContext } from '../src/core/runner/specials';
+import { flatTime, formatTime, steepleSlow } from '../src/core/runner/performance';
+import { conditionMatches, evalRunningEffects, stackGains, type EffectContext } from '../src/core/runner/specials';
 import { altitudeAt, buildLegCourse, gradeSummary } from '../src/core/course/course';
 import { generateRoster } from '../src/core/teams/generate';
 import { NAMES, SPECIALS, SPECIALS_MAP, UNIVERSITIES } from '../src/data';
@@ -63,6 +63,39 @@ describe('特殊能力', () => {
     const eff = SPECIALS_MAP.get('mountain_child')!.effects;
     expect(evalRunningEffects(eff, ctx).speedMul).toBeGreaterThan(1);
     expect(evalRunningEffects(eff, { ...ctx, grade: -0.05 }).speedMul).toBe(1);
+  });
+
+  it('よい効果は重なるほど効きが小さくなる（1つだけなら今までどおり）。悪い効果はそのまま', () => {
+    expect(stackGains([0.02])).toBeCloseTo(0.02, 9);
+    expect(stackGains([])).toBe(0);
+    // 大きい順に 1倍・0.4倍・0.16倍
+    expect(stackGains([0.01, 0.045, 0.02])).toBeCloseTo(0.045 + 0.02 * 0.4 + 0.01 * 0.16, 9);
+    const near: EffectContext = { ...ctx, surface: 'track', remainingM: 500, legKm: 10 };
+    const one = evalRunningEffects(SPECIALS_MAP.get('hyper_kick')!.effects, near).speedMul;
+    expect(one).toBeCloseTo(1.045, 9);
+    const three = evalRunningEffects(
+      ['hyper_kick', 'last_spurt', 'track_master'].flatMap((id) => SPECIALS_MAP.get(id)!.effects),
+      near,
+    ).speedMul;
+    expect(three).toBeLessThan(1.045 * 1.02 * 1.015);
+    expect(three).toBeGreaterThan(one);
+    // 悪い効果は掛けたまま
+    const bad = evalRunningEffects([...SPECIALS_MAP.get('hyper_kick')!.effects, ...SPECIALS_MAP.get('uphill_weak')!.effects], { ...near, grade: 0.05 }).speedMul;
+    expect(bad).toBeCloseTo(1.045 * 0.98, 9);
+  });
+
+  it('「残り1000m」の効果は、短い種目では残り4分の1から（5km 以上は変わらない）', () => {
+    const w = { remainingMMax: 1000 };
+    expect(conditionMatches(w, { ...ctx, legKm: 1.5, remainingM: 900 })).toBe(false);
+    expect(conditionMatches(w, { ...ctx, legKm: 1.5, remainingM: 370 })).toBe(true);
+    expect(conditionMatches(w, { ...ctx, legKm: 5, remainingM: 990 })).toBe(true);
+    expect(conditionMatches(w, { ...ctx, legKm: 21, remainingM: 1001 })).toBe(false);
+  });
+
+  it('3000m障害：越えるうまさ100でも約6.5%遅れる（能力がすべて100で日本記録 8:03 くらい）', () => {
+    expect(steepleSlow({ uphill: 100, stability: 100 })).toBeCloseTo(0.065, 6);
+    expect(steepleSlow({ uphill: 50, stability: 50 })).toBeGreaterThan(0.08);
+    expect(steepleSlow({ uphill: 1, stability: 1 })).toBeLessThanOrEqual(0.105);
   });
 
   it('条件の判定', () => {

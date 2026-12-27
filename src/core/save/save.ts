@@ -2,6 +2,7 @@
  * セーブデータの形と読み書き。StorageService を通して保存する（localStorage を直接触らない）。
  */
 import type { AdRewardLedger } from '../ads/ledger';
+import type { AchievementSave } from '../achievements/achievements';
 import type { StorageService } from '../services/storage';
 import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
@@ -43,6 +44,71 @@ export interface SaveData {
   online?: OnlineSave;
   /** 自分で決めたチーム名（マイページ。OB駅伝のチーム名、オンライン駅伝のチーム名・個人種目の名前に使う） */
   teamName?: string;
+  /** 実績・称号・図鑑（spec 6-13） */
+  achievements?: AchievementSave;
+  /** 引いている途中の経歴ガチャ（spec 6-17）。育成を始めると消す。画面を出入りしても回数が戻らないようにセーブに置く */
+  profileGacha?: ProfileGachaSave;
+  /** 経歴ガチャの券（お年玉・順位予想のごほうび。spec 6-18）。経歴ガチャ・選手ガチャの無料・広告の回数を使い切ったあと、1枚で1回引ける。育成を始めても消えない */
+  gachaTickets?: number;
+  /** 期間限定のイベントの記録（イベントの ID → 中身。spec 6-18） */
+  events?: Record<string, EventSave>;
+  /** スカウト（選手ガチャ）とスカウトpt（spec 6-19） */
+  scout?: ScoutSave;
+}
+
+/** スカウト（選手ガチャ）とスカウトpt の記録（spec 6-19） */
+export interface ScoutSave {
+  /** 乱数のもと（i 回目の結果は `${base}:${バナーID}:${i}`） */
+  base: string;
+  /** スカウトpt */
+  pt: number;
+  /** バナーごとの引いた回数（次に引くのは used 回目） */
+  used: Record<string, number>;
+  /** 期間限定のバナーの天井のカウント（もらうと pity 回へる）と、もらった目玉の選手の数 */
+  pity: Record<string, number>;
+  pityTaken: Record<string, number>;
+  /** はじめての10連（無料）を使った */
+  firstTen?: boolean;
+  /** ログインボーナス：最後に受け取った日（日本時間の YYYY-MM-DD）と、受け取った回数（7日でひとまわり） */
+  login?: { day: string; count: number };
+  /** スカウトpt を払った実績の ID */
+  achPaid?: string[];
+  /** 今日の、遊んでもらった回数（日が変わると数え直す） */
+  daily?: { day: string; online: number; ob: number };
+  /** スカウトpt を払った監督モードの年（`${シード}:${年}`） */
+  mgrPaid?: string[];
+  /** 引退でスカウトpt をもどしたカードの ID（同じカードを引き継ぎなどで戻して、何度ももらえないように） */
+  retired?: string[];
+  /** 育成を終えたごほうびを払ったカードの ID（結果の画面に戻って、2回もらえないように） */
+  endPaid?: string[];
+  /** スカウト万能券（どのスカウトでも1回引ける。順位予想のごほうび） */
+  wild?: number;
+}
+
+/** 期間限定のイベント（新春イベント）の記録 */
+export interface EventSave {
+  /** 箱嶺の順位予想：1位・2位・3位の大学 ID と、予想した日時（ISO） */
+  predict?: { picks: string[]; at: string };
+  /** 答え合わせを見た（このあとは予想を変えられない） */
+  predictSeen?: boolean;
+  /** 順位予想の答え（サーバーから受け取った実際の総合順位）。一度受け取ったら取っておく */
+  predictTop?: string[];
+  /** 順位予想のごほうびを受け取った */
+  predictRewarded?: boolean;
+  /** お年玉を受け取った日（日本時間の YYYY-MM-DD） */
+  otoshidama?: string[];
+}
+
+/** 経歴ガチャの途中経過。i 回目の結果は rollProfile(`${base}:${i}`) で決まる */
+export interface ProfileGachaSave {
+  /** 乱数のもと */
+  base: string;
+  /** 引いた回数 */
+  used: number;
+  /** 広告で増えた回数 */
+  bonus: number;
+  /** 選んでいる結果の番号（0 から） */
+  pick: number;
 }
 
 /** オンラインの自己ベストを数える種目（駅伝と個人の7種目） */

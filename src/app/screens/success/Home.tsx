@@ -210,11 +210,7 @@ export function Home(p: HomeProps) {
         <StaminaGauge value={st.stamina} cost={preview && preview.staminaDelta < 0 ? -preview.staminaDelta : 0} gain={preview && preview.staminaDelta > 0 ? preview.staminaDelta : 0} />
         <div className="status__row">
           <CondMeter cond={player.condition} />
-          {game.injured ? (
-            <span className="chip chip--injury">怪我 あと{player.injury!.weeksLeft}ターン</span>
-          ) : (
-            <span className="status__ok">怪我 なし</span>
-          )}
+          {game.injured ? <span className="chip chip--injury">怪我 あと{player.injury!.weeksLeft}ターン</span> : <span className="status__ok">怪我 なし</span>}
         </div>
         <ExpWallet exp={st.exp} />
       </section>
@@ -237,7 +233,7 @@ export function Home(p: HomeProps) {
               <IconFlag size={28} />
               <div>
                 <small>今週は</small>
-                <b>{RACE_NAMES()[p.raceChoice!]}</b>
+                <b>{RACE_NAMES(game.university.region)[p.raceChoice!]}</b>
               </div>
             </div>
             <Button variant="primary" onClick={p.onRace} loading={p.loading}>
@@ -250,7 +246,7 @@ export function Home(p: HomeProps) {
           <>
             {racePassive && (
               <div className="race-pass">
-                <span>今回の{RACE_NAMES()[p.raceChoice!]}はメンバー外です</span>
+                <span>今回の{RACE_NAMES(game.university.region)[p.raceChoice!]}はメンバー外です</span>
                 <Button className="btn--small" onClick={p.onSpectate}>
                   応援に行く（観戦）
                 </Button>
@@ -269,19 +265,21 @@ export function Home(p: HomeProps) {
                         </span>
                       ))}
                     </span>
-                    <span className="pred__st">体力 {preview.staminaDelta > 0 ? '+' : '−'}{Math.abs(preview.staminaDelta)}</span>
+                    <span className="pred__st">
+                      体力 {preview.staminaDelta > 0 ? '+' : '−'}
+                      {Math.abs(preview.staminaDelta)}
+                    </span>
                     {preview.injuryPct > 0 && riskOf(preview.injuryPct) !== 'none' && (
                       <span className="pred__inj">
-                        <IconWarn level={riskOf(preview.injuryPct) as 'mid' | 'high'} size={14} />怪我 {preview.injuryPct}%
+                        <IconWarn level={riskOf(preview.injuryPct) as 'mid' | 'high'} size={14} />
+                        怪我 {preview.injuryPct}%
                       </span>
                     )}
                     <Button className="btn--small pred__go" onClick={() => run(preview.id)} disabled={!!game.trainingBlocked(preview.id)}>
                       決定
                     </Button>
                   </div>
-                  {preview.companions.length > 0 && (
-                    <div className="pred__mates">{preview.companions.map((c) => game.companionDef(c)?.name.split(' ')[0]).join('・')}と一緒　友情ボーナス</div>
-                  )}
+                  {preview.companions.length > 0 && <div className="pred__mates">{preview.companions.map((c) => game.companionDef(c)?.name.split(' ')[0]).join('・')}と一緒　友情ボーナス</div>}
                 </>
               ) : sel === 'meet' ? (
                 <div className="pred__row">
@@ -297,22 +295,18 @@ export function Home(p: HomeProps) {
             </div>
             <div className="cmds" role="group" aria-label="練習">
               {TRAINING_IDS.map((id) => (
-                <TrainButton
-                  key={id}
-                  game={game}
-                  id={id}
-                  pv={previews.get(id)!}
-                  selected={sel === id}
-                  blocked={game.trainingBlocked(id)}
-                  onTap={() => tapCommand(id)}
-                />
+                <TrainButton key={id} game={game} id={id} pv={previews.get(id)!} selected={sel === id} blocked={game.trainingBlocked(id)} onTap={() => tapCommand(id)} />
               ))}
               <MeetButton selected={sel === 'meet'} reason={meetNone} onTap={() => tapCommand('meet')} />
             </div>
           </>
         )}
 
-        {phase === 'running' && <div className="running-note" role="status">トレーニング中…</div>}
+        {phase === 'running' && (
+          <div className="running-note" role="status">
+            トレーニング中…
+          </div>
+        )}
 
         {phase === 'result' && outcome && (
           <section className="result-panel">
@@ -396,35 +390,23 @@ export function CompanionFace({ game, id, size }: { game: SuccessGame; id: strin
   const def = game.companionDef(id);
   if (!def) return null;
   const stage = bondStage(game.bondOf(id));
-  return (
-    <FaceBox
-      parts={companionPartsOf(def)}
-      uniform={uniformOf(game)}
-      size={size}
-      ring={`--c-bond-${stage}`}
-      mark={stage === 3 ? <IconKnot size={size === 'xs' ? 12 : 16} /> : undefined}
-    />
-  );
+  return <FaceBox parts={companionPartsOf(def)} uniform={uniformOf(game)} size={size} ring={`--c-bond-${stage}`} mark={stage === 3 ? <IconKnot size={size === 'xs' ? 12 : 16} /> : undefined} />;
 }
 
-function TrainButton({
-  game,
-  id,
-  pv,
-  selected,
-  blocked,
-  onTap,
-}: {
-  game: SuccessGame;
-  id: TrainingId;
-  pv: TrainingPreview;
-  selected: boolean;
-  blocked: string | null;
-  onTap(): void;
-}) {
+function TrainButton({ game, id, pv, selected, blocked, onTap }: { game: SuccessGame; id: TrainingId; pv: TrainingPreview; selected: boolean; blocked: string | null; onTap(): void }) {
   const risk = id === 'rest' ? 'none' : riskOf(pv.injuryPct);
   const mates = pv.companions;
-  const reason = blocked ? (blocked.includes('怪我') ? '怪我中' : blocked.includes('大会') ? '大会の週' : blocked.includes('合宿') ? '合宿地を選ぼう' : blocked.includes('イベント') ? 'イベント中' : '今は不可') : null;
+  const reason = blocked
+    ? blocked.includes('怪我')
+      ? '怪我中'
+      : blocked.includes('大会')
+        ? '大会の週'
+        : blocked.includes('合宿')
+          ? '合宿地を選ぼう'
+          : blocked.includes('イベント')
+            ? 'イベント中'
+            : '今は不可'
+    : null;
   return (
     <div className="cmd-wrap">
       {mates.length > 0 && !blocked && (

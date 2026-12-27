@@ -24,6 +24,14 @@ import namesJson from './names/ja.json';
 import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
 import soloRecordsJson from './online/records.json';
+import achievementsJson from './achievements.json';
+import newsJson from './news.json';
+import hakone2027Json from './events/hakone-2027.json';
+import type { PredictField } from '../core/events/newyear';
+import scoutBannersJson from './scout/banners.json';
+import intlNamesJson from './names/international.json';
+import type { IntlNamePool, ScoutBanner } from '../core/gacha/scout';
+import type { AchEventDef, AchievementDef } from '../core/achievements/achievements';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
 
@@ -65,6 +73,10 @@ export const WORLD_TEAMS: University[] = [...new Map([...worldTeams(WORLD_RACES.
 export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM, ...WORLD_TEAMS].map((u) => [u.id, u]));
 
 export const NAMES: NamePool = namesJson as unknown as NamePool;
+/** 留学生の名前を作る音（スカウトの留学生ガチャ） */
+export const INTL_NAMES: IntlNamePool = intlNamesJson as unknown as IntlNamePool;
+/** スカウト（選手ガチャ）の種類。先頭が常設（spec 6-19） */
+export const SCOUT_BANNERS: ScoutBanner[] = (scoutBannersJson as unknown as { banners: ScoutBanner[] }).banners;
 
 export const COMMENTARY: CommentaryTemplates = commentaryJson as unknown as CommentaryTemplates;
 
@@ -73,3 +85,29 @@ export const NG_WORDS: string[] = (ngWordsJson as { words: string[] }).words;
 
 /** オンラインの個人種目の目安の記録（種目 ID → 日本記録・学生記録の秒） */
 export const SOLO_RECORDS: Record<string, { nr?: number; student?: number }> = (soloRecordsJson as { records: Record<string, { nr?: number; student?: number }> }).records;
+
+/** 実績・称号（spec 6-13） */
+export const ACHIEVEMENTS: AchievementDef[] = (achievementsJson as unknown as { achievements: AchievementDef[] }).achievements;
+/** 期間限定の実績のイベント（新しい順に並べて見せる） */
+export const ACH_EVENTS: AchEventDef[] = (achievementsJson as unknown as { events: AchEventDef[] }).events;
+
+/** アプリを開いたときに出す更新内容のお知らせ（spec 6-21） */
+export interface NewsData {
+  id: string;
+  title: string;
+  items: NewsItem[];
+}
+export interface NewsItem {
+  title: string;
+  text: string;
+  /** 見出しの横の札（例「期間限定」「NEW」） */
+  tag?: string;
+  /** 目立たせる項目の色（newyear＝紅、scout＝金、share＝青） */
+  tone?: 'newyear' | 'scout' | 'share';
+  /** 「見てみる」で開く画面 */
+  route?: 'event' | 'scout' | 'cards';
+}
+export const NEWS: NewsData = newsJson as NewsData;
+
+/** 新春イベントの順位予想：実際の大会の出場校（名前はもじる。spec 6-18） */
+export const PREDICT_FIELD: PredictField = hakone2027Json as unknown as PredictField;

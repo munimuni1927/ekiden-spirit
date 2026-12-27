@@ -19,7 +19,8 @@ import { SxHeader } from "../components/success/Rows";
 import { useReady } from "../lib/ready";
 import { navigate } from "../lib/router";
 import { registerEntry, sessionKey } from "../lib/sessions";
-import { useGame } from "../store/gameStore";
+import { showToast, useGame } from "../store/gameStore";
+import { canAddIntl, oneIntl } from "../lib/intl";
 
 /** チームを組むのに要るカードの枚数（ニューイヤー駅伝は7区間） */
 export const OB_MIN = RACES.newyear.sections.length;
@@ -44,8 +45,9 @@ export function ObEkidenScreen() {
       ),
     [save.obCards],
   );
+  // 留学生は1チーム1人まで（spec 6-19）
   const [ids, setIds] = useState<string[]>(() =>
-    cards.slice(0, OB_MAX).map((c) => c.id),
+    oneIntl(cards.map((c) => c.id), cards).slice(0, OB_MAX),
   );
   const [loading, setLoading] = useState(false);
   useReady(!loading);
@@ -55,13 +57,15 @@ export function ObEkidenScreen() {
     Math.round(race.sections.reduce((s, x) => s + x.distanceKm, 0) * 10) / 10;
 
   const toggle = (id: string) =>
-    setIds((cur) =>
-      cur.includes(id)
-        ? cur.filter((x) => x !== id)
-        : cur.length >= OB_MAX
-          ? cur
-          : [...cur, id],
-    );
+    setIds((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      if (cur.length >= OB_MAX) return cur;
+      if (!canAddIntl(cur, id, cards)) {
+        showToast("留学生は1チーム1人までです");
+        return cur;
+      }
+      return [...cur, id];
+    });
 
   /** trial = お試し：カードのかわりに見本のOBチーム（架空の選手）で走る。戦績には残さない */
   const start = (trial = false) => {

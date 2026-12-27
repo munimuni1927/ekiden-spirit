@@ -1,0 +1,203 @@
+{
+  "note": "新春イベントの順位予想（spec 6-18）。実際の第103回の大会（2027年1月2日・3日）の出場校を、名前をもじって出す：大会名は「H根駅伝」、大学名は最初の1文字だけローマ字の頭文字にする（実在の名前そのものは使わない）。関東学生連合はオープン参加（順位がつかない）なので予想に入れない。答え（実際の結果）はオンラインのサーバーから受け取る（キー ek:event:2027ny:hakone、spec 6-18）",
+  "eventId": "2027ny",
+  "raceName": "H根駅伝",
+  "edition": 103,
+  "teams": [
+    {
+      "id": "aoyama",
+      "name": "A山学院大学",
+      "short": "A山学院",
+      "prev": 1,
+      "color": "#00a95f",
+      "colorName": "フレッシュグリーン"
+    },
+    {
+      "id": "kokugakuin",
+      "name": "K學院大学",
+      "short": "K學院",
+      "prev": 2,
+      "color": "#1a1a1a",
+      "colorName": "黒"
+    },
+    {
+      "id": "juntendo",
+      "name": "J天堂大学",
+      "short": "J天堂",
+      "prev": 3,
+      "color": "#0054a6",
+      "colorName": "青・白",
+      "color2": "#ffffff"
+    },
+    {
+      "id": "waseda",
+      "name": "W稲田大学",
+      "short": "W稲田",
+      "prev": 4,
+      "color": "#8e1b2b",
+      "colorName": "臙脂"
+    },
+    {
+      "id": "chuo",
+      "name": "C央大学",
+      "short": "C央",
+      "prev": 5,
+      "color": "#e60012",
+      "colorName": "赤・白",
+      "color2": "#ffffff"
+    },
+    {
+      "id": "komazawa",
+      "name": "K澤大学",
+      "short": "K澤",
+      "prev": 6,
+      "color": "#7d5fb2",
+      "colorName": "藤色"
+    },
+    {
+      "id": "josai",
+      "name": "J西大学",
+      "short": "J西",
+      "prev": 7,
+      "color": "#f5c400",
+      "colorName": "黄色"
+    },
+    {
+      "id": "soka",
+      "name": "S価大学",
+      "short": "S価",
+      "prev": 8,
+      "color": "#d7001a",
+      "colorName": "赤・青",
+      "color2": "#1d3f98"
+    },
+    {
+      "id": "teikyo",
+      "name": "T京大学",
+      "short": "T京",
+      "prev": 9,
+      "color": "#e83820",
+      "colorName": "ファイアーレッド"
+    },
+    {
+      "id": "nihon",
+      "name": "N本大学",
+      "short": "N本",
+      "prev": 10,
+      "color": "#ef86b6",
+      "colorName": "ピンク"
+    },
+    {
+      "id": "toyo",
+      "name": "T洋大学",
+      "short": "T洋",
+      "qual": 1,
+      "color": "#17184b",
+      "colorName": "鉄紺"
+    },
+    {
+      "id": "chuogakuin",
+      "name": "C央学院大学",
+      "short": "C央学院",
+      "qual": 2,
+      "color": "#f5d000",
+      "colorName": "黄色・紫",
+      "color2": "#6b2c91"
+    },
+    {
+      "id": "tokai",
+      "name": "T海大学",
+      "short": "T海",
+      "qual": 3,
+      "color": "#0068b7",
+      "colorName": "青"
+    },
+    {
+      "id": "senshu",
+      "name": "S修大学",
+      "short": "S修",
+      "qual": 4,
+      "color": "#ffffff",
+      "colorName": "白・緑",
+      "color2": "#00873c"
+    },
+    {
+      "id": "tokyonogyo",
+      "name": "T京農業大学",
+      "short": "T京農業",
+      "qual": 5,
+      "color": "#42602d",
+      "colorName": "松葉緑"
+    },
+    {
+      "id": "yamanashigakuin",
+      "name": "Y梨学院大学",
+      "short": "Y梨学院",
+      "qual": 6,
+      "color": "#5bbbe8",
+      "colorName": "水色"
+    },
+    {
+      "id": "daitobunka",
+      "name": "D東文化大学",
+      "short": "D東文化",
+      "qual": 7,
+      "color": "#7ac943",
+      "colorName": "ライトグリーン"
+    },
+    {
+      "id": "kanagawa",
+      "name": "K奈川大学",
+      "short": "K奈川",
+      "qual": 8,
+      "color": "#2e3a8c",
+      "colorName": "プラウドブルー"
+    },
+    {
+      "id": "nittai",
+      "name": "N本体育大学",
+      "short": "N本体育",
+      "qual": 9,
+      "color": "#ffffff",
+      "colorName": "白・青",
+      "color2": "#0068b7"
+    },
+    {
+      "id": "hosei",
+      "name": "H政大学",
+      "short": "H政",
+      "qual": 10,
+      "color": "#f08200",
+      "colorName": "オレンジ・法政ブルー",
+      "color2": "#0b318f"
+    }
+  ],
+  "estimated": ["color・color2：襷の色の呼び方（colorName）から選んだ近い色。公式の色の番号ではない。K學院・J天堂・C央学院・T海・S修・Y梨学院・N本体育は 2026-12-27 に作者の指定で直した"],
+  "sources": [
+    {
+      "url": "https://news.yahoo.co.jp/articles/a715ef60832be2985a9b301e093c97bb4d98a962",
+      "checkedAt": "2026-12-27",
+      "note": "第103回の出場20校（シード10校・予選会通過10校）"
+    },
+    {
+      "url": "https://www.scketto.com/news/20261229",
+      "checkedAt": "2026-12-27",
+      "note": "第103回は関東学生連合を入れて21チーム"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/record/tournament-detail.php?tn=106",
+      "checkedAt": "2026-12-27",
+      "note": "公式：第102回（2026年）の総合順位1〜10位（シード校の前回の順位）"
+    },
+    {
+      "url": "https://www.hakone-ekiden.jp/_assets/2026/103yosen_teamresult.pdf",
+      "checkedAt": "2026-12-27",
+      "note": "公式：第103回予選会（2026年10月17日）チーム成績。1〜10位が通過"
+    },
+    {
+      "url": "https://www.hanacame.com/entry/tasuki",
+      "checkedAt": "2026-12-27",
+      "note": "第103回（2027）出場校の襷の色と呼び方の一覧"
+    }
+  ]
+}

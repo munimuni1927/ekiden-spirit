@@ -81,6 +81,8 @@ export function onlineErrorText(error: string, message?: string): string {
   if (message) return message;
   if (error === 'network') return 'サーバーにつながりませんでした。電波のよいところで、もう一度ためしてください';
   if (error === 'not_configured') return 'オンライン駅伝は準備中です。もうしばらくお待ちください';
+  if (error === 'update_required') return 'ゲームの計算が新しくなりました。アプリを最新の版に更新してください（ブラウザ版はページを読み込み直してください）';
+  if (error === 'server_old') return 'サーバーの更新中です。しばらくしてから、もう一度ためしてください';
   if (error === 'bad_identity') return 'この端末の登録の情報が合いません。引き継ぎのあとなら、もとの端末のデータで登録しなおしてください';
   return `うまくいきませんでした（${error}）`;
 }
@@ -111,6 +113,7 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
     if (r.ok) {
       useOnline.getState().patchRun({ sending: false, result: r.data });
       recordBest(run.solo.event, r.data.timeS, run.solo.runnerName);
+      useGame.getState().trackAch([{ kind: 'online', race: run.solo.event, rank: r.data.weekRank, timeS: r.data.timeS }]);
     } else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
     return;
   }
@@ -123,5 +126,6 @@ export async function submitOnlineRun(session: RaceSession, viewer: RaceViewer |
   if (r.ok) {
     useOnline.getState().patchRun({ sending: false, result: r.data });
     recordBest('ekiden', r.data.timeS);
+    useGame.getState().trackAch([{ kind: 'online', race: 'ekiden', rank: r.data.weekRank }]);
   } else useOnline.getState().patchRun({ sending: false, error: onlineErrorText(r.error, r.message) });
 }

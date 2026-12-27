@@ -11,7 +11,7 @@ import { flatTime } from '../runner/performance';
 import { Rng } from '../rng';
 import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { initialHakoneStandings, resolveRuleSet } from '../race/rules';
-import { buildRosters, SELECT_TEAM_ID, type WorldData } from '../race/season';
+import { buildRosters, SELECT_TEAM_ID, selectionNamesFor, type WorldData } from '../race/season';
 import { isAvailable } from '../race/order';
 import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
 import { halfOfDateRule, isCampTurn, meetsAt, turnDate, turnInYearOf } from '../success/calendar';
@@ -193,8 +193,17 @@ export class ManagerGame {
     return i >= 0 && i < rs.field.seeds ? i + 1 : null;
   }
 
-  /** 年の目標を決める（前年の箱根の順位から） */
+  /** 年の目標を決める（前年の箱根の順位から。関東以外の大学は箱嶺に出られないので、前年の全日本の順位から） */
   private makeGoal(): ManagerGoal {
+    if (!this.isKanto) {
+      const i = this.state.season.zennihonStandings.indexOf(this.state.universityId);
+      const zr = i >= 0 && i < 8 ? i + 1 : null;
+      const z = this.raceNameOf('zennihon');
+      if (zr === null) return { kind: 'qualify', text: `${this.raceNameOf('zennihon-kanto-selection')}を通過して${z}に出る` };
+      if (zr > 5) return { kind: 'seed', text: `${z}でシード権（8位以内）を取る` };
+      if (zr > 1) return { kind: 'top3', text: `${z}で3位以内` };
+      return { kind: 'win', text: `${z}で総合優勝` };
+    }
     const r = this.hakoneSeedRank();
     const h = this.raceNameOf('hakone');
     if (r === null) return { kind: 'qualify', text: `${this.raceNameOf('hakone-qualifier')}を通過する` };
@@ -205,6 +214,12 @@ export class ManagerGame {
 
   /** その年の結果で目標を達成したか */
   private goalAchieved(goal: ManagerGoal, results: readonly ManagerRaceResult[]): boolean {
+    if (!this.isKanto) {
+      const zn = results.find((r) => r.choice === 'zennihon');
+      const zrank = zn?.entered ? zn.rank : null;
+      if (goal.kind === 'qualify') return zrank !== null || results.some((r) => r.choice === 'zennihon-kanto-selection' && r.passed);
+      return zrank !== null && zrank <= (goal.kind === 'seed' ? 8 : goal.kind === 'top3' ? 3 : 1);
+    }
     const hakone = results.find((r) => r.choice === 'hakone');
     const rank = hakone?.entered ? hakone.rank : null;
     switch (goal.kind) {
@@ -530,6 +545,11 @@ export class ManagerGame {
     return this.data.world.universities.find((u) => u.id === this.state.universityId)!;
   }
 
+  /** 関東の大学か（関東以外は箱嶺の予選会に出られず、全日本は自分の地区の選考会を走る） */
+  get isKanto(): boolean {
+    return this.university.region === '関東';
+  }
+
   /** 残りの年（終わりなしなら null） */
   get yearsLeft(): number | null {
     return this.state.years === null ? null : this.state.years - this.date.year + 1;
@@ -590,9 +610,12 @@ export class ManagerGame {
     // 大会の週は、大会が済んでから（走らなかった部員を記録会に出せる）
     if (this.raceChoice() && !this.raceDone) return [];
     if (this.meetGroupsOpen().length === 0) return [];
-    return meetsAt(this.data.meets, this.date).flatMap(({ meet, index }) =>
-      meet.events.map((ev) => ({ key: `${meet.id}:${index}:${ev}`, name: meet.names.short, event: ev, label: `${meet.names.short} ${EVENT_LABELS[ev]}` })),
-    );
+    // 地区の対校戦は、その地区の大学だけ
+    const region = this.university.region;
+    return meetsAt(
+      this.data.meets.filter((m) => !m.entry.region || m.entry.region === region),
+      this.date,
+    ).flatMap(({ meet, index }) => meet.events.map((ev) => ({ key: `${meet.id}:${index}:${ev}`, name: meet.names.short, event: ev, label: `${meet.names.short} ${EVENT_LABELS[ev]}` })));
   }
 
   /** 記録会の key（大会id:回:種目）から表示名 */
@@ -673,13 +696,14 @@ export class ManagerGame {
     const w = this.data.world;
     const d = turnDate(turn, this.state.startYear);
     const rule = {
-      'zennihon-kanto-selection': w.zennihonKantoSelection.dateRule,
+      'zennihon-kanto-selection': (this.isKanto ? undefined : w.zennihonKantoSelection.regionalDateRule) ?? w.zennihonKantoSelection.dateRule,
       izumo: w.izumo.dateRule,
       'hakone-qualifier': w.hakoneQualifier.dateRule,
       zennihon: w.zennihon.dateRule,
       hakone: w.hakone.dateRule,
     } as const;
-    return TEAM_RACES.find((c) => turnInYearOf(rule[c].month, halfOfDateRule(rule[c])) === d.turnInYear) ?? null;
+    // 関東以外の大学は箱嶺の予選会に出られない（関東の大学だけの大会）
+    return TEAM_RACES.find((c) => (this.isKanto || c !== 'hakone-qualifier') && turnInYearOf(rule[c].month, halfOfDateRule(rule[c])) === d.turnInYear) ?? null;
   }
 
   /** この大会は済んだか */
@@ -702,7 +726,7 @@ export class ManagerGame {
       case 'hakone-qualifier':
         return w.hakoneQualifier.names.short;
       case 'zennihon-kanto-selection':
-        return w.zennihonKantoSelection.names.short;
+        return selectionNamesFor(w, this.university.region).short;
     }
   }
 
@@ -776,6 +800,8 @@ export class ManagerGame {
         zksPassed: st.season.zksPassed,
         hakoneQualifier: st.season.hakoneQualifier,
         myTeamId: st.universityId,
+        region: this.university.region,
+        regionalRanking: st.season.regionalRanking,
       },
     });
     session.prepare();
@@ -804,6 +830,12 @@ export class ManagerGame {
     if (choice === 'newyear' || choice === 'world-student' || choice === 'world-champs' || choice === 'online-solo') return { reason: '', seeded: false };
     const uni = this.university.name;
     const hakone = this.raceNameOf('hakone');
+    const region = this.university.region;
+    if (!this.isKanto) {
+      if (choice === 'hakone' || choice === 'hakone-qualifier') return { reason: `${hakone}は関東の大学だけが出られる大会です。${region}の${uni}は出場できません`, seeded: false };
+      if (choice === 'izumo')
+        return { reason: `${uni}は${this.raceNameOf('izumo')}の${region}代表に選ばれませんでした（${this.raceNameOf('zennihon-kanto-selection')}の順位で決まります）`, seeded: false };
+    }
     switch (choice) {
       case 'hakone-qualifier':
         return { reason: `${uni}は前回の${hakone}でシード権を取っているので、${this.raceNameOf(choice)}は走りません`, seeded: true };
@@ -858,7 +890,8 @@ export class ManagerGame {
           passed,
           individuals: qr.individuals.map((r) => ({ runnerId: r.runnerId, teamId: r.teamId, name: r.name, timeS: r.timeS, place: r.place })),
         };
-      } else st.season.zksPassed = passed;
+      } else if (this.isKanto) st.season.zksPassed = passed;
+      else st.season.regionalRanking = [...qr.teams].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)).map((x) => x.teamId);
       const t = qr.teams.find((x) => x.teamId === st.universityId);
       result.rank = t?.rank ?? null;
       result.passed = t?.passed;
@@ -1021,6 +1054,7 @@ export class ManagerGame {
     st.recruits = [];
     st.scouts = [];
     st.season.zksPassed = undefined;
+    st.season.regionalRanking = undefined;
     st.season.hakoneQualifier = undefined;
     // 予算と次の目標
     const income = M.budgetBase + M.budgetPerRep * st.reputation;

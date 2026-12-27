@@ -75,6 +75,42 @@ OBのチームを登録して、週替わりの駅伝でほかのプレイヤー
 4. 「1.0.1」のページで、このバージョンの新機能・プロモーション用テキスト・キーワード・概要を上の文に貼り、ビルド 5 を選ぶ
 5. 審査に出す。承認されて公開されると、ストアの名前が変わる
 
+### バージョン 1.5（2026-12-27 に審査へ）
+
+**このバージョンの新機能**（4000字まで）
+```
+【新春イベント開催中！】
+・H根駅伝の順位予想：1位〜3位、または総合順位ぜんぶを予想。当たるとスカウト万能券（ぜんぶ当たれば20枚！）
+・山上りタイムアタック：期間限定のオンライン種目
+・お年玉：元日から毎日、経歴ガチャの券
+
+【スカウト（選手ガチャ）登場】
+・いつでも引けるスカウトと、山の神・世界レベル・留学生の期間限定スカウト
+・スカウトptはログインボーナスや実績でたまります。はじめての10連は無料
+
+【シェア画像】
+・レースの結果や選手カードを、画像にしてシェアできます
+
+【そのほか】
+・経歴ガチャ、実績・称号・図鑑のページ、関東以外の大学、3000m障害の3D観戦、バランスの調整
+```
+
+**スクリーンショット（1.5 で2枚足す）**：「新春イベント開催中！」（イベントの画面）と「スカウトで選手をゲット」（山の神スカウト）。今までの7枚の前に置く（App Store Connect でドラッグして並べかえ）。作り方：`npx vite-node scripts/store-screenshots.ts event-home`・`… scout` → `npx vite-node scripts/store-compose-web.ts`（Windows でも作れる。6.9インチは screenshots/store/、6.1・6.3インチは screenshots/store-6.3/）。**新春イベントの1枚は、イベントが終わったら（1/31 ごろ）次のバージョンで外す**（スクリーンショットは新しいバージョンを出すときしか変えられない）
+
+**審査メモ（App Review への連絡）**：オンラインのサーバーは、このバージョンが承認されたときに新しくする（1.0 の人が遊べなくならないように）。審査のあいだ、オンラインのレースの一部が動かないことがあるので、そのことを書いておく
+```
+The online features (online ekiden / online solo events) connect to our server, which will be updated to support version 1.5 at the moment this version is released (so that current 1.0 users are not affected during review). During review, some online races may show "サーバーの更新中です" (server updating). All offline modes (training, manager, OB ekiden, scout, achievements) work fully without the server.
+```
+
+### 1.5 を出す手順
+1. Mac で `git checkout release/1.5` → `git pull` → `npm install` → `npm run build` → `npx cap sync ios` → Xcode で Product → Archive → Distribute App。バージョン 1.5・ビルド番号 7
+2. App Store Connect で新しいバージョン 1.5 を作る。1.0.1 をまだ出していなければ、名前の変更（上の「名前を変える手順」の3）もこのバージョンでする
+3. このバージョンの新機能・審査メモを上の文に貼り、ビルド 7 を選ぶ
+4. **「バージョンのリリース」は「このバージョンを手動でリリースする」を選ぶ**（承認されてすぐに出ないように）
+5. 審査に出す
+6. 承認されたら：release/1.5 を main にまとめてプッシュ（Web とオンラインのサーバーが 1.5 になる。main には空のコミット a9722ac があるので、早送りではなくマージ）→ Vercel のデプロイが終わったのを確かめる → App Store Connect で「このバージョンをリリース」。この順なら、新しいアプリの人がすぐオンラインで遊べる
+7. 新春イベントの順位予想の締め切りは 1/2 8:00。それまでに 6 まで終わらないと、予想は遊べない
+
 ## Google Play（Android、あとで使う）
 | 欄 | 字数の上限 | 入れる文 |
 |---|---|---|

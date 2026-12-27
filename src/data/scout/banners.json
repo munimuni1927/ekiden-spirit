@@ -1,0 +1,49 @@
+{
+  "_note": "スカウト（選手ガチャ）の種類（spec 6-19）。normal は常設、limited は from〜to のあいだだけ（日本時間）。数値の意味は src/core/gacha/scout.ts の ScoutBanner",
+  "sources": [{ "url": "https://ekispi.munimuniq.com", "checkedAt": "2026-12-26", "note": "ゲームの中だけの設定（実在のデータではない）" }],
+  "banners": [
+    {
+      "id": "normal",
+      "name": "スカウトガチャ",
+      "kind": "normal",
+      "note": "いつでも引ける。山上り型・スピード型・スタミナ型・安定型の選手が出る"
+    },
+    {
+      "id": "2027-yama",
+      "name": "山の神スカウト",
+      "kind": "limited",
+      "from": "2026-12-26T00:00:00+09:00",
+      "to": "2027-01-15T00:00:00+09:00",
+      "note": "全員が上りの得意な山上り型。SSR は金の特殊能力「山の申し子」つき",
+      "featured": "上り A〜S・金特「山の申し子」の SSR",
+      "types": { "climber": 1 },
+      "shift": { "uphill": 4 },
+      "ssrSpecial": "mountain_child",
+      "color": "#2f7d4f"
+    },
+    {
+      "id": "2027-world",
+      "name": "世界レベルスカウト",
+      "kind": "limited",
+      "from": "2027-02-01T00:00:00+09:00",
+      "to": "2027-02-22T00:00:00+09:00",
+      "note": "世界と戦えるトップ選手。SSR は総合 S（88前後）で、育成の最高クラスと同じくらい",
+      "featured": "総合 S の SSR",
+      "meanBonus": { "SSR": 5, "SR": 3, "R": 2, "N": 2 },
+      "color": "#1d4fa3"
+    },
+    {
+      "id": "2027-intl",
+      "name": "留学生スカウト",
+      "kind": "limited",
+      "from": "2027-03-01T00:00:00+09:00",
+      "to": "2027-03-22T00:00:00+09:00",
+      "note": "スピードとスタミナが高く、暑さに強い留学生。OB駅伝・オンライン駅伝のチームでは1チーム1人まで",
+      "featured": "スピード・スタミナ S の SSR 留学生",
+      "types": { "speed": 0.5, "stamina": 0.5 },
+      "shift": { "speed": 3, "stamina": 3, "heatTolerance": 10, "coldTolerance": -4, "uphill": -2 },
+      "international": true,
+      "color": "#b5541c"
+    }
+  ]
+}

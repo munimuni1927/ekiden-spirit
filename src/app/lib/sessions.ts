@@ -96,6 +96,11 @@ export function usePreparedEntry(choice: RaceChoice, season: number, seed: strin
 /** 自分のチームを URL の指定に合わせる（まだ観戦を始めていないときだけ。オーダーが初期化されるため） */
 export function applyTeam(entry: SessionEntry, team: string | null): void {
   const s = entry.session;
+  // team=none：応援するチームなしで観る（新春イベントの順位予想のレース。指示を出せると答えと結果が変わるため）
+  if (team === 'none') {
+    if (!entry.viewer && s.myTeamId !== null) s.setMyTeam(null);
+    return;
+  }
   if (!team || entry.viewer || s.myTeamId === team) return;
   if (s.teams().some((t) => t.teamId === team)) s.setMyTeam(team);
 }

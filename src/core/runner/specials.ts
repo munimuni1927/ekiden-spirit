@@ -1,3 +1,4 @@
+import { BALANCE } from '../balance';
 import type { EffectCondition, SpecialAbilityDef, SpecialEffect } from '../types/runner';
 
 /** 特殊能力の効果を判定するときの状況 */
@@ -22,7 +23,8 @@ export function conditionMatches(w: EffectCondition | undefined, c: EffectContex
   if (w.packMax !== undefined && c.packSize > w.packMax) return false;
   if (w.progressMin !== undefined && c.progress < w.progressMin) return false;
   if (w.progressMax !== undefined && c.progress > w.progressMax) return false;
-  if (w.remainingMMax !== undefined && c.remainingM > w.remainingMMax) return false;
+  // 短い種目では、残りの割合 spurtMaxShare までにする（1500m の「残り1000m」がレースの大半にならないように）
+  if (w.remainingMMax !== undefined && c.remainingM > Math.min(w.remainingMMax, c.legKm * 1000 * BALANCE.performance.spurtMaxShare)) return false;
   if (w.tempMin !== undefined && c.tempC < w.tempMin) return false;
   if (w.tempMax !== undefined && c.tempC > w.tempMax) return false;
   if (w.chasing !== undefined && c.chasing !== w.chasing) return false;
@@ -37,16 +39,43 @@ export interface CombinedEffect {
   energyMul: number;
 }
 
-/** 走っている最中に効く効果（速度・余力）をまとめて掛け算する */
+/**
+ * よい効果の重ね方：大きい順に、1つ目はそのまま、2つ目から stackDecay 倍ずつ小さくして足す（balance.ts の performance.stackDecay）。
+ * gains は「どれだけ得か」（速度なら +0.02、余力なら 0.05 減る）
+ */
+export function stackGains(gains: number[]): number {
+  if (gains.length === 0) return 0;
+  if (gains.length === 1) return gains[0];
+  gains.sort((a, b) => b - a);
+  let total = 0;
+  let w = 1;
+  for (const g of gains) {
+    total += g * w;
+    w *= BALANCE.performance.stackDecay;
+  }
+  return total;
+}
+
+/** 走っている最中に効く効果（速度・余力）をまとめる。悪い効果はそのまま掛け、よい効果は重なるほど効きを小さくする（stackGains） */
 export function evalRunningEffects(effects: readonly SpecialEffect[], c: EffectContext): CombinedEffect {
   let speedMul = 1;
   let energyMul = 1;
+  const speedGains: number[] = [];
+  const energyGains: number[] = [];
   for (const e of effects) {
     if (e.speedMul === undefined && e.energyMul === undefined) continue;
     if (!conditionMatches(e.when, c)) continue;
-    if (e.speedMul !== undefined) speedMul *= e.speedMul;
-    if (e.energyMul !== undefined) energyMul *= e.energyMul;
+    if (e.speedMul !== undefined) {
+      if (e.speedMul > 1) speedGains.push(e.speedMul - 1);
+      else speedMul *= e.speedMul;
+    }
+    if (e.energyMul !== undefined) {
+      if (e.energyMul < 1) energyGains.push(1 - e.energyMul);
+      else energyMul *= e.energyMul;
+    }
   }
+  speedMul *= 1 + stackGains(speedGains);
+  energyMul *= 1 - stackGains(energyGains);
   return { speedMul, energyMul };
 }
 

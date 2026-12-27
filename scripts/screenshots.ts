@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright-core';
 import { createServer } from 'vite';
+import { NEWS } from '../src/data';
 
 const q = 'season=2026&seed=demo&anim=0';
 const UNI = 'shirasagi';
@@ -39,6 +40,11 @@ const SHOTS: { name: string; hash: string; waitMs?: number; timeoutMs?: number; 
   { name: '21-success-player', hash: '#/success-new?uni=kikyo&step=player&anim=0', mobileOnly: true },
   { name: '20-cards', hash: '#/cards?anim=0' },
   { name: '22-guide-success', hash: `#/success?${sx}&turn=3&guide=success`, timeoutMs: 90_000 },
+  { name: '23-mypage', hash: '#/mypage?anim=0' },
+  { name: '24-achievements', hash: '#/achievements?anim=0' },
+  { name: '25-online', hash: '#/online?anim=0', waitMs: 1500 },
+  { name: '26-ob', hash: '#/ob?anim=0' },
+  { name: '27-manager-new', hash: '#/manager-new?anim=0' },
 ];
 
 const ALL_VIEWPORTS = [
@@ -78,10 +84,10 @@ async function main() {
         hasTouch: vp.hasTouch,
         reducedMotion: 'reduce',
       });
-      // はじめての説明（4-11）は見たことにしておく（guide=<id> の画面だけ出る）
-      await ctx.addInitScript(() => {
-        localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'] }));
-      });
+      // はじめての説明（4-11）は見たことに、更新内容のお知らせ（6-21）は「今後表示しない」にしておく（guide=<id> の画面だけ出る）
+      await ctx.addInitScript((id: string) => {
+        localStorage.setItem('ekiden:ekiden-game/ui-settings', JSON.stringify({ guidesSeen: ['success', 'manager', 'myrun'], newsHidden: id }));
+      }, NEWS.id);
       const page = await ctx.newPage();
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));

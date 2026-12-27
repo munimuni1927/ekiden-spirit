@@ -338,7 +338,7 @@ function RaceResultView({ game, outcome, afterAction }: { game: SuccessGame; out
   const [extra, setExtra] = useState<{ text: string; good: boolean }[]>([]);
   useReady(true);
   const rec = outcome?.record ?? null;
-  const name = outcome ? RACE_NAMES() : null;
+  const name = outcome ? RACE_NAMES(game.university.region) : null;
   const award = rec?.marks.includes('区間賞');
   const changes = [...(outcome?.changes ?? []), ...extra];
   return (
@@ -371,7 +371,7 @@ function RaceResultView({ game, outcome, afterAction }: { game: SuccessGame; out
           </>
         ) : (
           <>
-            <span className="runcard__name">{name ? (game.teamRaceChoice() ? RACE_NAMES()[game.teamRaceChoice()!] : '大会') : '大会'}</span>
+            <span className="runcard__name">{name ? (game.teamRaceChoice() ? RACE_NAMES(game.university.region)[game.teamRaceChoice()!] : '大会') : '大会'}</span>
             <p className="runcard__watch">応援おつかれさま。次は自分が走れるように練習しよう</p>
           </>
         )}

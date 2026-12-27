@@ -70,6 +70,8 @@
 	<false/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-2843404266198359~8356026682</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>結果や選手カードのシェア用の画像を、写真に保存するために使います。</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>あなたに合った広告を表示するために使います。許可しなくてもゲームはすべて遊べます。</string>
 	<key>SKAdNetworkItems</key>

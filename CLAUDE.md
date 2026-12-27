@@ -40,6 +40,17 @@
 - フェーズ5-3（オンライン駅伝：OBカードのチームを登録して、ほかの人のチームと週替わりのニューイヤー駅伝を走る・ランキング）：完了、公開済み（Vercel の関数（東京）＋ Upstash Redis（東京））。仕様は docs/spec.md の 6-9、画面は docs/ui-design.md 5-23、本体は src/core/online/、サーバーは server/online/
 - フェーズ5-4（オンラインの個人種目：1500m〜マラソンの7種目、選手カード1枚から（チームの登録なし）自分で操作、種目ごとのランキング）：完了、公開済み。仕様は docs/spec.md の 6-10、画面は docs/ui-design.md 5-24、本体は src/core/race/solo.ts と src/core/online/solo.ts
 - フェーズ5-5（自分のチーム名（OB駅伝・オンライン）、マイページ、ランキングを主役に見やすく）：完了、公開済み。仕様は docs/spec.md の 6-11、画面は docs/ui-design.md 5-25、マイページは src/app/screens/MyPage.tsx
+- フェーズ6-1（バージョン1.5：結果・選手カードのシェア画像、実績・称号・図鑑、箱嶺の記念大会をなくす）：完了（ブランチ release/1.5、まだ公開していない）。仕様は docs/spec.md の 6-13、画面は docs/ui-design.md 5-27、実績は src/core/achievements/ と src/data/achievements.json、画像は src/app/share/
+- フェーズ6-2（1.5：3000m障害の3D観戦に障害と水濠を置き、選手が跳ぶ・水しぶき）：完了（release/1.5）。画面は docs/ui-design.md 5-28、本体は src/app/three/Race3D.tsx と path.ts
+- フェーズ6-3（1.5：強さの差の調整。特殊能力の重ねがけを弱める・短い種目の「残り1000m」・3000m障害の遅れ。オンラインの計算の版のチェック）：完了（release/1.5）。仕様は docs/spec.md の 6-14・6-15、数値は balance.ts の performance、版は src/core/online/version.ts
+- 1.5 の見やすさの手直し（日本語の改行・実績のトーストを上に・メンバー発表のボタン・大学を選ぶ画面）：完了（release/1.5）。画面は docs/ui-design.md 5-29
+- 1.5 の関東以外の大学（地区インカレ→日本インカレ、全国大学駅伝の地区選考会）とシェア画像の手直し・育成の終わりのシェア：完了（release/1.5）。仕様は docs/spec.md の 6-16、画面は docs/ui-design.md 5-30
+- 1.5 の経歴ガチャ（育成のはじめの高校時代の経歴をレア度つきのガチャに。無料2回、3回目から広告）：完了（release/1.5）。仕様は docs/spec.md の 6-17、画面は docs/ui-design.md 5-31
+- 1.5 の新春イベント（山上りタイムアタック＝オンラインの期間限定の種目・実際の大会をもじった「H根駅伝」の順位予想（答えはサーバーから、当たるとスカウト万能券）・お年玉で経歴ガチャの券）：完了（release/1.5）。仕様は docs/spec.md の 6-18、画面は docs/ui-design.md 5-32、期間は balance.ts の events.newyear、本体は src/core/events/newyear.ts と src/app/screens/NewYear.tsx
+- 1.5 のスカウト（選手ガチャ：常設＋期間限定（山の神・世界レベル・留学生）。スカウトpt（ログインボーナス・実績・遊んだとき）と広告で引く。はじめての10連は無料）：完了（release/1.5）。仕様は docs/spec.md の 6-19、画面は docs/ui-design.md 5-33、本体は src/core/gacha/ と src/app/screens/Scout.tsx、ガチャの種類は src/data/scout/banners.json
+- 1.5 の実績のページ（通常・期間限定・スカウトの区分、モード選択から開く、スカウトの実績）：完了（release/1.5）。仕様は docs/spec.md の 6-20、画面は docs/ui-design.md 5-34、期間限定のイベントは src/data/achievements.json の events
+- 1.5 の更新内容のお知らせ（アプリを開いたら出す。「今後表示しない」を選ぶまで毎回）：完了（release/1.5）。仕様は docs/spec.md の 6-21、画面は docs/ui-design.md 5-35、中身は src/data/news.json
+- 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
@@ -70,6 +81,7 @@
 - 乱数は必ず `Rng`（シード付き）を使い、同じシードで同じ結果になるようにする
 - 時間は秒、距離は km（コース内部は m）。表示は `formatTime`
 - 新しい数値を足すときは balance.ts に、意味をコメントで書く
+- オンラインのレースの結果が変わる変更（走力・特殊能力・エンジン・大会や相手の組み立て）をしたら、`src/core/online/version.ts` の SIM_VERSION を1つ上げる（spec 6-15）
 - 大会のルールは回ごとの `ruleSets`（editionFrom / editionTo。以後ずっとなら省略か null）で持つ
 - 固有名詞（大会名・中継所名・大学名）は JSON に置き、コードに書かない
 
