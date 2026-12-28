@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "654449866399",
+    "project_id": "bakueki-app",
+    "storage_bucket": "bakueki-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:654449866399:android:a23f7caaf0256e17f594aa",
+        "android_client_info": {
+          "package_name": "com.munimuniq.ekispi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCT1ILvq-Qs9Jhc0z7r_Q3tjYnlrIi-nfY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

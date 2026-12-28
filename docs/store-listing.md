@@ -117,7 +117,7 @@ The online features (online ekiden / online solo events) connect to our server, 
 1. https://console.firebase.google.com/ で「プロジェクトを作成」。名前は「bakueki」など。Google アナリティクスは「有効にする」、アカウントは新しく作る（地域は日本）
 2. プロジェクトに iOS のアプリを足す：バンドル ID は `com.munimuniq.ekispi`、App Store ID は `6848452418`。`GoogleService-Info.plist` をダウンロード（SDK の追加・初期化のコードの手順は飛ばしてよい。もう入っている）
 3. Android のアプリも足す：パッケージ名 `com.munimuniq.ekispi`。`google-services.json` をダウンロード
-4. 2つのファイルを `ios/App/App/GoogleService-Info.plist` と `android/app/google-services.json` に置いてコミット（Claude に渡せば置く）
+4. 2つのファイルを `ios/App/App/GoogleService-Info.plist` と `android/app/google-services.json` に置いてコミット（2026-12-29 に置いた。プロジェクトは bakueki-app）
 5. AdMob の「アプリ」→ バクエキ（iOS）→「アプリの設定」→「Firebase にリンク」で、1 のプロジェクトの iOS アプリを選ぶ。Android も出したら同じようにする
 6. Google アナリティクスの「データの保持」は2か月のまま（プライバシーポリシーにそう書いた）
 
