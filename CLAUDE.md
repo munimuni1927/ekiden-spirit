@@ -50,6 +50,7 @@
 - 1.5 のスカウト（選手ガチャ：常設＋期間限定（山の神・世界レベル・留学生）。スカウトpt（ログインボーナス・実績・遊んだとき）と広告で引く。はじめての10連は無料）：完了（release/1.5）。仕様は docs/spec.md の 6-19、画面は docs/ui-design.md 5-33、本体は src/core/gacha/ と src/app/screens/Scout.tsx、ガチャの種類は src/data/scout/banners.json
 - 1.5 の実績のページ（通常・期間限定・スカウトの区分、モード選択から開く、スカウトの実績）：完了（release/1.5）。仕様は docs/spec.md の 6-20、画面は docs/ui-design.md 5-34、期間限定のイベントは src/data/achievements.json の events
 - 1.5 の更新内容のお知らせ（アプリを開いたら出す。「今後表示しない」を選ぶまで毎回）：完了（release/1.5）。仕様は docs/spec.md の 6-21、画面は docs/ui-design.md 5-35、中身は src/data/news.json
+- Web版からアプリ版への案内（Safari の公式バナー・タイトル右上の札・設定のカード。アプリの中と Android では出さない）：完了。仕様は docs/spec.md の 6-22、画面は docs/ui-design.md 5-36、本体は src/app/lib/appLink.ts
 - 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - あとで入れる要望は docs/spec.md の 6-1
 

@@ -1032,6 +1032,17 @@ interface AdRewardLedger {   // セーブデータに保存
 - ログインボーナスは、お知らせを閉じてから出す（2つ重ねない）
 - スクリーンショットの道具（`scripts/screenshots.ts`・`store-screenshots.ts`）は「今後表示しない」にしておく
 
+### 6-22. Web版からアプリ版への案内（1.5 のあと、2026-12-28）
+
+**ひとことで**：Web版（ブラウザ）で遊んでいる人に、iPhone のアプリ版（App Store）があることを知らせる。アプリの中では出さない。
+
+- 出す相手（`src/app/lib/appLink.ts` の appLinkKind）：アプリの中は出さない。iPhone・iPad のブラウザは「アプリ版（無料）」、パソコンは「iPhone版 配信中」。Android のブラウザは、アプリをまだ出していないので出さない
+- 出す場所は3つ。モード選択は、スマホでスクロールなしの画面なので足さない
+  - iPhone・iPad の Safari：ページの上に出る公式のバナー（index.html の `apple-itunes-app`）。閉じたら Safari が覚える。アプリの中の画面では出ない
+  - タイトル画面の右上：「App Storeで入手」の札。毎回はじめに見る画面なので、ここで知らせる
+  - 設定：「アプリ版（iPhone）」のカード。引き継ぎコードでブラウザの続きをアプリで遊べることも書く（引き継ぎのカードのすぐ下）
+- App Store のページは https://apps.apple.com/jp/app/id6848452418 。Android を出したら、appLinkKind に Google Play を足す
+
 ## 7. データの書き方ルール
 
 - すべての大会・記録会 JSON に `sources: [{ url, checkedAt, note }]` を書く

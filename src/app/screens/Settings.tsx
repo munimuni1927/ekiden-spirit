@@ -12,6 +12,7 @@ import { showToast, useGame, type TextSpeed } from '../store/gameStore';
 import { TransferCard } from './settings/Transfer';
 import { playSe, type Volume } from '../audio/sound';
 import { APP_VERSION } from '../lib/version';
+import { APP_STORE_URL, appLinkKind } from '../lib/appLink';
 
 const AD_NAMES: Record<string, string> = {
   exp_boost: '練習・大会のあと（経験点ボーナス）',
@@ -39,6 +40,7 @@ export function SettingsScreen() {
   const [count, setCount] = useState(DELETE_LOCK_S);
   const [busy, setBusy] = useState(false);
   useReady(loaded);
+  const appKind = appLinkKind();
 
   useEffect(() => {
     if (!confirm) return;
@@ -72,6 +74,15 @@ export function SettingsScreen() {
         <Card title="引き継ぎ（PC ⇄ 携帯）">
           <TransferCard />
         </Card>
+        {appKind && (
+          <Card title="アプリ版（iPhone）">
+            <p className="card__text">App Store で iPhone 版を配信しています（無料）。上の「引き継ぎ」で引き継ぎコードを作って、アプリで読み込めば、このブラウザの続きから遊べます。</p>
+            <a className="link-row" href={APP_STORE_URL} target="_blank" rel="noopener">
+              <span>App Storeで見る</span>
+              <IconExternal size={20} />
+            </a>
+          </Card>
+        )}
         <Card title="音">
           <div className="setting-row">
             <span className="setting-row__label">効果音</span>
