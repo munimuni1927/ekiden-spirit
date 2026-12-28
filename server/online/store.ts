@@ -30,6 +30,9 @@ export interface Store {
   hset(key: string, field: string, value: string): Promise<void>;
   hmget(key: string, fields: string[]): Promise<(string | null)[]>;
   hdel(key: string, field: string): Promise<void>;
+  /** 数を足す（引くときは負の数） */
+  hincrby(key: string, field: string, by: number): Promise<void>;
+  hgetall(key: string): Promise<Record<string, string>>;
   sadd(key: string, member: string): Promise<void>;
   scard(key: string): Promise<number>;
   sismember(key: string, member: string): Promise<boolean>;
@@ -135,6 +138,13 @@ export class MemoryStore implements Store {
   async hdel(key: string, field: string) {
     this.ofKind(key, 'hash', false)?.v.delete(field);
   }
+  async hincrby(key: string, field: string, by: number) {
+    const h = this.ofKind(key, 'hash', true)!;
+    h.v.set(field, String(Number(h.v.get(field) ?? 0) + by));
+  }
+  async hgetall(key: string) {
+    return Object.fromEntries(this.ofKind(key, 'hash', false)?.v ?? []);
+  }
   async sadd(key: string, member: string) {
     this.ofKind(key, 'set', true)!.v.add(member);
   }
@@ -223,6 +233,15 @@ export class UpstashStore implements Store {
   }
   async hdel(key: string, field: string) {
     await this.cmd(['HDEL', key, field]);
+  }
+  async hincrby(key: string, field: string, by: number) {
+    await this.cmd(['HINCRBY', key, field, by]);
+  }
+  async hgetall(key: string) {
+    const flat = (await this.cmd(['HGETALL', key])) as string[];
+    const out: Record<string, string> = {};
+    for (let i = 0; i + 1 < flat.length; i += 2) out[flat[i]] = flat[i + 1];
+    return out;
   }
   async sadd(key: string, member: string) {
     await this.cmd(['SADD', key, member]);

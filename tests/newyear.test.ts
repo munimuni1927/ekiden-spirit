@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAchEvent, emptyAchievements, evaluateAchievements } from '../src/core/achievements/achievements';
 import { BALANCE } from '../src/core/balance';
-import { cleanTop, isFullPrediction, NEWYEAR_ID, otoshidamaToday, predictPhase, scorePrediction, YAMA_CUP_ID, yamaOpen, yamaVisible } from '../src/core/events/newyear';
+import { cleanTop, isFullPrediction, NEWYEAR_ID, otoshidamaToday, predictPhase, scorePrediction, voteRows, YAMA_CUP_ID, yamaOpen, yamaVisible, type VoteTally } from '../src/core/events/newyear';
 import { PREDICT_FIELD } from '../src/data';
 import { buildSoloSession, replaySolo, soloReportOf, type SoloTicket } from '../src/core/online/solo';
 import { SIM_VERSION } from '../src/core/online/version';
@@ -140,6 +140,29 @@ describe('新春イベント：山上りタイムアタック', () => {
   }
   const call = (ctx: ApiContext, action: string, body: unknown) => handleOnline(ctx, action, { ...(body as object), simV: SIM_VERSION }, '1.2.3.4');
   const id = { pid: `p${'1'.padStart(19, '0')}`, secret: `s${'1'.padStart(31, '0')}` };
+
+  it('API：みんなの予想は大学ごとの人数だけ。変えたら数えなおし、記録を消すと抜ける', async () => {
+    const { ctx, clock } = setup('2026-12-30T10:00:00+09:00');
+    const who = (n: number) => ({ pid: `p${String(n).repeat(19)}`, secret: `s${String(n).repeat(31)}` });
+    const ev = PREDICT_FIELD.eventId;
+    expect((await call(ctx, 'votes', { id: ev })).body).toEqual({ total: 0, place: [{}, {}, {}] });
+    await call(ctx, 'vote', { ...who(2), id: ev, picks: ['aoyama', 'komazawa', 'toyo'] });
+    const two = await call(ctx, 'vote', { ...who(3), id: ev, picks: ['aoyama', 'toyo', 'komazawa'] });
+    expect(two.body).toEqual({ total: 2, place: [{ aoyama: 2 }, { komazawa: 1, toyo: 1 }, { komazawa: 1, toyo: 1 }] });
+    // 同じ予想を送りなおしても増えない。変えたら入れかわる
+    expect((await call(ctx, 'vote', { ...who(3), id: ev, picks: ['aoyama', 'toyo', 'komazawa'] })).body).toEqual(two.body);
+    const moved = (await call(ctx, 'vote', { ...who(3), id: ev, picks: ['komazawa', 'toyo', 'aoyama'] })).body as VoteTally;
+    expect(moved).toEqual({ total: 2, place: [{ aoyama: 1, komazawa: 1 }, { komazawa: 1, toyo: 1 }, { aoyama: 1, toyo: 1 }] });
+    expect(voteRows(moved, PREDICT_FIELD, 'top3').slice(0, 3).map((r) => [r.count, r.percent])).toEqual([[2, 100], [2, 100], [2, 100]]);
+    // おかしな予想・ほかの人のなりすまし・期間のあと
+    expect((await call(ctx, 'vote', { ...who(4), id: ev, picks: ['aoyama', 'aoyama', 'toyo'] })).status).toBe(400);
+    expect((await call(ctx, 'vote', { ...who(4), id: ev, picks: ['aoyama', 'xxx', 'toyo'] })).status).toBe(400);
+    expect((await call(ctx, 'vote', { ...who(3), secret: who(2).secret, id: ev, picks: ['toyo', 'aoyama', 'komazawa'] })).status).toBe(401);
+    await call(ctx, 'unregister', who(3));
+    expect((await call(ctx, 'votes', { id: ev })).body).toEqual({ total: 1, place: [{ aoyama: 1 }, { komazawa: 1 }, { toyo: 1 }] });
+    clock.t = at(E.predictShowUntil);
+    expect((await call(ctx, 'vote', { ...who(4), id: ev, picks: ['aoyama', 'komazawa', 'toyo'] })).status).toBe(400);
+  });
 
   it('API：期間中だけ走れて、ランキングは週をまたいで1つ（期間のランキング）', async () => {
     const { ctx, clock } = setup('2026-12-27T10:00:00+09:00');

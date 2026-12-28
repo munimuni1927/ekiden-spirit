@@ -2078,3 +2078,83 @@
   font-weight: var(--fw-black);
   cursor: pointer;
 }
+
+/* みんなの予想（ui-design 5-37） */
+.ny-votetabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1);
+}
+.ny-votetabs button {
+  min-height: 44px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.ny-votetabs button[aria-pressed='true'] {
+  background: var(--c-ink);
+  color: var(--c-surface);
+}
+.ny-votes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ny-votes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--sp-2);
+  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface-2);
+}
+.ny-votes li.is-mine {
+  background: var(--c-myteam-soft);
+}
+.ny-votes__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ny-votes__name b {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ny-votes__name small,
+.ny-votes__num small {
+  flex: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+.ny-votes__num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ny-votes__bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--c-ink);
+  border-radius: 5px;
+  background: var(--c-surface);
+}
+.ny-votes__bar i {
+  display: block;
+  height: 100%;
+}
+.ny-votes__more {
+  align-self: center;
+}

@@ -89,6 +89,8 @@ export interface ScoutSave {
 export interface EventSave {
   /** 箱嶺の順位予想：1位・2位・3位の大学 ID と、予想した日時（ISO） */
   predict?: { picks: string[]; at: string };
+  /** 「みんなの予想」に送った予想（1〜3位を , でつないだもの）。今の予想とちがえば送りなおす */
+  predictSent?: string;
   /** 答え合わせを見た（このあとは予想を変えられない） */
   predictSeen?: boolean;
   /** 順位予想の答え（サーバーから受け取った実際の総合順位）。一度受け取ったら取っておく */
