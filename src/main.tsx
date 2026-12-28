@@ -33,6 +33,15 @@ if (import.meta.env.PROD && import.meta.env.VITE_ANALYTICS === '1' && !isNativeA
     });
 }
 
+// アプリ版（iPhone・Android）だけ：Firebase のアクセス解析に、開いた画面の名前を送る（src/platform/capacitor/analytics.ts）
+if (isNativeApp()) {
+  void import('./platform/capacitor/analytics')
+    .then((m) => m.startNativeAnalytics())
+    .catch(() => {
+      // 読み込めなくても、ふつうに遊べる
+    });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

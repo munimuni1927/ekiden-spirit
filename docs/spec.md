@@ -1043,6 +1043,19 @@ interface AdRewardLedger {   // セーブデータに保存
   - 設定：「アプリ版（iPhone）」のカード。引き継ぎコードでブラウザの続きをアプリで遊べることも書く（引き継ぎのカードのすぐ下）
 - App Store のページは https://apps.apple.com/jp/app/id6848452418 。Android を出したら、appLinkKind に Google Play を足す
 
+### 6-23. アプリ版のアクセス解析：Firebase（Google アナリティクス）と AdMob のリンク（1.6、2026-12-29）
+
+**ひとことで**：アプリ版（iPhone・Android）に Firebase の Google アナリティクスを入れて、AdMob とリンクする。AdMob の画面で、広告の収益と「遊んでいる人の数・続けて遊ぶ割合・1人あたりの収益」をいっしょに見る。
+
+- プラグインは `@capacitor-firebase/analytics`（Capacitor 8 用の 8.x）。iPhone は Swift Package Manager（`capacitor.config.json` の `experimental.ios.spm.packageOptions` で symlink。Windows ではリンクを作れないので、`npx cap sync ios` は Mac でする）、Android は `firebase-analytics`
+- JS からはプラグインのパッケージを import しない。ブラウザ用の中身が Firebase の JS 一式を読み込んで Web 版が大きくなるため。`registerPlugin('FirebaseAnalytics')` で、アプリの中の Firebase を名前で直接よぶ（`src/platform/capacitor/analytics.ts`、main.tsx から。ブラウザ版では読み込まない）
+- 送るもの：起動・遊んだ時間・広告の表示（ad_impression）などは Firebase と AdMob の SDK が自分で数える。こちらから送るのは開いた画面の名前（router の RouteName：success・online など）だけ。クエリ（?seed=… など）は送らない。ユーザー ID は付けない
+- 設定ファイル：iPhone は `ios/App/App/GoogleService-Info.plist`（Xcode のプロジェクトに登録ずみ。**ファイルが無いと Xcode のビルドが止まる**）、Android は `android/app/google-services.json`（あれば `google-services` のプラグインが動く。無ければ Firebase なしで動く）。どちらも秘密の鍵ではない（Firebase の説明どおり）ので Git に入れる
+- 設定ファイルが無い・壊れているときも、ゲームはふつうに動く（プラグインは「設定がない」と記録に出すだけ）
+- iPhone の追跡（ATT）を許可しなかった人の IDFA は使われない。広告 ID を集めないようにはしない（AdMob とのリンクで広告の数字をそろえるため）
+- プライバシーポリシーの「5. アクセス解析」にアプリ版の欄を足した。App Store の「App のプライバシー」の答えも直す（docs/store-listing.md の「バージョン 1.6」）
+- Google アナリティクスのデータの保持期間は2か月（決まりのまま。ポリシーにもそう書いた）
+
 ## 7. データの書き方ルール
 
 - すべての大会・記録会 JSON に `sources: [{ url, checkedAt, note }]` を書く

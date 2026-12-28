@@ -111,6 +111,23 @@ The online features (online ekiden / online solo events) connect to our server, 
 6. 承認されたら：release/1.5 を main にまとめてプッシュ（Web とオンラインのサーバーが 1.5 になる。main には空のコミット a9722ac があるので、早送りではなくマージ）→ Vercel のデプロイが終わったのを確かめる → App Store Connect で「このバージョンをリリース」。この順なら、新しいアプリの人がすぐオンラインで遊べる
 7. 新春イベントの順位予想の締め切りは 1/2 8:00。それまでに 6 まで終わらないと、予想は遊べない
 
+### バージョン 1.6：Firebase（Google アナリティクス）を入れる（2026-12-29 準備）
+
+**はじめに1回だけ（Firebase と AdMob の画面の操作）**
+1. https://console.firebase.google.com/ で「プロジェクトを作成」。名前は「bakueki」など。Google アナリティクスは「有効にする」、アカウントは新しく作る（地域は日本）
+2. プロジェクトに iOS のアプリを足す：バンドル ID は `com.munimuniq.ekispi`、App Store ID は `6848452418`。`GoogleService-Info.plist` をダウンロード（SDK の追加・初期化のコードの手順は飛ばしてよい。もう入っている）
+3. Android のアプリも足す：パッケージ名 `com.munimuniq.ekispi`。`google-services.json` をダウンロード
+4. 2つのファイルを `ios/App/App/GoogleService-Info.plist` と `android/app/google-services.json` に置いてコミット（Claude に渡せば置く）
+5. AdMob の「アプリ」→ バクエキ（iOS）→「アプリの設定」→「Firebase にリンク」で、1 のプロジェクトの iOS アプリを選ぶ。Android も出したら同じようにする
+6. Google アナリティクスの「データの保持」は2か月のまま（プライバシーポリシーにそう書いた）
+
+**App のプライバシー（App Store Connect）に足すもの**：Firebase の公式の表 https://firebase.google.com/docs/ios/app-store-data-collection で、出す前に確かめる
+- 識別子 → デバイス ID：目的に「アナリティクス」を足す（AdMob の分で、もう「サードパーティ広告」がある）
+- 使用状況データ → 製品の操作：目的「アナリティクス」、ユーザーに紐づけない、トラッキングに使わない
+- 位置情報 → おおよその位置情報：目的「アナリティクス」（IP アドレスから国・地域を出すため）
+
+**出す手順**：1.5 と同じ（Mac で `npm install` → `npm run build` → `npx cap sync ios` → Archive）。`GoogleService-Info.plist` が無いと Xcode のビルドが止まるので、先に上の 4 をする。審査に出す前に、プライバシーポリシー（Web）が新しい文になっているかを確かめる（ポリシーだけ先に main に出してもよい）
+
 ## Google Play（Android、あとで使う）
 | 欄 | 字数の上限 | 入れる文 |
 |---|---|---|

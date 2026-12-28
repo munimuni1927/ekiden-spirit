@@ -11,3 +11,6 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Capacitor が npx cap sync ios で作るリンク（@capacitor-firebase/analytics の Swift Package。capacitor.config.json の experimental）
+App/CapApp-SPM/symlinks

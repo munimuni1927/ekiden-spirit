@@ -7,6 +7,20 @@
     "contentInset": "always"
   },
   "plugins": {
-    "SystemBars": { "insetsHandling": "native", "style": "DARK" }
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/analytics": {
+            "symlink": true
+          }
+        }
+      }
+    }
   }
 }

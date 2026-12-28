@@ -28,6 +28,10 @@ h2 {
   font-size: 1.1rem;
   margin: 28px 0 6px;
 }
+h3 {
+  font-size: 1rem;
+  margin: 18px 0 4px;
+}
 ul {
   padding-left: 1.3em;
 }

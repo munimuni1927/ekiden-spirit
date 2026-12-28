@@ -52,6 +52,7 @@
 - 1.5 の更新内容のお知らせ（アプリを開いたら出す。「今後表示しない」を選ぶまで毎回）：完了（release/1.5）。仕様は docs/spec.md の 6-21、画面は docs/ui-design.md 5-35、中身は src/data/news.json
 - Web版からアプリ版への案内（Safari の公式バナー・タイトル右上の札・設定のカード。アプリの中と Android では出さない）：完了。仕様は docs/spec.md の 6-22、画面は docs/ui-design.md 5-36、本体は src/app/lib/appLink.ts
 - 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
+- 1.6 のアプリ版のアクセス解析（Firebase の Google アナリティクス。AdMob とリンクして収益と遊ぶ人の数をいっしょに見る）：準備中（ブランチ release/1.6）。Firebase の設定ファイル待ち。仕様は docs/spec.md の 6-23、出す手順は docs/store-listing.md の「バージョン 1.6」、本体は src/platform/capacitor/analytics.ts
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
