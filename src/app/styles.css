@@ -774,6 +774,38 @@ a.link-row {
   gap: var(--sp-4);
   font-size: var(--fs-2xs);
 }
+/* Web版だけ：右上の App Store への案内（spec 6-22・ui-design 5-36） */
+.title-app {
+  position: absolute;
+  top: calc(var(--sp-3) + env(safe-area-inset-top));
+  right: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--c-ink);
+  color: #fff;
+  border: var(--bw) solid var(--c-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--c-brand);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.title-app small {
+  font-size: var(--fs-2xs);
+  opacity: 0.85;
+}
+.title-app b {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+.title-app:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--c-brand);
+}
 .title-legal a {
   display: inline-flex;
   align-items: center;

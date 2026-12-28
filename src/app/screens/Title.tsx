@@ -6,6 +6,7 @@ import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
 import { isAnimOffByUrl, navigate } from '../lib/router';
 import { APP_VERSION } from '../lib/version';
+import { APP_STORE_URL, appLinkKind } from '../lib/appLink';
 
 /** 帯の上を走るランナーの数 */
 const RUNNERS = 3;
@@ -20,6 +21,8 @@ export function TitleScreen() {
       color: rng.pick(UNIVERSITIES).color,
     }));
   }, []);
+  // Web版だけ、右上に App Store への案内（spec 6-22）
+  const appKind = useMemo(appLinkKind, []);
   return (
     <div className="title-wrap">
       <button type="button" className="title-screen" aria-label="スタート" onClick={() => navigate('modes')}>
@@ -41,6 +44,12 @@ export function TitleScreen() {
         <span className="title-screen__foot">v{APP_VERSION}　© 架空の大学のみ登場</span>
       </button>
       {/* 画面全体がボタンなので、リンクはその外に重ねる */}
+      {appKind && (
+        <a className="title-app" href={APP_STORE_URL} target="_blank" rel="noopener">
+          <small>{appKind === 'ios' ? 'アプリ版（無料）' : 'iPhone版 配信中'}</small>
+          <b>App Storeで入手</b>
+        </a>
+      )}
       <nav className="title-legal" aria-label="規約">
         <a href="./privacy.html" target="_blank" rel="noopener">
           プライバシーポリシー
