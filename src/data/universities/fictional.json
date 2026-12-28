@@ -57,6 +57,7 @@
       "short": "碧海",
       "region": "関東",
       "tier": "powerhouse",
+      "internationals": 2,
       "strength": 85,
       "color": "#0e7490",
       "initialRank": 6
@@ -97,6 +98,7 @@
       "short": "銀杏",
       "region": "関東",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 81,
       "color": "#ca8a04",
       "initialRank": 10
@@ -117,6 +119,7 @@
       "short": "楓台",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 79,
       "color": "#ea580c",
       "initialRank": 12
@@ -137,6 +140,7 @@
       "short": "竜胆",
       "region": "関東",
       "tier": "mid",
+      "internationals": 2,
       "strength": 77,
       "color": "#1d4ed8",
       "initialRank": 14
@@ -167,6 +171,7 @@
       "short": "若竹",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 74,
       "color": "#16a34a",
       "initialRank": 17
@@ -187,6 +192,7 @@
       "short": "潮騒",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 72,
       "color": "#0284c7",
       "initialRank": 19
@@ -216,6 +222,7 @@
       "short": "流星",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 70,
       "color": "#2563eb"
     },
@@ -234,6 +241,7 @@
       "short": "昴",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 68,
       "color": "#1e3a8a"
     },
@@ -252,6 +260,7 @@
       "short": "月影",
       "region": "関東",
       "tier": "mid",
+      "internationals": 2,
       "strength": 66,
       "color": "#334155"
     },
@@ -270,6 +279,7 @@
       "short": "疾風",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 64,
       "color": "#0891b2"
     },
@@ -288,6 +298,7 @@
       "short": "清流",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 62,
       "color": "#0ea5e9"
     },
@@ -306,6 +317,7 @@
       "short": "燕",
       "region": "関東",
       "tier": "mid",
+      "internationals": 1,
       "strength": 60,
       "color": "#111827"
     },
@@ -324,6 +336,7 @@
       "short": "鳳凰",
       "region": "関東",
       "tier": "new",
+      "internationals": 1,
       "strength": 58,
       "color": "#e11d48"
     },
@@ -351,6 +364,7 @@
       "short": "山吹",
       "region": "関東",
       "tier": "new",
+      "internationals": 1,
       "strength": 55,
       "color": "#eab308"
     },

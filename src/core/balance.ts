@@ -245,6 +245,23 @@ export const BALANCE = {
     pbSd: 0.012,
   },
 
+  // ---------------------------------------------------------------- 留学生（spec 6-25）
+  international: {
+    /**
+     * 走力の平均 = base + perStrength × (大学の強さ − 70)。日本人の部員（強さ80の大学の平均は 76、エースは 84〜90）より高く、
+     * 大学の強さにあまり左右されない（力のある留学生が中堅校にもいるため）。10000m で 27分20秒〜28分10秒くらい
+     */
+    base: 87,
+    perStrength: 0.06,
+    /** 選手どうしのばらつき（全体の出来・速さと持久力の型） */
+    sd: 3,
+    typeSd: 2.5,
+    /** 学年の差（日本人より小さい。来日したときから強い） */
+    gradeSpread: [-1.5, -0.5, 0.5, 1.5] as const,
+    /** 能力ごとのかたより：平らな道の速さが武器。坂や細かい展開は日本のエースと同じくらい、寒さは少し苦手 */
+    shift: { speed: 3, stamina: 0, guts: -4, uphill: -13, downhill: -13, stability: -6, judgment: -10, heatTolerance: -4, coldTolerance: -14 },
+  },
+
   // ---------------------------------------------------------------- 大会運営
   race: {
     /** 区間エントリー：補欠を含めて何人を選ぶかはルールセット。オーダーを考えるときの区間の重み */
@@ -433,11 +450,21 @@ export const BALANCE = {
         shift: { uphill: 12, downhill: 4, coldTolerance: 5 },
         growth: { early: 0.15, normal: 0.45, late: 0.4 },
       },
-      convert: { rarity: 'R', weight: 0.1, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
+      convert: { rarity: 'R', weight: 0.07, abilityBonus: -4, expMul: 1.1, coachEval: 0, shift: { speed: 6, stamina: -8, guts: 3 }, growth: { early: 0.15, normal: 0.45, late: 0.4 } },
       unknown: { rarity: 'R', weight: 0.2, abilityBonus: -7, expMul: 1.12, coachEval: -5, growth: { early: 0.1, normal: 0.4, late: 0.5 } },
       prefecture: { rarity: 'N', weight: 0.37, abilityBonus: 0, expMul: 1, coachEval: 0 },
+      // 留学生（spec 6-25）：入学時からいちばん速いが、伸びしろは小さい。大会ではチーム1人の枠で走る
+      overseas: {
+        rarity: 'SSR',
+        weight: 0.03,
+        abilityBonus: 12,
+        expMul: 0.85,
+        coachEval: 10,
+        shift: { speed: 6, stamina: 3, heatTolerance: 6, coldTolerance: -6 },
+        growth: { early: 0.45, normal: 0.45, late: 0.1 },
+      },
     } as Record<
-      'ihChamp' | 'ekidenAce' | 'national' | 'mountain' | 'convert' | 'unknown' | 'prefecture',
+      'ihChamp' | 'ekidenAce' | 'national' | 'mountain' | 'convert' | 'unknown' | 'prefecture' | 'overseas',
       {
         rarity: 'SSR' | 'SR' | 'R' | 'N';
         weight: number;

@@ -1290,6 +1290,68 @@
       ]
     },
     {
+      "id": "bg_overseas",
+      "title": "海の向こうから",
+      "scene": "dorm",
+      "place": "寮の食堂",
+      "trigger": {
+        "year": [
+          1
+        ],
+        "turnInYear": [
+          1,
+          3
+        ],
+        "background": [
+          "overseas"
+        ]
+      },
+      "pages": [
+        {
+          "speaker": "narration",
+          "text": "寮の食堂。茶碗の持ち方も、「いただきます」の声も、まだ少しぎこちない。"
+        },
+        {
+          "speaker": "climber",
+          "text": "駅伝で留学生が走れるのは、チームで1人だけだ。その1人の枠は、お前に任せたい。"
+        },
+        {
+          "speaker": "me",
+          "text": "……タスキ、つなぎます。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "言葉も走りも覚える",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "technique",
+              "value": 12
+            },
+            {
+              "type": "coach",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "label": "まず走りで見せる",
+          "effects": [
+            {
+              "type": "exp",
+              "kind": "speed",
+              "value": 14
+            },
+            {
+              "type": "condition",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "bg_ihchamp",
       "title": "元王者の重圧",
       "scene": "ground",

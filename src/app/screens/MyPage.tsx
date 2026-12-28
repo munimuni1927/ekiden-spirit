@@ -14,7 +14,7 @@ import type { StatusData } from '../../core/services/online';
 import { ACHIEVEMENTS, NG_WORDS, UNIVERSITY_MAP } from '../../data';
 import { normalizeAchievements, titleText } from '../../core/achievements/achievements';
 import { Button } from '../components/Button';
-import { RankBadge } from '../components/Parts';
+import { IntlMark, RankBadge } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
 import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
@@ -221,7 +221,10 @@ export function MyPageScreen() {
                 return (
                   <li key={c.id}>
                     <RankBadge value={overallOf(r.ability)} />
-                    <b>{r.name}</b>
+                    <b>
+                      {r.name}
+                      <IntlMark on={r.international} />
+                    </b>
                     <small className="ob-uni">{UNIVERSITY_MAP.get(r.universityId)?.short ?? ''}OB</small>
                   </li>
                 );

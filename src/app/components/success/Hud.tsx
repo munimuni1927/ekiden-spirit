@@ -101,20 +101,20 @@ export function CalendarBody({ game }: { game: SuccessGame }) {
   );
 }
 
-const WORLD_STATE: Record<WorldStatusView['state'], string> = { before: '選考前', selected: '日本代表', not: '選ばれず', closed: '終了' };
+const WORLD_STATE: Record<WorldStatusView['state'], string> = { before: '選考前', selected: '代表', not: '選ばれず', closed: '終了' };
 
 /** 世界大会（日本代表）の基準。どれか 1 つを満たせば代表に選ばれる */
 function WorldPanel({ game }: { game: SuccessGame }) {
   const list = game.worldStatus();
   if (list.length === 0) return null;
   return (
-    <section className="wsel" aria-label="日本代表の選考">
-      <h3 className="wsel__title">日本代表（世界大会）</h3>
+    <section className="wsel" aria-label={`${list[0].home}代表の選考`}>
+      <h3 className="wsel__title">{list[0].home}代表（世界大会）</h3>
       {list.map((w) => (
         <div key={w.choice} className={`wsel__race is-${w.state}`}>
           <div className="wsel__head">
             <b>{w.name}</b>
-            <span className="wsel__state">{WORLD_STATE[w.state]}</span>
+            <span className="wsel__state">{w.state === 'selected' ? `${w.home}代表` : WORLD_STATE[w.state]}</span>
           </div>
           {w.when && <small className="wsel__when">{w.when}</small>}
           <small className="wsel__note">{w.note}</small>

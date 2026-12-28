@@ -2158,3 +2158,33 @@
 .ny-votes__more {
   align-self: center;
 }
+
+/* 留学生の印（spec 6-25）：名前の横に小さく */
+.intl-mark {
+  display: inline-block;
+  flex: none;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #b5541c;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: var(--fw-black);
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.intl-mark--full {
+  padding: 0 6px;
+}
+.intl-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.intl-note .intl-mark {
+  margin-left: 0;
+}

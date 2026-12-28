@@ -4,7 +4,7 @@
  */
 import type { EkidenData, MeetData, QualifierData, WorldRaceData } from '../core/types/data';
 import type { SpecialAbilityDef } from '../core/types/runner';
-import type { NamePool, University } from '../core/teams/generate';
+import type { IntlNamePool, NamePool, University } from '../core/teams/generate';
 import type { CommentaryTemplates } from '../core/commentary/commentary';
 
 import hakone from './races/hakone.json';
@@ -30,7 +30,7 @@ import hakone2027Json from './events/hakone-2027.json';
 import type { PredictField } from '../core/events/newyear';
 import scoutBannersJson from './scout/banners.json';
 import intlNamesJson from './names/international.json';
-import type { IntlNamePool, ScoutBanner } from '../core/gacha/scout';
+import type { ScoutBanner } from '../core/gacha/scout';
 import type { AchEventDef, AchievementDef } from '../core/achievements/achievements';
 
 const meetModules = import.meta.glob<{ default: unknown }>('./meets/*.json', { eager: true });
@@ -72,9 +72,9 @@ export const WORLD_TEAMS: University[] = [...new Map([...worldTeams(WORLD_RACES.
 
 export const UNIVERSITY_MAP: ReadonlyMap<string, University> = new Map([...UNIVERSITIES, ...CORPORATES, OB_TEAM, ...WORLD_TEAMS].map((u) => [u.id, u]));
 
-export const NAMES: NamePool = namesJson as unknown as NamePool;
-/** 留学生の名前を作る音（スカウトの留学生ガチャ） */
+/** 留学生の名前を作る音（スカウトの留学生ガチャ・大学の留学生） */
 export const INTL_NAMES: IntlNamePool = intlNamesJson as unknown as IntlNamePool;
+export const NAMES: NamePool = { ...(namesJson as unknown as NamePool), intl: INTL_NAMES };
 /** スカウト（選手ガチャ）の種類。先頭が常設（spec 6-19） */
 export const SCOUT_BANNERS: ScoutBanner[] = (scoutBannersJson as unknown as { banners: ScoutBanner[] }).banners;
 

@@ -327,6 +327,7 @@
         "note": "地区枠は毎年『シード枠8＋基本枠（各地区1）＋成績枠9（前回9〜17位の所属地区に配分、1地区最大15）』で決まる。ほかにオープン参加（順位なし）として東海学連選抜チームも出場し、計27チーム"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 5,
         "maxSameDayChanges": 3,
@@ -367,6 +368,7 @@
         "note": "地区枠の決め方は zennihon-56 と同じ。前回の成績枠の配分で東海2・関西3になった年。ほかにオープン参加の東海学連選抜チームがあり計27チーム"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 5,
         "maxSameDayChanges": 3,
@@ -406,6 +408,7 @@
         "note": "第58回要項の地区代表数（北海道1・東北1・関東7・北信越1・東海1・関西4・中国四国1・九州1）。第59回（2027年）も関東15（シード8含む）・関西4・他地区各1で同じ配分。地区枠は毎年『シード枠8＋基本枠（各地区1）＋成績枠9（前回9〜17位の所属地区に配分、1地区最大15。超過分は18位の地区へ）』で決まる。日本学連選抜（東海を除く7地区の選抜）と東海学連選抜がオープン参加（総合は参考記録、区間記録は認定）で計27チーム"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 5,
         "maxSameDayChanges": 3,
@@ -435,6 +438,7 @@
     ]
   },
   "sources": [
+    { "url": "https://hakoeki.com/all-japan-university-marathon-foreign-students", "checkedAt": "2026-12-29", "note": "留学生の登録2人・出走1人という解説（公式要項ではない）" },
     { "url": "https://daigaku-ekiden.com/about/index.html", "checkedAt": "2026-12-09", "note": "公式サイト。中継所の名称と所在地" },
     { "url": "https://daigaku-ekiden.com/about/files/about.pdf", "checkedAt": "2026-12-09", "note": "第58回要項（2026年10月29日現在）。主催・期日・スタート8:10・区間・地区代表数・チーム編成・エントリー" },
     { "url": "https://daigaku-ekiden.com/about/files/about02.pdf", "checkedAt": "2026-12-09", "note": "競技注意事項。当日変更は最大3人・補員との交替のみ、繰り上げは10分（第5〜7中継所は15分）、先頭通過予定時刻" },
@@ -444,6 +448,7 @@
     { "url": "https://www.iuau.jp/ev2026/58meki/59meki_syutsujowaku.pdf", "checkedAt": "2026-12-09", "note": "第59回の各地区学連出場枠と配分方法（シード枠・基本枠・成績枠）" }
   ],
   "estimated": [
+    "ruleSets[*].entry.international: 登録2人・出走1人まで。公式の要項では確かめておらず、解説サイトの記述による（関東地区選考会の要項は同じ人数）",
     "sections[].scenery: 名古屋・四日市・津の市街、木曽三川と長島・鈴鹿・松阪の郊外の田畑、伊勢神宮内宮のまわりの森という一般的な地理の知識からの推定。境目のkmは地図で確かめていない",
     "sections[*].elevation: 公式の高低図が見つからないため、海沿いの国道を走るほぼ平坦なコースとして地形と橋（庄内川・木曽川・揖斐長良・雲出川・宮川など）の位置から推定",
     "sections[*].headingDeg: スタート・中継所・ゴールの位置関係（地図上の直線方向）から推定",

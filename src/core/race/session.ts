@@ -6,16 +6,18 @@
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { generateRoster, rollCondition, type University } from '../teams/generate';
-import type { EkidenData, QualifierData, WorldRaceData } from '../types/data';
+import type { EkidenData, InternationalRule, QualifierData, WorldRaceData } from '../types/data';
 import type { EkidenResult, IndividualResult, LegCourse, SimParticipant } from '../types/race';
 import type { Condition, Runner } from '../types/runner';
 import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
+import { intlOrderProblem } from './international';
 import { autoOrder, pickEntry, predictLegTime } from './order';
 import { HakoneQualifierSim, HeatSelectionSim, type QualifierResult } from './qualifier';
 import { buildHakoneField, editionForYear, initialHakoneStandings, resolveRuleSet } from './rules';
 import {
   buildRosters,
   dayWeights,
+  intlOrderRule,
   runHakoneQualifierFor,
   runZennihonKantoSelection,
   SELECT_TEAM_ID,
@@ -332,7 +334,8 @@ export class RaceSession {
     const own = this.overrides?.rosters.get(d.japan.id) ?? [];
     const need = Math.max(0, d.format.maxStartersPerTeam - own.length);
     m.set(d.japan.id, [...own, ...japanMates(d, this.seed, this.world.names, need)]);
-    for (const [id, list] of countryRunners(d, this.seed)) m.set(id, list);
+    // 自分が留学生のとき：母国の代表に自分が入る（その国の下の選手と入れかわり）
+    for (const [id, list] of countryRunners(d, this.seed)) m.set(id, [...(this.overrides?.rosters.get(id) ?? []), ...list].slice(0, list.length));
     return m;
   }
 
@@ -352,7 +355,7 @@ export class RaceSession {
     const entrants = w.universities.filter((u) => !seeds.includes(u.id) && (rs.eligibleRegion === '全国' || u.region === rs.eligibleRegion));
     const teams = entrants
       .map((u) => {
-        const starters = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 21.0975);
+        const starters = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 21.0975, rs.international?.runMax);
         const rng = Rng.fromSeed(`${this.seed}:hq:${this.edition}:${u.id}`);
         return {
           teamId: u.id,
@@ -378,12 +381,12 @@ export class RaceSession {
 
   private buildHeatSelectionSim(seeds: string[], q: QualifierData): HeatSelectionSim {
     const w = this.world;
-    const region = resolveRuleSet(q.ruleSets, this.edition).eligibleRegion;
+    const { eligibleRegion: region, international } = resolveRuleSet(q.ruleSets, this.edition);
     const heats = q.format.heats!;
     const candidates = w.universities
       .filter((u) => u.region === region && !seeds.includes(u.id))
       .map((u) => {
-        const eight = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10);
+        const eight = pickEntry(this.rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10, international?.runMax);
         return { u, eight, sum: eight.reduce((s, r) => s + (r.pb.m10000 ?? 9999), 0) };
       })
       .filter((x) => x.eight.length >= q.format.maxStartersPerTeam)
@@ -449,7 +452,7 @@ export class RaceSession {
     const entry = this.ekidenEntries.find((e) => e.teamId === teamId);
     if (!entry) return;
     const rs = resolveRuleSet(race.ruleSets, this.edition);
-    const all = pickEntry(this.rosters.get(teamId) ?? [], rs.entry.teamEntryMax);
+    const all = pickEntry(this.rosters.get(teamId) ?? [], rs.entry.teamEntryMax, undefined, rs.entry.international?.entryMax);
     this.myOrderIds = entry.runners.map((p) => p.runnerId);
     this.myEntryList = all;
     const rng = Rng.fromSeed(`${this.seed}:reserve-cond:${teamId}`);
@@ -487,22 +490,56 @@ export class RaceSession {
    */
   swap(a: number | string, b: number | string): boolean {
     if (!this.canEditOrder) return false;
+    const next = this.swapped(a, b);
+    if (!next || this.orderProblem(next)) return false;
+    this.myOrderIds = next;
+    return true;
+  }
+
+  /** 入れ替えると留学生の決まりに合わなくなるなら、その理由（入れ替えられるなら null） */
+  swapProblem(a: number | string, b: number | string): string | null {
+    const next = this.swapped(a, b);
+    return next ? this.orderProblem(next) : null;
+  }
+
+  /** 今の大会の留学生の決まり（駅伝・予選会・選考会） */
+  intlRule(): InternationalRule | undefined {
+    if (this.ekidenData) return resolveRuleSet(this.ekidenData.ruleSets, this.edition).entry.international;
+    if (this.worldData) return undefined;
+    const q = this.hs?.input.data ?? (this.choice === 'hakone-qualifier' ? this.world.hakoneQualifier : null);
+    return q ? resolveRuleSet(q.ruleSets, this.edition).international : undefined;
+  }
+
+  /** そのオーダーが留学生の決まりに合わないときの理由（合っていれば null） */
+  orderProblem(ids: readonly string[]): string | null {
+    const race = this.ekidenData;
+    if (!race) return null;
+    return intlOrderProblem(
+      ids.map((id) => this.runnerById.get(id)),
+      race.sections.map((s) => s.no),
+      this.intlRule(),
+    );
+  }
+
+  /** 入れ替えたあとの並び（できない組み合わせなら null） */
+  private swapped(a: number | string, b: number | string): string[] | null {
+    const order = [...this.myOrderIds];
     const toPos = (x: number | string) => (typeof x === 'number' ? x : this.myOrderIds.indexOf(x));
     const pa = toPos(a);
     const pb = toPos(b);
     if (pa >= 0 && pb >= 0) {
-      [this.myOrderIds[pa], this.myOrderIds[pb]] = [this.myOrderIds[pb], this.myOrderIds[pa]];
-      return true;
+      [order[pa], order[pb]] = [order[pb], order[pa]];
+      return order;
     }
     if (pa >= 0 && typeof b === 'string' && this.myEntryList.some((r) => r.id === b)) {
-      this.myOrderIds[pa] = b;
-      return true;
+      order[pa] = b;
+      return order;
     }
     if (pb >= 0 && typeof a === 'string' && this.myEntryList.some((r) => r.id === a)) {
-      this.myOrderIds[pb] = a;
-      return true;
+      order[pb] = a;
+      return order;
     }
-    return false;
+    return null;
   }
 
   /**
@@ -513,6 +550,7 @@ export class RaceSession {
     if (!this.canEditOrder || ids.length !== this.myOrderIds.length) return false;
     if (new Set(ids).size !== ids.length) return false;
     if (!ids.every((id) => this.myEntryList.some((r) => r.id === id))) return false;
+    if (this.orderProblem(ids)) return false;
     this.myOrderIds = [...ids];
     return true;
   }
@@ -530,7 +568,7 @@ export class RaceSession {
   autoOrderMine(): void {
     const race = this.ekidenData;
     if (!race || !this.canEditOrder) return;
-    this.myOrderIds = autoOrder(this.myEntryList, this.courses(), dayWeights(race));
+    this.myOrderIds = autoOrder(this.myEntryList, this.courses(), dayWeights(race), intlOrderRule(race, this.edition));
   }
 
   /** 観戦を始める（1日目、または予選会・選考会） */

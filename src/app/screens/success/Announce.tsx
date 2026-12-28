@@ -5,7 +5,8 @@ import { formatTime } from '../../../core/runner/performance';
 import type { SuccessGame, TeamRaceInfo } from '../../../core/success/game';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
-import { RunnerFacts } from '../../components/Parts';
+import { IntlMark, RunnerFacts } from '../../components/Parts';
+import { UNIVERSITY_MAP } from '../../../data';
 import { FaceBox } from '../../components/success/Widgets';
 import { TextWindow } from '../../components/success/TextWindow';
 import { animOff, cssMs, useReducedMotion } from '../../lib/motion';
@@ -162,7 +163,9 @@ export function Announce({
   const oc = info.orderChanges;
   const me = game.state.player.id;
   const outroText = info.world && !out
-    ? `${first}、日の丸を背負って走ってこい。相手は世界だ。`
+    ? game.state.player.international
+      ? `${first}、母国の代表だ。大学で積んだ練習を、世界に見せてこい。`
+      : `${first}、日の丸を背負って走ってこい。相手は世界だ。`
     : out
     ? out.seeded
       ? 'うちはシード校だ。本番に向けて、しっかり力をためておけ。'
@@ -193,7 +196,7 @@ export function Announce({
     <div className={`announce ${shake ? 'is-shake' : ''}`}>
       <header className="announce__head">
         <b>{gameName}</b>
-        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : info.reserve && phase === 'outro' ? '補欠' : info.world ? '日本代表' : 'メンバー発表'}</span>
+        <span>{out ? (out.seeded ? 'シード校' : '出場ならず') : info.reserve && phase === 'outro' ? '補欠' : info.world ? `${UNIVERSITY_MAP.get(info.myTeamId)?.name ?? '日本'}代表` : 'メンバー発表'}</span>
         {phase === 'reveal' && shown >= 1 && (
           <Button className="btn--small announce__all" onClick={showAll}>
             すべて表示
@@ -233,6 +236,7 @@ export function Announce({
                       tone={r.isPlayer ? 'me' : 'other'}
                     />
                     <b>{r.name}</b>
+                    <IntlMark on={runnerOf(r.runnerId)?.international} />
                     {r.grade && <small>{r.grade}年</small>}
                     {r.isPlayer && <span className="my-chip">MY</span>}
                     {runnerOf(r.runnerId) && <RunnerFacts compact className="board__facts" runner={runnerOf(r.runnerId)!} focusKm={r.km ?? defaultKm} />}
@@ -341,6 +345,7 @@ function ReviewTable({ game, info }: { game: SuccessGame; info: TeamRaceInfo }) 
           あなたの順位 <b>{me.rank}位</b>（定員 {info.slots}人）
           {!me.selected && border && <span>　定員との差 {Math.max(0, me.scoreS - border.scoreS)}秒</span>}
           {me.injured && <span>　怪我のため選考外</span>}
+          {me.intlOver && <span>　留学生の人数の上限で外れました</span>}
         </p>
       )}
       <table className="review__table">
@@ -356,7 +361,8 @@ function ReviewTable({ game, info }: { game: SuccessGame; info: TeamRaceInfo }) 
             <tr key={r.runnerId} className={`${r.isPlayer ? 'is-me' : ''} ${r.selected ? 'is-in' : ''}`}>
               <td>{r.rank}</td>
               <td>
-                {r.name} <small>{r.grade}年</small> {r.selected ? '◎' : r.injured ? '怪我' : ''}
+                {r.name}
+                <IntlMark on={r.international} /> <small>{r.grade}年</small> {r.selected ? '◎' : r.injured ? '怪我' : r.intlOver ? '枠外' : ''}
                 {r.tag && <small className="review__tag">{r.tag === 'out' ? '外れた' : TAG_LABEL[r.tag]}</small>}
               </td>
               <td className="num">{formatTime(r.scoreS)}</td>

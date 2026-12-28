@@ -69,11 +69,13 @@ export function pickSelectTeamMembers(
   excludedTeams: ReadonlySet<string>,
   size: number = BALANCE.race.selectTeamSize,
   perSchool: number = BALANCE.race.selectTeamPerSchool,
+  /** 選ばない選手（留学生は連合チームの選考の対象外） */
+  skip: (runnerId: string) => boolean = () => false,
 ): IndividualResult[] {
   const count = new Map<string, number>();
   const out: IndividualResult[] = [];
   for (const r of [...individuals].sort((a, b) => a.place - b.place)) {
-    if (excludedTeams.has(r.teamId)) continue;
+    if (excludedTeams.has(r.teamId) || skip(r.runnerId)) continue;
     const c = count.get(r.teamId) ?? 0;
     if (c >= perSchool) continue;
     count.set(r.teamId, c + 1);

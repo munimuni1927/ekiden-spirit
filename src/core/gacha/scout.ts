@@ -8,7 +8,7 @@
 import { BALANCE } from '../balance';
 import { Rng } from '../rng';
 import { clampStat, overallOf } from '../runner/ability';
-import { estimatePbs, generateName, type NamePool } from '../teams/generate';
+import { estimatePbs, generateIntlName, generateName, type IntlNamePool, type NamePool } from '../teams/generate';
 import type { ObCard } from '../save/save';
 import type { Ability, Runner, SpecialAbilityDef } from '../types/runner';
 import type { ProfileRarity } from '../types/success';
@@ -55,13 +55,6 @@ export interface ScoutBanner {
   color?: string;
 }
 
-/** 留学生の名前を作る音 */
-export interface IntlNamePool {
-  first: string[];
-  mid: string[];
-  end: string[];
-}
-
 /** スカウトに使うデータ（core は data を import しないので、引数で受け取る） */
 export interface ScoutData {
   names: NamePool;
@@ -105,18 +98,6 @@ export function typeRates(banner: ScoutBanner): Record<GachaRunnerType, number> 
   const table: Partial<Record<GachaRunnerType, number>> = banner.types ?? Object.fromEntries(GACHA_RUNNER_TYPES.map((t) => [t, G.types[t].weight]));
   const total = Object.values(table).reduce((a, b) => a + (b ?? 0), 0);
   return Object.fromEntries(GACHA_RUNNER_TYPES.map((t) => [t, (table[t] ?? 0) / total])) as Record<GachaRunnerType, number>;
-}
-
-/** 留学生の名前（音を組み合わせる。名前の長さはオンラインの上限の12文字以内） */
-export function generateIntlName(rng: Rng, pool: IntlNamePool): string {
-  const word = (n: number, end: boolean) => {
-    let w = rng.pick(pool.first);
-    for (let i = 1; i < n - (end ? 1 : 0); i++) w += rng.pick(pool.mid);
-    if (end) w += rng.pick(pool.end);
-    return w;
-  };
-  const name = `${word(rng.int(2, 3), false)} ${word(rng.int(3, 4), true)}`;
-  return name.length <= BALANCE.online.runnerNameMax ? name : name.slice(0, BALANCE.online.runnerNameMax);
 }
 
 /** 選手カードのカード ID（ガチャで引いたものとわかるように gc- で始める） */

@@ -6,7 +6,7 @@ import type { RaceChoice, RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
 import { Button } from '../components/Button';
 import { IconCheck, IconCrown, IconShare } from '../components/Icons';
-import { ColorMark, UniPill } from '../components/Parts';
+import { ColorMark, IntlMark, UniPill } from '../components/Parts';
 import { Tabs } from '../components/Tabs';
 import { cssMs } from '../lib/motion';
 import { isAnimOffByUrl, currentParams, navigate, raceParams } from '../lib/router';
@@ -296,7 +296,7 @@ export function ResultScreen() {
             )}
           </ul>
         )}
-        {ekiden && myTeamId && <MyLegsBrief res={ekiden} myTeamId={myTeamId} />}
+        {ekiden && myTeamId && <MyLegsBrief res={ekiden} session={session} myTeamId={myTeamId} />}
         {qual && qualTop && qualTopInfo && (
           <div className="winner">
             <span className="winner__band" aria-hidden="true" />
@@ -364,7 +364,10 @@ export function ResultScreen() {
                       <UniPill team={info(r.teamId)} my={r.teamId === myTeamId} />
                     </td>
                     <td className="c-team">
-                      <span className="team-name">{r.name}</span>
+                      <span className="team-name">
+                        {r.name}
+                        <IntlMark on={session.runner(r.runnerId)?.international} />
+                      </span>
                     </td>
                     <td className="c-gap">{formatTime(r.timeS, tenths)}</td>
                   </tr>
@@ -435,7 +438,7 @@ export function ResultScreen() {
 }
 
 /** PC の結果画面の左列：自チームの区間ごとの成績を短く（スマホでは「自チーム」タブがあるので出さない） */
-function MyLegsBrief({ res, myTeamId }: { res: EkidenResult; myTeamId: string }) {
+function MyLegsBrief({ res, session, myTeamId }: { res: EkidenResult; session: RaceSession; myTeamId: string }) {
   const rows: SectionResult[] = res.days.flatMap((d) => d.sections).filter((s) => s.teamId === myTeamId);
   if (rows.length === 0) return null;
   return (
@@ -445,7 +448,10 @@ function MyLegsBrief({ res, myTeamId }: { res: EkidenResult; myTeamId: string })
         {rows.map((r) => (
           <li key={r.sectionNo} className={r.rank === 1 ? 'is-first' : ''}>
             <b>{r.sectionNo}区</b>
-            <span className="legs-brief__name">{r.name}</span>
+            <span className="legs-brief__name">
+              {r.name}
+              <IntlMark on={session.runner(r.runnerId)?.international} />
+            </span>
             <span className="legs-brief__time">{formatTime(r.timeS)}</span>
             <span className="legs-brief__rank">{r.rank ?? '－'}位</span>
           </li>
@@ -538,7 +544,10 @@ function AwardsTable({ res, session, info }: { res: EkidenResult; session: RaceS
               <small>{kmText(sec.distanceKm)}</small>
             </span>
             <span className="award-row__who">
-              <span className="award-row__name">{w.name}</span>
+              <span className="award-row__name">
+                {w.name}
+                <IntlMark on={session.runner(w.runnerId)?.international} />
+              </span>
               <UniPill team={info(w.teamId)} />
             </span>
             <span className="award-row__time">
@@ -598,7 +607,10 @@ function MyTeamTab({
                 <small>{sec ? kmText(sec.distanceKm) : ''}</small>
               </span>
               <span className="award-row__who">
-                <span className="award-row__name">{r.name}</span>
+                <span className="award-row__name">
+                  {r.name}
+                  <IntlMark on={session.runner(r.runnerId)?.international} />
+                </span>
               </span>
               <span className="award-row__time">
                 {formatTime(r.timeS)}

@@ -12,8 +12,9 @@ import { Rng } from '../rng';
 import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { initialHakoneStandings, resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, selectionNamesFor, type WorldData } from '../race/season';
+import { isIntl, takeWithIntlMax } from '../race/international';
 import { isAvailable } from '../race/order';
-import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
+import { estimatePbs, generateAbility, generateInternational, generateName, generateRoster, type University } from '../teams/generate';
 import { halfOfDateRule, isCampTurn, meetsAt, turnDate, turnInYearOf } from '../success/calendar';
 import { EVENT_KM, EVENT_LABELS, updatePb } from '../success/meet';
 import { runSelection } from '../success/selection';
@@ -731,15 +732,21 @@ export class ManagerGame {
   }
 
   /** 登録メンバーの距離（区間の平均）と人数 */
-  entrySpec(choice: RaceChoice): { km: number; slots: number } {
+  entrySpec(choice: RaceChoice): { km: number; slots: number; intlMax?: number } {
     const w = this.data.world;
-    if (choice === 'hakone-qualifier') return { km: 21.0975, slots: w.hakoneQualifier.format.maxStartersPerTeam };
-    if (choice === 'zennihon-kanto-selection') return { km: 10, slots: w.zennihonKantoSelection.format.maxStartersPerTeam };
-    const race = choice === 'hakone' ? w.hakone : choice === 'zennihon' ? w.zennihon : w.izumo;
     const year = this.date.season;
+    // 予選会・選考会は登録した全員が走るので、留学生は出走の上限まで
+    const q = (d: typeof w.hakoneQualifier, km: number) => ({
+      km,
+      slots: d.format.maxStartersPerTeam,
+      intlMax: resolveRuleSet(d.ruleSets, year - d.editionRule.baseYear + d.editionRule.baseEdition).international?.runMax,
+    });
+    if (choice === 'hakone-qualifier') return q(w.hakoneQualifier, 21.0975);
+    if (choice === 'zennihon-kanto-selection') return q(w.zennihonKantoSelection, 10);
+    const race = choice === 'hakone' ? w.hakone : choice === 'zennihon' ? w.zennihon : w.izumo;
     const rs = resolveRuleSet(race.ruleSets, year - race.editionRule.baseYear + race.editionRule.baseEdition);
     const km = race.sections.reduce((s, x) => s + x.distanceKm, 0) / race.sections.length;
-    return { km, slots: rs.entry.teamEntryMax };
+    return { km, slots: rs.entry.teamEntryMax, intlMax: rs.entry.international?.entryMax };
   }
 
   /**
@@ -748,7 +755,7 @@ export class ManagerGame {
    */
   autoEntry(choice: RaceChoice, groups?: readonly GroupId[]): string[] {
     const spec = this.entrySpec(choice);
-    const pick = (ms: readonly ManagedRunner[], n: number) =>
+    const pick = (ms: readonly ManagedRunner[], n: number, intlMax = spec.intlMax) =>
       n <= 0 || ms.length === 0
         ? []
         : runSelection(
@@ -756,6 +763,8 @@ export class ManagerGame {
             spec.km,
             Math.min(n, ms.length),
             50,
+            undefined,
+            intlMax,
           )
             .filter((r) => r.selected)
             .map((r) => r.runnerId);
@@ -763,7 +772,8 @@ export class ManagerGame {
     const inGroups = this.state.members.filter((m) => groups.includes(m.group) && isAvailable(m.runner));
     const first = pick(inGroups, spec.slots);
     const rest = this.state.members.filter((m) => !first.includes(m.runner.id) && isAvailable(m.runner));
-    return [...first, ...pick(rest, spec.slots - first.length)];
+    const intl = inGroups.filter((m) => first.includes(m.runner.id) && isIntl(m.runner)).length;
+    return [...first, ...pick(rest, spec.slots - first.length, (spec.intlMax ?? Infinity) - intl)];
   }
 
   /**
@@ -775,10 +785,12 @@ export class ManagerGame {
     if (!choice || this.raceDone) return null;
     const st = this.state;
     const spec = this.entrySpec(choice);
-    const ids = (entry ?? this.autoEntry(choice)).filter((id) => {
-      const m = st.members.find((x) => x.runner.id === id);
-      return m && isAvailable(m.runner);
+    const runnerOf = (id: string) => st.members.find((x) => x.runner.id === id)?.runner;
+    const usable = (entry ?? this.autoEntry(choice)).filter((id) => {
+      const r = runnerOf(id);
+      return r && isAvailable(r);
     });
+    const ids = takeWithIntlMax(usable, usable.length, spec.intlMax ?? Infinity, (id) => isIntl(runnerOf(id)));
     if (this.raceSession && this.raceInfo && sameIds(this.raceInfo.entry, ids)) return { session: this.raceSession, info: this.raceInfo };
     const w = this.data.world;
     const d = this.date;
@@ -1036,7 +1048,7 @@ export class ManagerGame {
     // 新入生：スカウトで来た選手と、足りない人数は一般入部（大学の1年生の平均より少し弱い）
     const recruits = st.recruits.map((r) => ({ ...r, universityId: univ.id }));
     const stars = new Map(st.scouts.map((c) => [c.id, c.stars]));
-    const walkOns = generateRoster(univ, `${st.seed}:mfresh:${year}`, this.data.world.names, this.data.world.specials, M.freshmenPerYear * 4)
+    const walkOns = generateRoster({ ...univ, internationals: 0 }, `${st.seed}:mfresh:${year}`, this.data.world.names, this.data.world.specials, M.freshmenPerYear * 4)
       .filter((r) => r.grade === 1)
       .slice(0, Math.max(0, M.freshmenPerYear - recruits.length))
       .map((r, i) => {
@@ -1044,6 +1056,12 @@ export class ManagerGame {
         for (const k of ABILITY_KEYS) a[k] = clampStat(a[k] - M.walkOnPenalty);
         return withGrowth({ ...r, ability: a, id: `${univ.id}-m${year}-${i + 1}` }, st.seed);
       });
+    // 留学生のいる大学は、卒業でへったら新しい留学生が1人入る（一般入部の最後の1人と入れかわり）
+    const intlPool = this.data.world.names.intl;
+    if (intlPool && walkOns.length > 0 && st.members.filter((m) => isIntl(m.runner)).length < (univ.internationals ?? 0)) {
+      const last = walkOns.length - 1;
+      walkOns[last] = withGrowth(generateInternational(univ, `${st.seed}:mfresh:${year}`, intlPool, this.data.world.specials, 1, walkOns[last].id), st.seed);
+    }
     const fresh = [...recruits, ...walkOns];
     st.members.push(...fresh.map((r) => ({ runner: r, group: 'C' as GroupId, stamina: S.staminaMax, bank: {}, trust: M.trustStart })));
     this.closeYear(

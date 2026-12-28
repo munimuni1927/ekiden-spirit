@@ -10,7 +10,7 @@ import { UNIVERSITY_MAP } from '../../../data';
 import { playSe } from '../../audio/sound';
 import { animOff } from '../../lib/motion';
 import { ABILITY_SHORT } from '../../lib/successUi';
-import { SpecialChips } from '../Parts';
+import { IntlMark, SpecialChips } from '../Parts';
 import { useCardFace } from '../success/ObCard';
 import { FaceBox } from '../success/Widgets';
 
@@ -74,7 +74,10 @@ export function ScoutRunnerRow({ d, onClick }: { d: GachaRunner; onClick?(): voi
     <button type="button" className={`scout-row scout-row--${d.rarity}`} onClick={onClick}>
       <span className={`rarity rarity--${d.rarity}`}>{d.rarity}</span>
       <span className="scout-row__name">
-        <b>{r.name}</b>
+        <b>
+          {r.name}
+          <IntlMark on={r.international} />
+        </b>
         <small>
           {GACHA_TYPE_LABELS[d.type]}
           {r.international ? '・留学生' : ''}

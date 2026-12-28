@@ -3,6 +3,7 @@
  * ほかの人のチームと週替わりのニューイヤー駅伝を走る。オーダー・観戦・結果は大会モードの画面を使う。
  * 個人種目（spec 6-10）：登録したチームの選手1人で 1500m〜マラソンを走る（自分で操作する）。
  */
+import { IntlMark } from '../components/Parts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BALANCE } from '../../core/balance';
 import { cupIdOf, prevCupId } from '../../core/online/cup';
@@ -365,6 +366,7 @@ function SoloPanel({
                 <span className="mg-row__who">
                   <b>
                     <span className="mg-row__name">{r.name}</span>
+                    <IntlMark on={r.international} />
                     <small className="ob-uni">{uniOf(r.universityId)}OB</small>
                     {i === 0 && <small className="ol-best">おすすめ</small>}
                   </b>
@@ -561,6 +563,7 @@ function TeamPanel({ status, onDone, onRemoved, setBusy }: { status: StatusData 
                 <span className="mg-row__who">
                   <b>
                     <span className="mg-row__name">{r.name}</span>
+                    <IntlMark on={r.international} />
                     <small className="ob-uni">{uni?.short ?? ''}OB</small>
                   </b>
                   <small>
@@ -663,6 +666,7 @@ function RankingPanel({
         <span className="ol-rank__who">
           <b>
             {main}
+            {!hidden && <IntlMark on={r.intl} />}
             {mine && <i className="ol-rank__you">あなた</i>}
           </b>
           {sub && <small>{sub}</small>}

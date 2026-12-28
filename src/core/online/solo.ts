@@ -58,7 +58,7 @@ export function soloEntrantOf(team: OnlineTeam, index: number): SoloEntrant {
     teamId: team.id,
     teamName: team.name,
     color: teamAsUniversity(team).color,
-    runner: { id: `${team.id}~${index}`, name: r.name, ability: { ...r.ability }, specials: [...r.specials] },
+    runner: { id: `${team.id}~${index}`, name: r.name, ability: { ...r.ability }, specials: [...r.specials], ...(r.international ? { international: true } : {}) },
   };
 }
 
@@ -69,7 +69,7 @@ export function soloEntrantOfRunner(pid: string, label: string, r: OnlineRunner)
     teamId: id,
     teamName: label,
     color: teamAsUniversity({ id, pid, name: label, runners: [], strength: 0 }).color,
-    runner: { id: `${id}~s`, name: r.name, ability: { ...r.ability }, specials: [...r.specials] },
+    runner: { id: `${id}~s`, name: r.name, ability: { ...r.ability }, specials: [...r.specials], ...(r.international ? { international: true } : {}) },
   };
 }
 

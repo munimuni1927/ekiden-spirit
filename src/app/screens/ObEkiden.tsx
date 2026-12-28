@@ -3,6 +3,7 @@
  * ニューイヤー駅伝（実業団の駅伝）を架空の実業団39チームと走る。
  * オーダー・観戦・結果は大会モードの画面をそのまま使う。
  */
+import { IntlMark } from "../components/Parts";
 import { useMemo, useState } from "react";
 import { RaceSession } from "../../core/race/session";
 import { BALANCE } from "../../core/balance";
@@ -211,6 +212,7 @@ export function ObEkidenScreen() {
                       <span className="mg-row__who">
                         <b>
                           <span className="mg-row__name">{r.name}</span>
+                          <IntlMark on={r.international} />
                           <small className="ob-uni">{uni?.short ?? ""}OB</small>
                         </b>
                         <small>

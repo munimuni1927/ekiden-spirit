@@ -81,6 +81,8 @@ export interface RankingRow {
   name: string;
   /** 個人種目：走った選手の名前 */
   runner?: string;
+  /** 個人種目：走った選手が留学生 */
+  intl?: boolean;
   timeS: number;
   /** そのレースの中の順位 */
   place: number;

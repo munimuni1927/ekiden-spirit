@@ -1,8 +1,8 @@
 /** 育成モードの始まり：難易度（強豪・中堅・新興）と大学を選び、選手をつくる（docs/ui-design.md 5-1） */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Rng } from '../../core/rng';
-import { generateName, type UniversityTier } from '../../core/teams/generate';
-import { NAMES, RACES, UNIVERSITIES } from '../../data';
+import { generateIntlName, generateName, type UniversityTier } from '../../core/teams/generate';
+import { INTL_NAMES, NAMES, RACES, UNIVERSITIES } from '../../data';
 import { Button } from '../components/Button';
 import { Face } from '../components/face/Face';
 import { UniPill } from '../components/Parts';
@@ -136,6 +136,14 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
   const [name, setName] = useState(() => generateName(Rng.fromSeed(`name:${base}`), NAMES, new Set()));
   const [entering, setEntering] = useState(false);
   const profile = gacha.used > 0 ? drawnAt(gacha, gacha.pick) : null;
+  // 留学生の経歴を選んだら名前もそれに合わせる（自分で名前を書いたあとは変えない）
+  const [named, setNamed] = useState(false);
+  const overseas = profile?.background === 'overseas';
+  useEffect(() => {
+    if (named) return;
+    const rng = Rng.fromSeed(`name:${base}`);
+    setName(overseas ? generateIntlName(rng, INTL_NAMES) : generateName(rng, NAMES, new Set()));
+  }, [overseas, named, base]);
   const faceSeed = `${base}:${n}`;
   const parts = useMemo(() => partsFromSeed(faceSeed), [faceSeed]);
   useReady(true);
@@ -171,7 +179,16 @@ function PlayerStep({ uniId, onBack }: { uniId: string; onBack(): void }) {
       <div className="newgame__form">
         <label className="field">
           <span className="field__label">名前</span>
-          <input className="input input--name" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="選手の名前" />
+          <input
+            className="input input--name"
+            value={name}
+            maxLength={12}
+            onChange={(e) => {
+              setNamed(true);
+              setName(e.target.value);
+            }}
+            aria-label="選手の名前"
+          />
         </label>
         <Button onClick={() => setN(n + 1)}>顔をもう一度つくる</Button>
         <ProfileGacha gacha={gacha} onChange={updateGacha} />

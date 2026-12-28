@@ -14,7 +14,7 @@ import { flatTime } from '../runner/performance';
 import { RaceSession, worldRaceOf, type RaceChoice } from '../race/session';
 import { resolveRuleSet } from '../race/rules';
 import { buildRosters, SELECT_TEAM_ID, selectionNamesFor, type WorldData } from '../race/season';
-import { estimatePbs, generateAbility, generateName, generateRoster, type University } from '../teams/generate';
+import { estimatePbs, generateAbility, generateInternational, generateIntlName, generateName, generateRoster, type University } from '../teams/generate';
 import { initialHakoneStandings } from '../race/rules';
 import type { MeetData } from '../types/data';
 import type { Ability, Condition, GrowthType, Rank, Runner, SpecialAbilityDef } from '../types/runner';
@@ -134,6 +134,8 @@ export interface WorldStatusView {
   when: string;
   note: string;
   criteria: { label: string; met: boolean }[];
+  /** 代表になる国（日本。留学生なら母国） */
+  home: string;
   state: 'before' | 'selected' | 'not' | 'closed';
 }
 
@@ -182,7 +184,7 @@ export class SuccessGame {
       if (!def || def.noTraining || def.notRunner) continue;
       const g = this.companionGrade(def);
       if (g === null) continue;
-      const cand = st.teammates.filter((r) => r.grade === g && !used.has(r.id)).sort((a, b) => overallOf(b.ability) - overallOf(a.ability))[0];
+      const cand = st.teammates.filter((r) => r.grade === g && !used.has(r.id) && !r.international).sort((a, b) => overallOf(b.ability) - overallOf(a.ability))[0];
       if (!cand) continue;
       cand.name = def.name;
       c.runnerId = cand.id;
@@ -216,21 +218,23 @@ export class SuccessGame {
     const univ = w.universities.find((u) => u.id === opts.universityId);
     if (!univ) throw new Error(`unknown university ${opts.universityId}`);
     const rng = Rng.fromSeed(`${opts.seed}:success`);
-    const roster = generateRoster(univ, `${opts.seed}:team`, w.names, w.specials);
+    // 経歴と伸び方は、指定が無ければ乱数で決める（乱数は自分専用の列を使い、ほかの結果を変えない）
+    const rolled = rollProfile(opts.seed);
+    const background = opts.background ?? rolled.background;
+    // 自分が留学生のときは、チームの留学生は自分だけ（1人の枠をほかの部員と争わない。spec 6-25）
+    const intl = background === 'overseas';
+    const roster = generateRoster(intl ? { ...univ, internationals: 0 } : univ, `${opts.seed}:team`, w.names, w.specials);
     const used = new Set(roster.map((r) => r.name));
     // いちばん弱い1年生と入れ替わりで自分が入る
     const weakestFresh = [...roster].filter((r) => r.grade === 1).sort((a, b) => overallOf(a.ability) - overallOf(b.ability))[0];
     const teammates = roster.filter((r) => r !== weakestFresh).map((r) => withGrowth(r, opts.seed));
-    // 経歴と伸び方は、指定が無ければ乱数で決める（乱数は自分専用の列を使い、ほかの結果を変えない）
-    const rolled = rollProfile(opts.seed);
-    const background = opts.background ?? rolled.background;
     const bg = S.backgrounds[background];
     const growth = opts.growth ?? (opts.background ? rollProfile(opts.seed, opts.background).growth : rolled.growth);
     const ability = generateAbility(rng, S.playerAbilityBase + S.playerAbilityPerStrength * univ.strength + bg.abilityBonus);
     for (const [k, v] of Object.entries(bg.shift ?? {})) ability[k as keyof Ability] = clampStat(ability[k as keyof Ability] + (v ?? 0));
     const player: Runner = {
       id: `${univ.id}-player`,
-      name: opts.playerName?.trim() || generateName(rng, w.names, used),
+      name: opts.playerName?.trim() || (intl && w.names.intl ? generateIntlName(rng, w.names.intl) : generateName(rng, w.names, used)),
       universityId: univ.id,
       grade: 1,
       ability,
@@ -241,6 +245,7 @@ export class SuccessGame {
       pb: estimatePbs(rng, ability),
       isPlayer: true,
       growth,
+      ...(intl ? { international: true } : {}),
     };
     // 高校時代の記録なのでハーフの記録はなし
     delete player.pb.half;
@@ -801,14 +806,16 @@ export class SuccessGame {
   }
 
   /** 部内選考の距離と定員 */
-  private selectionSpec(choice: RaceChoice, edition: number): { km: number; slots: number } {
+  private selectionSpec(choice: RaceChoice, edition: number): { km: number; slots: number; intlMax?: number } {
     const w = this.data.world;
-    if (choice === 'hakone-qualifier') return { km: 21.0975, slots: w.hakoneQualifier.format.maxStartersPerTeam };
-    if (choice === 'zennihon-kanto-selection') return { km: 10, slots: w.zennihonKantoSelection.format.maxStartersPerTeam };
+    // 予選会・選考会は選ばれた全員が走るので、留学生は出走の上限まで
+    const q = (d: typeof w.hakoneQualifier, km: number) => ({ km, slots: d.format.maxStartersPerTeam, intlMax: resolveRuleSet(d.ruleSets, edition).international?.runMax });
+    if (choice === 'hakone-qualifier') return q(w.hakoneQualifier, 21.0975);
+    if (choice === 'zennihon-kanto-selection') return q(w.zennihonKantoSelection, 10);
     const race = choice === 'hakone' ? w.hakone : choice === 'zennihon' ? w.zennihon : w.izumo;
     const rs = resolveRuleSet(race.ruleSets, edition);
     const km = race.sections.reduce((s, x) => s + x.distanceKm, 0) / race.sections.length;
-    return { km, slots: rs.entry.teamEntryMax };
+    return { km, slots: rs.entry.teamEntryMax, intlMax: rs.entry.international?.entryMax };
   }
 
   /** 自分の大学の部員（自分を含む） */
@@ -830,7 +837,7 @@ export class SuccessGame {
     const w = this.data.world;
     const probe = new RaceSession({ world: w, choice, season: d.season, seed: st.seed });
     const spec = this.selectionSpec(choice, this.editionOf(choice, probe.year));
-    const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval, Rng.fromSeed(`${st.seed}:selection:${st.turn}`));
+    const selection = runSelection(this.members(), spec.km, spec.slots, st.coachEval, Rng.fromSeed(`${st.seed}:selection:${st.turn}`), spec.intlMax);
     const selectedIds = new Set(selection.filter((r) => r.selected).map((r) => r.runnerId));
     const rosters = buildRosters(w, `${st.seed}:y${d.year}`);
     const links = this.bondLinks();
@@ -912,10 +919,10 @@ export class SuccessGame {
       let worst = -1;
       for (let i = 0; i < cur.length; i++) {
         const x = byId.get(cur[i]);
-        if (!x || ins.includes(x.id)) continue;
+        if (!x || ins.includes(x.id) || session.swapProblem(i, r.id)) continue;
         if (worst < 0 || score(x) > score(byId.get(cur[worst])!)) worst = i;
       }
-      if (worst < 0 || score(r) >= score(byId.get(cur[worst])!)) break;
+      if (worst < 0 || score(r) >= score(byId.get(cur[worst])!)) continue;
       outs.push(cur[worst]);
       ins.push(r.id);
       session.swap(worst, r.id);
@@ -933,7 +940,7 @@ export class SuccessGame {
       let worst = -1;
       for (let i = 0; i < cur.length; i++) {
         const x = byId.get(cur[i]);
-        if (!x || ins.includes(x.id) || x.id === me) continue;
+        if (!x || ins.includes(x.id) || x.id === me || session.swapProblem(i, pick.id)) continue;
         if (worst < 0 || score(x) > score(byId.get(cur[worst])!)) worst = i;
       }
       if (worst >= 0) {
@@ -971,7 +978,10 @@ export class SuccessGame {
       case 'zennihon-kanto-selection':
         return { reason: `${uni}は前回の${zennihon}でシード権を取っているので、${this.raceNameOf(choice)}は走りません`, seeded: true };
       case 'hakone':
-        return { reason: `${uni}は${this.raceNameOf('hakone-qualifier')}で敗退し、${hakone}の出場権を逃しました`, seeded: false };
+        return {
+          reason: `${uni}は${this.raceNameOf('hakone-qualifier')}で敗退し、${hakone}の出場権を逃しました${this.state.player.international ? '（留学生は連合チームの選考の対象外です）' : ''}`,
+          seeded: false,
+        };
       case 'zennihon':
         return { reason: `${uni}は${this.raceNameOf('zennihon-kanto-selection')}を通過できず、${zennihon}の出場権を逃しました`, seeded: false };
       case 'izumo':
@@ -1093,13 +1103,16 @@ export class SuccessGame {
   /** その種目の記録（日本記録・学生記録）。タイムの速い順 */
   recordsFor(event: EventId): { def: RecordDef; timeS: number; mine: boolean }[] {
     const st = this.state;
-    return (this.data.records ?? [])
-      .filter((r) => r.event === event)
-      .map((def) => {
-        const mineS = st.recordsSet?.find((x) => x.id === def.id && x.event === event)?.timeS;
-        return mineS !== undefined && mineS < def.timeS ? { def, timeS: mineS, mine: true } : { def, timeS: def.timeS, mine: false };
-      })
-      .sort((a, b) => a.timeS - b.timeS);
+    return (
+      (this.data.records ?? [])
+        // 日本記録は日本国籍の選手だけ（学生記録は留学生もふくむ）
+        .filter((r) => r.event === event && !(st.player.international && r.id === 'nr'))
+        .map((def) => {
+          const mineS = st.recordsSet?.find((x) => x.id === def.id && x.event === event)?.timeS;
+          return mineS !== undefined && mineS < def.timeS ? { def, timeS: mineS, mine: true } : { def, timeS: def.timeS, mine: false };
+        })
+        .sort((a, b) => a.timeS - b.timeS)
+    );
   }
 
   /** 自己ベストのとき、日本記録・学生記録を破ったかを調べて印・経験点をつける */
@@ -1245,6 +1258,12 @@ export class SuccessGame {
     return worldRaceOf(this.data.world, choice);
   }
 
+  /** 自分が代表になる国（日本。留学生なら母国） */
+  private homeOf(d: WorldRaceData): { id: string; name: string } {
+    const home = this.state.player.international ? d.countries.find((c) => c.id === d.intlHome) : undefined;
+    return home ?? d.japan;
+  }
+
   private worldKey(choice: 'world-student' | 'world-champs', year = this.date.year): string {
     return choice === 'world-student' ? `${choice}:${year}` : choice;
   }
@@ -1309,6 +1328,7 @@ export class SuccessGame {
         when,
         note: `${grades.join('・')}年生の夏。どれか1つを満たせば代表に選ばれる`,
         criteria: ws.selection.criteria.map((c) => ({ label: c.label, met: this.criterionMet(c, st.turn) })),
+        home: this.homeOf(ws).name,
         state: year === null ? 'closed' : dec ? (dec.selected ? 'selected' : 'not') : 'before',
       });
     }
@@ -1322,6 +1342,7 @@ export class SuccessGame {
         when: '4年間を終えたあと（卒業後）',
         note: 'どれか1つを満たして卒業すれば代表に選ばれる',
         criteria: wc.selection.criteria.map((c) => ({ label: c.label, met: this.criterionMet(c, st.turn) })),
+        home: this.homeOf(wc).name,
         state: dec ? (dec.selected ? 'selected' : 'not') : 'before',
       });
     }
@@ -1341,10 +1362,11 @@ export class SuccessGame {
     const selected = d.selection.criteria.some((c) => this.criterionMet(c, st.turn));
     st.world = { ...(st.world ?? {}), [key]: { selected, turn: st.turn } };
     if (selected) {
-      const text = choice === 'world-champs' ? `卒業後、${d.names.short}の日本代表に選ばれた！` : `${d.names.short}の日本代表に選ばれた！`;
+      const home = this.homeOf(d).name;
+      const text = `${choice === 'world-champs' ? '卒業後、' : ''}${d.names.short}の${home}代表に選ばれた！`;
       out.unshift({ text, good: true });
       st.history.push({ turn: st.turn, kind: 'selection', text });
-      st.achievements.push(`${d.names.short} 日本代表`);
+      st.achievements.push(`${d.names.short} ${home}代表`);
       this.addExp('all', BALANCE.world.selectedExp, out);
     } else if (choice === 'world-student') {
       st.history.push({ turn: st.turn, kind: 'info', text: `${d.names.short}の代表には選ばれなかった` });
@@ -1359,16 +1381,17 @@ export class SuccessGame {
     const data = this.worldData(choice)!;
     const me = st.player;
     const injured = this.injured;
+    const home = this.homeOf(data);
     const overrides = {
-      rosters: new Map([[data.japan.id, injured ? [] : [me]]]),
+      rosters: new Map([[home.id, injured ? [] : [me]]]),
       hakoneStandings: st.season.hakoneStandings,
       zennihonStandings: st.season.zennihonStandings,
-      myTeamId: data.japan.id,
+      myTeamId: home.id,
     };
     const session = new RaceSession({ world: w, choice, season: this.date.season, seed: `${st.seed}:race:${st.turn}`, overrides });
     session.prepare();
-    session.setMyTeam(data.japan.id, true);
-    const team = session.rosters.get(data.japan.id) ?? [];
+    session.setMyTeam(home.id, true);
+    const team = (session.rosters.get(home.id) ?? []).slice(0, data.format.maxStartersPerTeam);
     const selection: SelectionRow[] = team.map((r, i) => ({
       runnerId: r.id,
       name: r.name,
@@ -1387,7 +1410,7 @@ export class SuccessGame {
       selection,
       slots: data.format.maxStartersPerTeam,
       participation: injured ? 'none' : 'team',
-      myTeamId: data.japan.id,
+      myTeamId: home.id,
       world: true,
     };
     if (injured) info.notEntered = { reason: '怪我のため、代表を辞退した', seeded: false };
@@ -1452,10 +1475,16 @@ export class SuccessGame {
         for (const k of ABILITY_KEYS) a[k] = clampStat(a[k] + g * (k === 'speed' || k === 'stamina' ? 1 : 0.6) + this.rng.normal(0, 1));
         return { ...r, grade: (r.grade + 1) as Runner['grade'], ability: a };
       });
-    const fresh = generateRoster(univ, `${st.seed}:fresh:${year}`, this.data.world.names, this.data.world.specials)
+    const fresh = generateRoster({ ...univ, internationals: 0 }, `${st.seed}:fresh:${year}`, this.data.world.names, this.data.world.specials)
       .filter((r) => r.grade === 1)
       .slice(0, S.freshmenPerYear)
       .map((r, i) => withGrowth({ ...r, id: `${univ.id}-y${year}-${i + 1}` }, st.seed));
+    // 留学生のいる大学は、卒業でへったら新しい留学生が1人入る（自分が留学生のときは入らない）
+    const intlPool = this.data.world.names.intl;
+    if (intlPool && fresh.length > 0 && !st.player.international && st.teammates.filter((r) => r.international).length < (univ.internationals ?? 0)) {
+      const last = fresh.length - 1;
+      fresh[last] = withGrowth(generateInternational(univ, `${st.seed}:fresh:${year}`, intlPool, this.data.world.specials, 1, fresh[last].id), st.seed);
+    }
     st.teammates.push(...fresh);
     st.player.grade = Math.min(4, st.player.grade + 1) as Runner['grade'];
     st.season.zksPassed = undefined;

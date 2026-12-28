@@ -874,6 +874,7 @@
     {
       "id": "newyear-70",
       "editionFrom": 70,
+      "editionTo": 70,
       "field": {
         "totalTeams": 40,
         "seeds": 0,
@@ -881,6 +882,7 @@
         "note": "地区の予選（東日本・中部・北陸・関西・中国・九州の実業団駅伝）を通った40チーム。ゲームでは架空の実業団39チームとプレイヤーのOBチーム"
       },
       "entry": {
+        "international": { "entryMax": 1, "runMax": 1, "sections": [4] },
         "teamEntryMax": 12,
         "reserves": 5,
         "maxSameDayChanges": 3,
@@ -917,7 +919,56 @@
         "overall",
         "section"
       ],
-      "note": "外国人選手は4区（7.6km、インターナショナル区間）だけ。ゲームには外国人選手がいないので、4区の区間賞は実際より遅くなる"
+      "note": "外国籍の選手は4区（7.6km、インターナショナル区間）だけ"
+    },
+    {
+      "id": "newyear-71",
+      "editionFrom": 71,
+      "field": {
+        "totalTeams": 40,
+        "seeds": 0,
+        "qualifiers": 40,
+        "note": "地区の予選（東日本・中部・北陸・関西・中国・九州の実業団駅伝）を通った40チーム。ゲームでは架空の実業団39チームとプレイヤーのOBチーム"
+      },
+      "entry": {
+        "international": { "entryMax": 1, "runMax": 1, "sections": [4, 6] },
+        "teamEntryMax": 12,
+        "reserves": 5,
+        "maxSameDayChanges": 3,
+        "note": "登録人数・当日変更の人数は公式の資料が見つからず推定（ゲームではOBチームは選手カード7〜12枚）"
+      },
+      "kuriage": [
+        {
+          "afterSection": 1,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 2,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 3,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 4,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 5,
+          "minutesBehindLeader": 10
+        },
+        {
+          "afterSection": 6,
+          "minutesBehindLeader": 10
+        }
+      ],
+      "nextSeeds": 0,
+      "awards": [
+        "overall",
+        "section"
+      ],
+      "note": "外国籍の選手は4区か6区のどちらか1人"
     }
   ],
   "history": {
@@ -937,6 +988,7 @@
     ]
   },
   "sources": [
+    { "url": "https://japanrunningnews.blogspot.com/2026/03/more-changes-coming-to-new-year-ekiden.html", "checkedAt": "2026-12-29", "note": "外国籍の選手は第68〜70回は4区だけ、第71回（2027年）から4区か6区のどちらか1人。第71回から6区・7区の距離も変わる" },
     {
       "url": "https://www.mhi.com/jp/company/sports/marathon/result/20260101.html",
       "checkedAt": "2026-12-11",
@@ -964,6 +1016,8 @@
     }
   ],
   "estimated": [
+    "ruleSets[*].entry.international.entryMax: 登録できる人数は資料が見つからず、ゲームでは1人にした",
+    "ruleSets[newyear-71]: 実際の第71回は6区 9.4km・7区 17.6km に変わるが、ゲームの区間は第70回までの距離（6区 11.4km・7区 15.6km）のまま",
     "sections[*].elevation: 主要地点（前橋・高崎・伊勢崎・尾島・太田・桐生）の標高の目安を直線でつないだ推定",
     "sections[*].headingDeg: 地図上の大まかな向き",
     "sections[*].climate: 元日の前橋周辺の朝〜昼の気温と、冬の北西風（からっ風。後半ほど強い）の目安",

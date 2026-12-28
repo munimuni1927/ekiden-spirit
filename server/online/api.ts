@@ -64,6 +64,8 @@ interface RankInfo {
   name: string;
   /** 個人種目：走った選手 */
   runner?: string;
+  /** 個人種目：走った選手が留学生 */
+  intl?: boolean;
   timeS: number;
   place: number;
   at: number;
@@ -346,7 +348,7 @@ async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<
   );
   const rows: RankingRow[] = top.map((x, i) => {
     const info = parseJson<RankInfo>(infos[i]);
-    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', ...(info?.runner ? { runner: info.runner } : {}), timeS: x.score, place: info?.place ?? 0 };
+    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', ...(info?.runner ? { runner: info.runner } : {}), ...(info?.intl ? { intl: true } : {}), timeS: x.score, place: info?.place ?? 0 };
   });
   let me: RankingData['me'] = null;
   if (isPid(body.pid)) {
@@ -443,7 +445,7 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   if (!hidden) {
     await ctx.store.zadd(rk, r.timeS, a.pid, 'lt');
     if (isBest) {
-      const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, timeS: r.timeS, place: r.place, at: now };
+      const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, ...(ticket.me.runner.international ? { intl: true } : {}), timeS: r.timeS, place: r.place, at: now };
       await ctx.store.hset(ik, a.pid, JSON.stringify(info));
     }
     await ctx.store.expire(rk, keep);

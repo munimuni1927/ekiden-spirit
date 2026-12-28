@@ -61,7 +61,7 @@ export interface SoloEntrant {
   teamId: string;
   teamName: string;
   color: string;
-  runner: { id: string; name: string; ability: Ability; specials: string[] };
+  runner: { id: string; name: string; ability: Ability; specials: string[]; /** 留学生（ランキングの印に使う） */ international?: boolean };
 }
 
 /** 組み立てたレース（RaceSession の 'online-solo' に渡す） */
@@ -224,7 +224,18 @@ export function buildSoloSpec(world: WorldData, input: { event: SoloEventId; see
   const starters: SoloSpec['starters'] = [];
   const add = (teamId: string, teamName: string, color: string, r: SoloEntrant['runner'], pb: Runner['pb']) => {
     teams.push({ id: teamId, name: teamName, short: [...teamName].slice(0, 4).join(''), region: 'オンライン', tier: 'mid', strength: 0, color });
-    runners.push({ id: r.id, name: r.name, universityId: teamId, grade: 4, ability: { ...r.ability }, specials: [...r.specials], condition: 0, fatigue: 0, pb });
+    runners.push({
+      id: r.id,
+      name: r.name,
+      universityId: teamId,
+      grade: 4,
+      ability: { ...r.ability },
+      specials: [...r.specials],
+      condition: 0,
+      fatigue: 0,
+      pb,
+      ...(r.international ? { international: true } : {}),
+    });
     starters.push({ teamId, runners: [{ runnerId: r.id, teamId, name: r.name, ability: r.ability, specials: r.specials, condition: 0 }] });
   };
   for (const e of players) add(e.teamId, e.teamName, e.color, e.runner, {});

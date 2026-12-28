@@ -120,7 +120,19 @@ export interface RuleSetField {
   note?: string;
 }
 
+/** 留学生の決まり（spec 6-25） */
+export interface InternationalRule {
+  /** 登録（チームエントリー）できる人数 */
+  entryMax: number;
+  /** 1回のレースで走れる人数 */
+  runMax: number;
+  /** 走れる区間の番号（無ければどの区間でもよい。ニューイヤー駅伝は決まった区間だけ） */
+  sections?: number[];
+}
+
 export interface RuleSetEntry {
+  /** 留学生の決まり（無ければ制限なし） */
+  international?: InternationalRule;
   teamEntryMax: number;
   teamEntryMin?: number;
   /** 区間エントリーの補欠人数 */
@@ -233,6 +245,8 @@ export interface QualifierData {
     editionTo?: number;
     passingTeams: number;
     eligibleRegion: string;
+    /** 留学生の決まり（無ければ制限なし） */
+    international?: InternationalRule;
     note?: string;
   }[];
   climate: ClimateNormal;
@@ -284,6 +298,8 @@ export interface WorldRaceData extends QualifierData {
   /** 日本チーム。自分のほかに mates 人の架空の日本代表が走る */
   japan: { id: string; name: string; color: string; mates: number; mateLevel: number; mateFrom: string };
   countries: WorldCountryData[];
+  /** 育成で自分が留学生のとき、日本のかわりに代表になる国（countries の id） */
+  intlHome?: string;
   /** 架空の名前の組。familyFirst = 姓を先に書く（中国・韓国など）。ほかは「名・姓」 */
   namePools: Record<string, { surnames: string[]; givenNames: string[]; familyFirst?: boolean }>;
   selection: {

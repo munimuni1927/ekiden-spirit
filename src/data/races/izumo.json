@@ -236,6 +236,7 @@
         "note": "各地区学連が選抜する20チーム＋国外1チーム（アイビーリーグ選抜、順位あり）＋オープン参加の中国四国学連選抜（順位なし）で計22チーム"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 10,
         "reserves": 2,
         "maxSameDayChanges": 2,
@@ -263,6 +264,7 @@
     ]
   },
   "sources": [
+    { "url": "https://www.hanacame.com/entry/izumogaikoku", "checkedAt": "2026-12-29", "note": "出雲は留学生の人数の制限がないという解説（公式要項ではない）" },
     { "url": "https://www.izumo-ekiden.jp/outline/index.html", "checkedAt": "2026-12-09", "note": "第38回大会要項。主催・期日・9:10スタート・区間と中継地点・地区別枠・エントリー・当日変更" },
     { "url": "https://www.izumo-ekiden.jp/37/outline/index.html", "checkedAt": "2026-12-09", "note": "第37回大会要項。13:05スタート、地区別枠・エントリー・当日変更は第38回と同じ" },
     { "url": "https://www.izumo-ekiden.jp/record/index.html", "checkedAt": "2026-12-09", "note": "第38回大会結果ページ。気象（9:10 曇21℃78%、10時 晴22℃70%、11時 晴24.5℃64%、風0.7〜1.2m/s）" },
@@ -274,6 +276,7 @@
     { "url": "https://www.city.izumo.shimane.jp/www/contents/1729557475743/simple/siryou05.pdf", "checkedAt": "2026-12-09", "note": "第36回結果（優勝2:09:24、区間賞タイム。4区は資料上『17分42分』の誤記で17分42秒と判断）" }
   ],
   "estimated": [
+    "ruleSets[*].entry.international: 実際の出雲には人数の制限がないとされるが、ゲームでは三大駅伝をそろえて登録2人・出走1人までにした（2026-12-29 決定）",
     "sections[].scenery: 出雲平野の田園と、出雲大社・市役所・斐川・平田・出雲ドーム付近の市街という一般的な地理の知識からの推定。境目のkmは地図で確かめていない",
     "sections[*].elevation: 公式の高低図が見つからないため、地形（出雲大社前の下り、斐伊川の橋、北山山麓の起伏、出雲平野の平地）から推定",
     "sections[*].headingDeg: スタート・中継地点・フィニッシュの位置関係（地図上の直線方向）から推定",

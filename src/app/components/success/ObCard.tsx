@@ -8,7 +8,7 @@ import { partsFromSeed } from '../../lib/face';
 import { ABILITY_SHORT, evalRank } from '../../lib/successUi';
 import { useGame } from '../../store/gameStore';
 import { IconCrown } from '../Icons';
-import { RankBadge } from '../Parts';
+import { IntlMark, RankBadge } from '../Parts';
 import { FaceBox } from './Widgets';
 
 export function cardAwards(card: ObCard): number {
@@ -38,7 +38,10 @@ export function ObCardView({ card, onClick }: { card: ObCard; onClick?(): void }
       <span className="obcard__face">
         <FaceBox parts={parts} uniform={color} size="lg" tone="me" />
       </span>
-      <b className="obcard__name">{card.runner.name}</b>
+      <b className="obcard__name">
+        {card.runner.name}
+        <IntlMark on={card.runner.international} />
+      </b>
       <span className="obcard__score">{card.overallScore.toLocaleString('ja-JP')}点</span>
       <span className="obcard__abs">
         {top.map((k) => (
@@ -61,7 +64,7 @@ export function ObCardView({ card, onClick }: { card: ObCard; onClick?(): void }
   );
   const cls = `obcard ${rank === 'S' ? 'is-s' : ''}`;
   return onClick ? (
-    <button type="button" className={cls} onClick={onClick} aria-label={`${card.runner.name} 評価${rank}`}>
+    <button type="button" className={cls} onClick={onClick} aria-label={`${card.runner.name} 評価${rank}${card.runner.international ? ' 留学生' : ''}`}>
       {body}
     </button>
   ) : (
