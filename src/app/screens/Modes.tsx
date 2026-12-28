@@ -12,7 +12,7 @@ import { partsFromSeed } from '../lib/face';
 import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
 import { OB_MIN } from './ObEkiden';
-import { useGame } from '../store/gameStore';
+import { totalPt, useGame } from '../store/gameStore';
 import { NEWYEAR_ID, newYearVisible, otoshidamaToday, predictPhase, yamaOpen, yamaUntilLabel } from '../../core/events/newyear';
 import { nowMs } from '../lib/clock';
 import { BALANCE } from '../../core/balance';
@@ -155,7 +155,7 @@ export function ModesScreen() {
           <span className="mode-scout__text">
             <b>{scoutFree ? 'はじめての10連 無料！' : scoutLimited ? `${scoutLimited.name} 開催中` : '選手をスカウトしよう'}</b>
             <small>
-              スカウトpt <b className="num">{(save.scout?.pt ?? 0).toLocaleString('ja-JP')}</b>
+              スカウトpt <b className="num">{totalPt(save).toLocaleString('ja-JP')}</b>
             </small>
           </span>
           {scoutFree && <i className="ny-banner__dot" aria-label="無料で引けます" />}

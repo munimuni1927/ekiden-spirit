@@ -25,6 +25,8 @@ import commentaryJson from './commentary/ja.json';
 import ngWordsJson from './online/ngwords.json';
 import soloRecordsJson from './online/records.json';
 import achievementsJson from './achievements.json';
+import shopJson from './shop.json';
+import type { ShopItem } from '../core/shop/shop';
 import newsJson from './news.json';
 import hakone2027Json from './events/hakone-2027.json';
 import type { PredictField } from '../core/events/newyear';
@@ -108,6 +110,9 @@ export interface NewsItem {
   route?: 'event' | 'scout' | 'cards';
 }
 export const NEWS: NewsData = newsJson as NewsData;
+
+/** お店の商品（アプリ内課金。spec 6-26） */
+export const SHOP = shopJson as { supporterTitle: string; items: ShopItem[] };
 
 /** 新春イベントの順位予想：実際の大会の出場校（名前はもじる。spec 6-18） */
 export const PREDICT_FIELD: PredictField = hakone2027Json as unknown as PredictField;

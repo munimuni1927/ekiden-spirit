@@ -3044,7 +3044,7 @@ html:has(.app[data-screen='cards']) {
   align-items: center;
   gap: var(--sp-1);
   width: 100%;
-  aspect-ratio: 3 / 4;
+  /* 高さは中身に合わせる（3:4 に決めると、せまい画面で点数・区間賞が切れる） */
   padding: 0 0 var(--sp-2);
   background: var(--c-surface);
   border: var(--bw) solid var(--c-ink);

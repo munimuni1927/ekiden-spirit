@@ -24,7 +24,8 @@ export type RouteName =
   | 'mypage'
   | 'achievements'
   | 'event'
-  | 'scout';
+  | 'scout'
+  | 'shop';
 const ROUTE_NAMES: RouteName[] = [
   'title',
   'modes',
@@ -44,6 +45,7 @@ const ROUTE_NAMES: RouteName[] = [
   'achievements',
   'event',
   'scout',
+  'shop',
 ];
 /** 画面をまたいで引き継ぐクエリ */
 const CARRY = ['season', 'seed', 'anim'];

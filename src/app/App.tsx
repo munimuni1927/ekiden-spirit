@@ -14,6 +14,7 @@ import { AchievementsScreen } from './screens/Achievements';
 import { ModesScreen } from './screens/Modes';
 import { NewYearScreen } from './screens/NewYear';
 import { ScoutScreen } from './screens/Scout';
+import { ShopScreen } from './screens/Shop';
 import { OrderScreen } from './screens/Order';
 import { ResultScreen } from './screens/Result';
 import { SelectScreen } from './screens/Select';
@@ -106,6 +107,9 @@ export function App() {
       break;
     case 'scout':
       screen = <ScoutScreen />;
+      break;
+    case 'shop':
+      screen = <ShopScreen />;
       break;
     default:
       screen = <TitleScreen />;

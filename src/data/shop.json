@@ -1,0 +1,21 @@
+{
+  "note": "お店（アプリ内課金。spec 6-26）の商品。id は App Store Connect の「製品 ID」と同じにする。値段はストアから受け取るので、ここには書かない",
+  "supporterTitle": "熱烈サポーター",
+  "items": [
+    {
+      "id": "com.munimuniq.ekispi.noads",
+      "kind": "noads",
+      "name": "広告なしパック",
+      "text": "大会のあとに出る広告がなくなります。「▶広告」のごほうびは、動画を見ずにすぐ受け取れます（1日の回数は同じ）"
+    },
+    {
+      "id": "com.munimuniq.ekispi.supporter",
+      "kind": "supporter",
+      "name": "応援パック",
+      "text": "称号「熱烈サポーター」と、選手カードの金のふちが使えます。見た目だけで、強さは変わりません"
+    },
+    { "id": "com.munimuniq.ekispi.pt500", "kind": "pt", "name": "スカウトpt 500", "text": "", "pt": 500 },
+    { "id": "com.munimuniq.ekispi.pt1600", "kind": "pt", "name": "スカウトpt 1,600", "text": "", "pt": 1600 },
+    { "id": "com.munimuniq.ekispi.pt5500", "kind": "pt", "name": "スカウトpt 5,500", "text": "", "pt": 5500 }
+  ]
+}

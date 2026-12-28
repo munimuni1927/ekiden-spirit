@@ -2188,3 +2188,154 @@
 .intl-note .intl-mark {
   margin-left: 0;
 }
+
+/* ショップ（spec 6-26・ui-design 5-39） */
+.my-card > .shop-buy,
+.shop-buy {
+  flex: none;
+  width: auto;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0;
+}
+.shop-buy .btn__label {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+}
+.shop-pack {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: 2px solid var(--c-ink);
+  border-left-width: 8px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+.shop-pack--noads {
+  border-left-color: var(--c-up);
+}
+.shop-pack--supporter {
+  border-left-color: var(--c-award);
+}
+.shop-pack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.shop-pack__head > b {
+  font-size: var(--fs-h3, 18px);
+  font-weight: var(--fw-black);
+}
+.shop-pack__own {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--c-up);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+}
+.shop-pack__text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.shop-pack__set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.shop-pack__set .btn {
+  justify-self: end;
+  width: auto;
+}
+.shop-pts,
+.shop-notes {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-pts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--c-line);
+}
+.shop-pts__name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-h2, 22px);
+  font-weight: var(--fw-black);
+}
+.shop-notes {
+  gap: var(--sp-1);
+}
+.shop-notes li {
+  padding-left: 1em;
+  color: var(--c-ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  text-indent: -1em;
+}
+.shop-notes li::before {
+  content: '・';
+}
+.scout-shop {
+  justify-content: center;
+}
+
+/* 幅のせまい画面（320px など）：持っている pt が5けた以上でも、となりの券の数に重ならないように */
+@media (max-width: 379px) {
+  .scout-wallet {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 6px;
+    padding: var(--sp-2);
+  }
+  .scout-wallet__pt .scout-coin {
+    display: none;
+  }
+  .scout-wallet__pt b {
+    font-size: var(--fs-h3, 18px);
+  }
+  .scout-wallet__sub {
+    padding-left: 6px;
+  }
+  .scout-wallet__help {
+    width: 28px;
+    height: 28px;
+  }
+  .scout-tab {
+    padding: 6px 4px 6px 6px;
+  }
+  .scout-tab small {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+/* 応援パックの金のふち */
+.obcard.is-gold {
+  border: var(--bw-thick) solid #c9971c;
+  box-shadow:
+    inset 0 0 0 3px #ffe58a,
+    var(--sh-stamp);
+}
+.obcard.is-gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffe58a;
+  border-radius: calc(var(--r-md) - 3px);
+  pointer-events: none;
+}

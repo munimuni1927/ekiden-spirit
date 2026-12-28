@@ -145,11 +145,13 @@ export function AdBox({ placement, ctx, onReward, compact = false, className = '
   const watchAd = useGame((s) => s.watchAd);
   const ledger = useGame((s) => s.save.adLedger);
   const adsReady = useGame((s) => s.adsReady);
+  // 広告なしパック（spec 6-26）：確認も動画も出さず、押したらすぐ受け取る
+  const noAds = useGame((s) => s.packs.noAds);
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const rem = useMemo(() => adRemaining(placement), [adRemaining, placement, ledger]);
   const left = rem.limit - rem.used;
-  if (!adsReady || !canOfferAd(ctx) || left <= 0) return null;
+  if ((!adsReady && !noAds) || !canOfferAd(ctx) || left <= 0) return null;
   const info = AD_LABEL[placement];
 
   const go = async () => {
@@ -166,10 +168,10 @@ export function AdBox({ placement, ctx, onReward, compact = false, className = '
   return (
     <div className={`ad-box ${compact ? 'ad-box--compact' : ''} ${className}`}>
       <span className="ad-box__head">ごほうび</span>
-      <button type="button" className="ad-btn" onClick={() => setAsk(true)}>
-        <span className="ad-btn__tag">▶広告</span>
+      <button type="button" className="ad-btn" disabled={busy} onClick={() => (noAds ? void go() : setAsk(true))}>
+        <span className="ad-btn__tag">{noAds ? 'もらう' : '▶広告'}</span>
         <span className="ad-btn__text">
-          <span className="ad-btn__title">{info.title} </span>
+          <span className="ad-btn__title">{noAds ? '広告なしで' : info.title} </span>
           {info.reward}
         </span>
       </button>

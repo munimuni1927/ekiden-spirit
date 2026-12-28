@@ -16,7 +16,7 @@ import { SxHeader } from '../components/success/Rows';
 import { AdBox } from '../components/success/Widgets';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
-import { showToast, useGame, type ScoutDrawVia } from '../store/gameStore';
+import { showToast, totalPt, useGame, type ScoutDrawVia } from '../store/gameStore';
 
 const G = BALANCE.scout;
 const P = G.points;
@@ -59,7 +59,9 @@ export function ScoutScreen() {
   const [rates, setRates] = useState(false);
   const [help, setHelp] = useState(false);
   const banner = banners.find((b) => b.id === (pick ?? defaultId)) ?? banners[0];
-  const pt = scout?.pt ?? 0;
+  // もらった pt ＋ 買った pt
+  const pt = useGame((s) => totalPt(s.save));
+  const shopOn = useGame((s) => s.shopOn);
   const wild = scout?.wild ?? 0;
   if (!banner) return null;
   const limited = banner.kind === 'limited';
@@ -245,6 +247,12 @@ export function ScoutScreen() {
             </p>
           )}
         </section>
+
+        {shopOn && (
+          <Button className="scout-shop" onClick={() => navigate('shop', { from: 'scout' })}>
+            スカウトpt を買う（ショップ）
+          </Button>
+        )}
 
         {banner.kind === 'normal' && (tickets > 0 || adLeft > 0) && (
           <section className="scout-free">

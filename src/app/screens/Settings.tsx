@@ -8,6 +8,8 @@ import { Tabs } from '../components/Tabs';
 import { BALANCE } from '../../core/balance';
 import { normalizeLedger, toDateKey } from '../../core/ads/ledger';
 import { useReady } from '../lib/ready';
+import { navigate } from '../lib/router';
+import { paidPt } from '../../core/shop/shop';
 import { showToast, useGame, type TextSpeed } from '../store/gameStore';
 import { TransferCard } from './settings/Transfer';
 import { playSe, type Volume } from '../audio/sound';
@@ -34,7 +36,7 @@ function formatSavedAt(iso: string | null): string {
 }
 
 export function SettingsScreen() {
-  const { loaded, hasSave, lastSavedAt, saveNow, clearData, ui, setUi, save } = useGame();
+  const { loaded, hasSave, lastSavedAt, saveNow, clearData, ui, setUi, save, shopOn } = useGame();
   const ledger = normalizeLedger(save.adLedger, toDateKey(new Date()));
   const [confirm, setConfirm] = useState(false);
   const [count, setCount] = useState(DELETE_LOCK_S);
@@ -81,6 +83,12 @@ export function SettingsScreen() {
               <span>App Storeで見る</span>
               <IconExternal size={20} />
             </a>
+          </Card>
+        )}
+        {shopOn && (
+          <Card title="ショップ">
+            <p className="card__text">広告なしパック・応援パック・スカウトpt。買ったパックの復元もここから</p>
+            <Button onClick={() => navigate('shop', { from: 'settings' })}>ショップを開く</Button>
           </Card>
         )}
         <Card title="音">
@@ -214,7 +222,7 @@ export function SettingsScreen() {
           </>
         }
       >
-        <p>セーブデータがすべて消え、元に戻せません</p>
+        <p>セーブデータがすべて消え、元に戻せません{paidPt(save.shop) > 0 ? `（買ったスカウトpt ${paidPt(save.shop).toLocaleString('ja-JP')}pt は残ります）` : ''}</p>
       </Modal>
     </div>
   );

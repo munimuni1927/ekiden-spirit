@@ -2,7 +2,7 @@
  * シェア画像（spec 6-13）の中身を、ゲームのデータから組み立てる。描くのは images.ts。
  * ここは軽い（react-dom/server を読まない）ので、画面からふつうに import してよい。
  */
-import { normalizeAchievements, titleText } from '../../core/achievements/achievements';
+import { myTitle, useGame } from '../store/gameStore';
 import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceSession } from '../../core/race/session';
 import { rankOf } from '../../core/runner/ability';
@@ -11,7 +11,7 @@ import type { ObCard, SaveData } from '../../core/save/save';
 import { scoreRank } from '../../core/success/game';
 import { ABILITY_KEYS, ABILITY_LABELS } from '../../core/types/runner';
 import type { EkidenResult } from '../../core/types/race';
-import { ACHIEVEMENTS, SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
+import { SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
 import { sortSpecials } from '../components/Parts';
 import type { FaceParts } from '../lib/face';
 import type { TeamInfo } from '../lib/teams';
@@ -25,7 +25,7 @@ const TABLE_ROWS = 3;
 const MEDALS = ['金', '銀', '銅'] as const;
 
 export function shareWho(save: SaveData): ShareWho {
-  return { teamName: save.teamName ?? save.online?.teamName ?? null, title: titleText(normalizeAchievements(save.achievements), ACHIEVEMENTS) };
+  return { teamName: save.teamName ?? save.online?.teamName ?? null, title: myTitle(save, useGame.getState().packs) };
 }
 
 function stamp(): string {

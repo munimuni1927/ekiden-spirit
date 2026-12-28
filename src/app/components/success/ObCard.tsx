@@ -62,7 +62,8 @@ export function ObCardView({ card, onClick }: { card: ObCard; onClick?(): void }
       </span>
     </>
   );
-  const cls = `obcard ${rank === 'S' ? 'is-s' : ''}`;
+  const gold = useGame((s) => s.packs.supporter && s.ui.goldFrame);
+  const cls = `obcard ${rank === 'S' ? 'is-s' : ''} ${gold ? 'is-gold' : ''}`;
   return onClick ? (
     <button type="button" className={cls} onClick={onClick} aria-label={`${card.runner.name} 評価${rank}${card.runner.international ? ' 留学生' : ''}`}>
       {body}

@@ -8,6 +8,7 @@ import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
 import type { ManagerState } from '../types/manager';
 import type { SoloEventId } from '../race/solo';
+import type { ShopSave } from '../shop/shop';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'ekiden-game/save';
@@ -54,6 +55,8 @@ export interface SaveData {
   events?: Record<string, EventSave>;
   /** スカウト（選手ガチャ）とスカウトpt（spec 6-19） */
   scout?: ScoutSave;
+  /** 買ったスカウトpt の記録（アプリ内課金。spec 6-26）。もらった pt（scout.pt）とは分けて数える */
+  shop?: ShopSave;
 }
 
 /** スカウト（選手ガチャ）とスカウトpt の記録（spec 6-19） */

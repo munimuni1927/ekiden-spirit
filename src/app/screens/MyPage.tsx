@@ -12,13 +12,13 @@ import { formatTime } from '../../core/runner/performance';
 import type { OnlineBestKind } from '../../core/save/save';
 import type { StatusData } from '../../core/services/online';
 import { ACHIEVEMENTS, NG_WORDS, UNIVERSITY_MAP } from '../../data';
-import { normalizeAchievements, titleText } from '../../core/achievements/achievements';
+import { normalizeAchievements } from '../../core/achievements/achievements';
 import { Button } from '../components/Button';
 import { IntlMark, RankBadge } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
 import { useReady } from '../lib/ready';
 import { navigate } from '../lib/router';
-import { showToast, useGame } from '../store/gameStore';
+import { myTitle, showToast, useGame } from '../store/gameStore';
 import { identityOf, onlineApi, onlineErrorText, updateOnline } from '../store/onlineStore';
 
 const NG = prepareNgList(NG_WORDS);
@@ -35,6 +35,7 @@ export function MyPageScreen() {
   const loaded = useGame((s) => s.loaded);
   const save = useGame((s) => s.save);
   useGame((s) => s.rev);
+  const packs = useGame((s) => s.packs);
   const [name, setName] = useState(save.teamName ?? '');
   // この画面で再読み込みしたときは、セーブを読み終えてから名前を入れる
   useEffect(() => {
@@ -101,7 +102,7 @@ export function MyPageScreen() {
   const bests = online?.bests ?? {};
   const ach = normalizeAchievements(save.achievements);
   const achDone = ACHIEVEMENTS.filter((d) => ach.unlocked[d.id]).length;
-  const title = titleText(ach, ACHIEVEMENTS);
+  const title = myTitle(save, packs);
   const week = (kind: OnlineBestKind) => (kind === 'ekiden' ? status?.myBest : status?.soloWeek?.[kind as SoloEventId]) ?? null;
 
   return (
