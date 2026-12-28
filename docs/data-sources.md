@@ -332,3 +332,30 @@
 - https://www.hanacame.com/entry/tasuki（確認日 2026-12-27）：第103回（2027）出場校の襷の色と呼び方の一覧
 
 推測：color・color2（襷の色の呼び方から選んだ近い色。公式の色の番号ではない）
+
+## 留学生の決まり（2026-12-29 に足した出典。spec 6-25）
+
+ファイル：`src/data/races/hakone-qualifier.json`
+
+- https://www.excite.co.jp/news/article/SportsHochi_20261005_OHT1T51197/（確認日 2026-12-29）：第103回予選会：留学生は登録2人以内・出場1人以内、関東学生連合の選考の対象外（検索結果の要約で確認）
+- 推測：ruleSets[*].international: 登録2人・出場1人まで。報道の検索結果の要約だけで確認し、記事の本文と要項では確かめていない。第100〜102回も同じと仮定
+
+ファイル：`src/data/races/hakone.json`
+
+- https://hakoeki.com/all-japan-university-marathon-foreign-students（確認日 2026-12-29）：留学生の出走は1チーム1人（登録は2人まで）という解説（公式要項ではない）
+- 推測：ruleSets[*].entry.international: 登録2人・出走1人まで。公式の要項では確かめておらず、解説サイトの記述による
+
+ファイル：`src/data/races/izumo.json`
+
+- https://www.hanacame.com/entry/izumogaikoku（確認日 2026-12-29）：出雲は留学生の人数の制限がないという解説（公式要項ではない）
+- 推測：ruleSets[*].entry.international: 実際の出雲には人数の制限がないとされるが、ゲームでは三大駅伝をそろえて登録2人・出走1人までにした（2026-12-29 決定）
+
+ファイル：`src/data/races/zennihon.json`
+
+- https://hakoeki.com/all-japan-university-marathon-foreign-students（確認日 2026-12-29）：留学生の登録2人・出走1人という解説（公式要項ではない）
+- 推測：ruleSets[*].entry.international: 登録2人・出走1人まで。公式の要項では確かめておらず、解説サイトの記述による（関東地区選考会の要項は同じ人数）
+
+ファイル：`src/data/races/newyear.json`
+
+- https://japanrunningnews.blogspot.com/2026/03/more-changes-coming-to-new-year-ekiden.html（確認日 2026-12-29）：外国籍の選手は第68〜70回は4区だけ、第71回（2027年）から4区か6区のどちらか1人。第71回から6区・7区の距離も変わる
+- 推測：ruleSets[*].entry.international.entryMax: 登録できる人数は資料が見つからず、ゲームでは1人にした

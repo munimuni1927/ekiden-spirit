@@ -107,7 +107,9 @@ export interface NewsItem {
   /** 目立たせる項目の色（newyear＝紅、scout＝金、share＝青） */
   tone?: 'newyear' | 'scout' | 'share';
   /** 「見てみる」で開く画面 */
-  route?: 'event' | 'scout' | 'cards';
+  route?: 'event' | 'scout' | 'cards' | 'shop' | 'success-new';
+  /** ショップを出しているとき（iPhone 版）だけ見せる項目 */
+  shopOnly?: boolean;
 }
 export const NEWS: NewsData = newsJson as NewsData;
 

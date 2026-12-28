@@ -18,6 +18,7 @@ export function useNewsPending(): boolean {
 export function NewsModal() {
   const pending = useNewsPending();
   const route = useRoute();
+  const shopOn = useGame((s) => s.shopOn);
   const [hide, setHide] = useState(false);
   const close = () => useGame.getState().closeNews(hide, NEWS.id);
   return (
@@ -38,27 +39,29 @@ export function NewsModal() {
       }
     >
       <ul className="news-list">
-        {NEWS.items.map((it) => (
-          <li key={it.title} className={it.tone ? `is-strong news-list--${it.tone}` : ''}>
-            <b>
-              {it.tag && <em className="news-tag">{it.tag}</em>}
-              {it.title}
-            </b>
-            <span>{it.text}</span>
-            {it.route && (
-              <button
-                type="button"
-                className="news-go"
-                onClick={() => {
-                  close();
-                  navigate(it.route!);
-                }}
-              >
-                見てみる
-              </button>
-            )}
-          </li>
-        ))}
+        {NEWS.items
+          .filter((it) => !it.shopOnly || shopOn)
+          .map((it) => (
+            <li key={it.title} className={it.tone ? `is-strong news-list--${it.tone}` : ''}>
+              <b>
+                {it.tag && <em className="news-tag">{it.tag}</em>}
+                {it.title}
+              </b>
+              <span>{it.text}</span>
+              {it.route && (
+                <button
+                  type="button"
+                  className="news-go"
+                  onClick={() => {
+                    close();
+                    navigate(it.route!);
+                  }}
+                >
+                  見てみる
+                </button>
+              )}
+            </li>
+          ))}
       </ul>
     </Modal>
   );

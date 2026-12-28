@@ -11,7 +11,7 @@
 - 詳しい仕様は docs/spec.md にある。作業の前に必要な部分を読むこと
 - 技術スタック：TypeScript + Vite + React + Zustand、テストは Vitest
 - ゲームのロジック（src/core/）は React やブラウザのAPIに依存させない
-- セーブは StorageService、広告は AdService を通して扱う（直接呼ばない）
+- セーブは StorageService、広告は AdService、課金は PurchaseService を通して扱う（直接呼ばない）
 - バランス調整用の数値は src/core/balance.ts にまとめる
 - 大会データは src/data/races/ に置き、出典URLと確認日を書く
 - KONAMIの商標・キャラ・素材、大会の公式ロゴや写真、実在の選手名は使わない
@@ -53,6 +53,10 @@
 - Web版からアプリ版への案内（Safari の公式バナー・タイトル右上の札・設定のカード。アプリの中と Android では出さない）：完了。仕様は docs/spec.md の 6-22、画面は docs/ui-design.md 5-36、本体は src/app/lib/appLink.ts
 - 1.5 からは iPhone と Web を同時に出す：作業は release/1.5 ブランチにコミットし、main には iPhone の審査が通るまでまとめない（main へのプッシュで Web とオンラインのサーバーがすぐ更新されるため）
 - 1.6 のアプリ版のアクセス解析（Firebase の Google アナリティクス。AdMob とリンクして収益と遊ぶ人の数をいっしょに見る）：準備中（ブランチ release/1.6）。Firebase のプロジェクトは bakueki-app、設定ファイルは置いた。Mac でのビルドと AdMob とのリンク待ち。仕様は docs/spec.md の 6-23、出す手順は docs/store-listing.md の「バージョン 1.6」、本体は src/platform/capacitor/analytics.ts
+- 1.6 のみんなの予想（H根駅伝の順位予想の集計を大学ごとの割合で）：完了（release/1.6）。仕様は docs/spec.md の 6-24、画面は docs/ui-design.md 5-37
+- 1.6 の留学生（駅伝の出走は1チーム1人・ニューイヤーカップは4区か6区、ライバル大学と実業団にも、経歴ガチャで自分が留学生、印「留」）：完了（release/1.6）。仕様は docs/spec.md の 6-25、画面は docs/ui-design.md 5-38、決まりは src/core/race/international.ts、数値は balance.ts の international
+- 1.6 のショップ（iPhone 版のアプリ内課金、RevenueCat：広告なしパック・応援パック・スカウトpt）：コードは完了（release/1.6）、App Store Connect と RevenueCat の登録・キー（.env の VITE_REVENUECAT_IOS）・実機の確認待ち。キーが空ならショップは出ない。仕様は docs/spec.md の 6-26、画面は docs/ui-design.md 5-39、本体は src/core/shop/ と src/platform/capacitor/purchase.ts、出す手順は docs/store-listing.md の「バージョン 1.6」
+- 1.6 も iPhone と Web を同時に出す：作業は release/1.6 にコミットし、main には iPhone の審査が通るまでまとめない
 - あとで入れる要望は docs/spec.md の 6-1
 
 ## ディレクトリ構成
@@ -70,7 +74,7 @@
   - `success/` 育成モード：`game.ts`（本体 SuccessGame）、`calendar.ts`（1ターン＝半月）、`meet.ts`（記録会）、`selection.ts`（部内選考）、`autoplay.ts`（自動で進める。テスト・スクショ用）
   - `commentary/` 実況（イベント→テンプレートの文章）
   - `online/` オンライン駅伝：週の計算（`cup.ts`）、チームの確かめ・レースの組み立てとサーバーでの再現（`team.ts`）、個人種目の出走券と再現（`solo.ts`）、使えない言葉（`ngwords.ts`）
-  - `services/` StorageService / AdService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
+  - `services/` StorageService / AdService / PurchaseService のインターフェース、`ads/ledger.ts` 広告の回数・報酬、`save/` セーブ
 - `src/data/` JSON（大会・記録会・大学・実業団（`corporate/`）・世界大会（`world/`）・特殊能力・名前・実況、監督モードの相談（`manager/`）、`success/` に育成モードの仲間・合宿地・イベント・練習のコンボ）。読み込み口は `src/data/index.ts`（core からは import しない）
 - `src/platform/web/` ブラウザ版の実装（LocalStorageService・MockAdService・本番広告の `adsense.ts`）。サービスワーカーのもとは `pwa/sw.template.js`、ポリシー・規約は `public/`。アプリ版（Capacitor）は `platform/capacitor/` に同じ形（Preferences・AdMob）、アプリの入れ物は `android/`・`ios/`
 - `server/` オンライン駅伝の API（`online/api.ts` 中身、`store.ts` Upstash Redis／メモリ、`node.ts` HTTP、`dev.ts` npm run dev 用）。Vercel の関数は `scripts/vercel-output.ts` がビルドのときに `.vercel/output` に作る（環境変数 VERCEL があるときだけ）
