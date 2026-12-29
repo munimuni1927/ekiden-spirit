@@ -4,7 +4,8 @@
  */
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import type { ShareImageOptions, ShareOutcome, ShareService } from '../../core/services/share';
+import { xPostUrl, type ShareImageOptions, type ShareOutcome, type ShareService } from '../../core/services/share';
+import { openOutside } from '../web/share';
 
 function blobToBase64(b: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -34,5 +35,9 @@ export class CapacitorShareService implements ShareService {
 
   async saveImage(png: Blob, fileName: string): Promise<ShareOutcome> {
     return this.shareImage(png, { fileName, text: '' });
+  }
+
+  postToX(text: string, url: string): void {
+    openOutside(xPostUrl(text, url));
   }
 }

@@ -1953,6 +1953,11 @@ a.link-row {
 .rank-table--result .c-gap {
   width: 64px;
 }
+/* 個人の順位：「28:09.7」が折り返さないはば */
+.rank-table--indiv .c-gap {
+  width: 78px;
+  white-space: nowrap;
+}
 .rank-table td.c-mark {
   height: var(--row-h);
 }
@@ -3510,6 +3515,36 @@ a.link-row {
   width: min(100%, 320px);
   aspect-ratio: 4 / 5;
   height: auto;
+}
+/* 走り終わったあとのシェア（spec 6-27）：「Xで共有」は墨、「画像でシェア」は白 */
+.share-row {
+  display: flex;
+  gap: var(--sp-2);
+}
+.x-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-ink);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.x-btn--image {
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+.x-btn:active {
+  transform: translateY(2px);
 }
 /* 狭いスマホでは、結果のシェアはアイコンだけ（大会名を2行までに収める） */
 @media (max-width: 400px) {

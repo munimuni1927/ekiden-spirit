@@ -14,6 +14,8 @@ export const GAME_NAME = '爆走！駅伝部';
 export const GAME_SUB = '〜大学駅伝育成〜';
 export const GAME_URL = 'ekispi.munimuniq.com';
 export const HASHTAG = '#バクエキ';
+/** 投稿に付けるアドレス */
+export const SHARE_URL = `https://${GAME_URL}/`;
 
 /** トークンの色を読む（読めないときは予備の色） */
 export function token(name: string, fallback: string): string {

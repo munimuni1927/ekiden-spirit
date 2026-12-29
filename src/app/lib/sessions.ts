@@ -52,6 +52,11 @@ export function registerEntry(choice: RaceChoice, season: number, seed: string, 
   return e;
 }
 
+/** もう作ってあるセッションだけを見る（無ければ null。新しく作らない） */
+export function peekEntry(key: string): SessionEntry | null {
+  return cache.get(key) ?? null;
+}
+
 export function dropEntry(key: string): void {
   cache.delete(key);
   pending.delete(key);

@@ -12,6 +12,8 @@ import { SxHeader } from '../../components/success/Rows';
 import { AdBox, ChangeChips, PopNumbers } from '../../components/success/Widgets';
 import { IconWarn } from '../../components/icons/success';
 import { useReady } from '../../lib/ready';
+import { meetShareRequest } from '../../share/build';
+import { ShareRow } from '../../share/ShareRow';
 import { useGame, showToast } from '../../store/gameStore';
 
 const MARKS = [
@@ -134,7 +136,8 @@ export function MeetSelect({ game, onBack, afterAction }: { game: SuccessGame; o
         {pick && (
           <div className="meetconfirm">
             <p>
-              <WeatherIcon sky={pick.forecast.sky} size={18} /> 予報 {Math.round(pick.forecast.tempC)}℃ ／ 湿度{Math.round(pick.forecast.humidity)}% ／ 風{Math.round(pick.forecast.windMs)}m（当日少し変わります）
+              <WeatherIcon sky={pick.forecast.sky} size={18} /> 予報 {Math.round(pick.forecast.tempC)}℃ ／ 湿度{Math.round(pick.forecast.humidity)}% ／ 風{Math.round(pick.forecast.windMs)}
+              m（当日少し変わります）
             </p>
             <p>
               相性 <b className={`mark mark--${markOf(pick.compat.score).cls}`}>{markOf(pick.compat.score).mark}</b>
@@ -207,6 +210,7 @@ function MeetResult({ game, res, afterAction }: { game: SuccessGame; res: { resu
         ))}
       </ol>
       <ChangeChips changes={[...res.changes, ...extra]} />
+      <ShareRow make={() => meetShareRequest(r, res.marks ?? [], game.state.player.universityId, `育成モード ${game.date.year}年目`)} />
       <AdBox
         placement="meet_bonus"
         ctx={{ inRace: false, inEvent: false }}

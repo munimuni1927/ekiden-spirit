@@ -56,6 +56,7 @@
 - 1.6 のみんなの予想（H根駅伝の順位予想の集計を大学ごとの割合で）：完了（release/1.6）。仕様は docs/spec.md の 6-24、画面は docs/ui-design.md 5-37
 - 1.6 の留学生（駅伝の出走は1チーム1人・ニューイヤーカップは4区か6区、ライバル大学と実業団にも、経歴ガチャで自分が留学生、印「留」）：完了（release/1.6）。仕様は docs/spec.md の 6-25、画面は docs/ui-design.md 5-38、決まりは src/core/race/international.ts、数値は balance.ts の international
 - 1.6 のショップ（iPhone 版のアプリ内課金、RevenueCat：広告なしパック・応援パック・スカウトpt）：コードは完了（release/1.6）、App Store Connect と RevenueCat の登録・キー（.env の VITE_REVENUECAT_IOS）・実機の確認待ち。キーが空ならショップは出ない。仕様は docs/spec.md の 6-26、画面は docs/ui-design.md 5-39、本体は src/core/shop/ と src/platform/capacitor/purchase.ts、出す手順は docs/store-listing.md の「バージョン 1.6」
+- 1.6 の X への共有（個人で走り終わったあとの「Xで共有」と、1人の走りの画像）：完了（release/1.6）。仕様は docs/spec.md の 6-27、画面は docs/ui-design.md 5-40、本体は src/app/share/ShareRow.tsx
 - 1.6 も iPhone と Web を同時に出す：作業は release/1.6 にコミットし、main には iPhone の審査が通るまでまとめない
 - あとで入れる要望は docs/spec.md の 6-1
 

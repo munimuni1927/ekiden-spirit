@@ -18,6 +18,7 @@ import { submitOnlineRun, useOnline } from '../store/onlineStore';
 import { OnlineResultBox } from './Online';
 import { kmText } from '../lib/format';
 import { resultShareRequest, shareWho } from '../share/build';
+import { ShareRow } from '../share/ShareRow';
 import { ShareSheet, type ShareRequest } from '../share/ShareSheet';
 import { turnDate } from '../../core/success/calendar';
 
@@ -242,8 +243,19 @@ export function ResultScreen() {
             : fromOnline
               ? 'オンライン駅伝'
               : '大会モード';
+  const makeShare = () =>
+    resultShareRequest({
+      session,
+      ekiden,
+      qual,
+      myTeamId,
+      info,
+      modeLabel,
+      meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null,
+      official: fromOnline ? onlineRun?.result : null,
+    });
   const openShare = () => {
-    const req = resultShareRequest({ session, ekiden, qual, myTeamId, info, modeLabel, meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null });
+    const req = makeShare();
     if (req) setShareReq(req);
   };
 
@@ -327,10 +339,11 @@ export function ResultScreen() {
             {info(myTeamId!).name}は {myQual.rank ?? '－'}位 {myQual.passed ? '通過！' : '通過ならず'}
           </p>
         )}
+        {myTeamId && <ShareRow make={makeShare} image={false} />}
       </div>
 
       <div className="result__body">
-        <Tabs<Tab> label="結果の種類" options={tabs} value={tab} onChange={setTab} />
+        {tabs.length > 1 && <Tabs<Tab> label="結果の種類" options={tabs} value={tab} onChange={setTab} />}
         <div className="result__list">
           {ekiden && tab === 'overall' && <OverallTable res={ekiden} info={info} myTeamId={myTeamId} />}
           {ekiden && tab === 'awards' && <AwardsTable res={ekiden} session={session} info={info} />}

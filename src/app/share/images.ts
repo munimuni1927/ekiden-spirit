@@ -208,6 +208,11 @@ export async function makeResultImage(d: ResultShareData, who: ShareWho): Promis
 
   // 表（上位と自分）
   const rowsBottom = H - 150 - 100;
+  // 表が無いとき（相手の成績が残っていない）は、ここまで
+  if (d.rows.length === 0) {
+    footer(ctx, p, who);
+    return toPng(canvas);
+  }
   fitText(ctx, d.tableTitle, 48, y + 30, 600, 32, { color: p.ink });
   const listTop = y + 48;
   const rowH = Math.min(66, Math.floor((rowsBottom - listTop - 16) / Math.max(1, d.rows.length)));
