@@ -744,15 +744,15 @@ export const BALANCE = {
       stamina: { weight: 0.25, shift: { stamina: 3, speed: -2, guts: 3 } },
       balance: { weight: 0.2, shift: { stability: 4, judgment: 4 } },
     } as Record<'climber' | 'speed' | 'stamina' | 'balance', { weight: number; shift: Partial<Record<'speed' | 'stamina' | 'guts' | 'uphill' | 'downhill' | 'stability' | 'judgment', number>> }>,
-    /** 1回の値段（スカウトpt）：常設・期間限定 */
-    cost: { normal: 100, limited: 150 },
+    /** 1回の値段（スカウトpt）：常設・常設の特別なスカウト（留学生）・期間限定 */
+    cost: { normal: 100, special: 300, limited: 150 },
     /** 10回まとめて引くと、この回数ぶん安い（10連 = 9回分の値段） */
     tenDiscount: 1,
     /** 10回まとめて引くと、このレア度以上が1人は必ず出る */
     tenMin: 'SR' as 'SSR' | 'SR' | 'R' | 'N',
     /** はじめての人は、10回まとめてが1回だけ無料（常設のガチャ） */
     firstTenFree: true,
-    /** 期間限定のガチャの天井：この回数引くと、目玉の SSR を1人もらえる */
+    /** 留学生スカウトと期間限定のガチャの天井：この回数引くと、目玉の SSR を1人もらえる */
     pity: 50,
     /** 持てる選手カードの上限（セーブと引き継ぎコードが大きくなりすぎないように） */
     cardLimit: 200,

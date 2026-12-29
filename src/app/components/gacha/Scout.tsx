@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { BALANCE } from '../../../core/balance';
-import { GACHA_RUNNER_TYPES, GACHA_TYPE_LABELS, GACHA_TYPE_NOTES, RARITY_ORDER, rarityRates, typeRates, type GachaRunner, type ScoutBanner } from '../../../core/gacha/scout';
+import { hasPity, GACHA_RUNNER_TYPES, GACHA_TYPE_LABELS, GACHA_TYPE_NOTES, RARITY_ORDER, rarityRates, typeRates, type GachaRunner, type ScoutBanner } from '../../../core/gacha/scout';
 import { overallOf, rankOf } from '../../../core/runner/ability';
 import { UNIVERSITY_MAP } from '../../../data';
 import { playSe } from '../../audio/sound';
@@ -184,7 +184,7 @@ export function ScoutRates({ banner }: { banner: ScoutBanner }) {
         <li>
           10回まとめて引くと、{G.tenMin} 以上が1人は必ず出ます（出なかったときは10人目を {G.tenMin} 以上で引き直します）
         </li>
-        {banner.kind === 'limited' && (
+        {hasPity(banner) && (
           <li>
             このスカウトを{G.pity}回引くと、目玉の選手（{banner.featured ?? 'SSR'}）を1人もらえます
           </li>

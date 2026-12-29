@@ -170,7 +170,7 @@
     { "id": "sc-draw-200", "group": "scout", "name": "200人のスカウト", "desc": "スカウトで200人引く", "title": "伝説のスカウト", "stat": "snap.scout.draws", "value": 200 },
     { "id": "sc-ssr", "group": "scout", "name": "超レアの新人", "desc": "スカウトで SSR の選手を引く", "title": "目利き", "stat": "scout.ssr", "value": 1 },
     { "id": "sc-ssr-10", "group": "scout", "name": "超レアを10人", "desc": "スカウトで SSR の選手を10人引く", "title": "千里眼", "stat": "scout.ssr", "value": 10 },
-    { "id": "sc-pity", "group": "scout", "name": "目玉の選手", "desc": "期間限定のスカウトで、天井の目玉の選手をもらう", "title": "一途なスカウト", "stat": "snap.scout.pity", "value": 1 },
+    { "id": "sc-pity", "group": "scout", "name": "目玉の選手", "desc": "スカウトの天井で、目玉の選手をもらう", "title": "一途なスカウト", "stat": "snap.scout.pity", "value": 1 },
     { "id": "sc-intl", "group": "scout", "name": "海をこえて", "desc": "留学生をスカウトする", "title": "国際派", "stat": "snap.scout.intl", "value": 1 },
     { "id": "sc-login-7", "group": "scout", "name": "1週間かよった", "desc": "ログインボーナスを7日ぶん受け取る", "title": "皆勤賞", "stat": "snap.scout.login", "value": 7 },
     { "id": "sc-login-30", "group": "scout", "name": "30日かよった", "desc": "ログインボーナスを30日ぶん受け取る", "title": "部室の主", "stat": "snap.scout.login", "value": 30 },

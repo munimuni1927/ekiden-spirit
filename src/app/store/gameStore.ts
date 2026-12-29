@@ -28,7 +28,7 @@ import { applyAchEvent, applySnapshot, evaluateAchievements, normalizeAchievemen
 import { scoreRank } from '../../core/success/game';
 import { ACHIEVEMENTS, SPECIALS_MAP } from '../../data';
 import { cardToEvents } from '../lib/achBackfill';
-import { bannerOpen, drawCost, drawPityRunner, drawScout, isGachaCard, type GachaRunner, type ScoutData } from '../../core/gacha/scout';
+import { bannerOpen, drawCost, drawPityRunner, drawScout, hasPity, isGachaCard, type GachaRunner, type ScoutData } from '../../core/gacha/scout';
 import { claimLogin, endUnpaid, loginBonusToday, markEndPaid, normalizeScout, payAchievements, payPlay, payRetire, type LoginBonus, type PlayReward } from '../../core/gacha/points';
 import { INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../../data';
 import type { ScoutSave } from '../../core/save/save';
@@ -250,7 +250,7 @@ interface GameState {
    * free（はじめての10連。常設だけ）。引いた選手は選手カードに入れる
    */
   scoutDraw(bannerId: string, count: 1 | 10, via: ScoutDrawVia): ScoutDrawResult;
-  /** 期間限定のスカウトの天井：目玉の SSR をもらう */
+  /** 留学生・期間限定のスカウトの天井：目玉の SSR をもらう */
   scoutPity(bannerId: string): ScoutDrawResult;
   /** 今日のログインボーナスを受け取る（受け取り済みなら null） */
   claimLoginBonus(): LoginBonus | null;
@@ -729,7 +729,7 @@ export const useGame = create<GameState>((set, get) => ({
     const start = scout.used[banner.id] ?? 0;
     const drawn = drawScout(SCOUT_DATA, banner, scout.base, start, count, new Date(now).toISOString());
     scout = { ...scout, used: { ...scout.used, [banner.id]: start + count } };
-    if (banner.kind === 'limited') scout = { ...scout, pity: { ...scout.pity, [banner.id]: (scout.pity[banner.id] ?? 0) + count } };
+    if (hasPity(banner)) scout = { ...scout, pity: { ...scout.pity, [banner.id]: (scout.pity[banner.id] ?? 0) + count } };
     const have = new Set(old.obCards.map((c) => c.id));
     const add = drawn.map((d) => d.card).filter((c) => !have.has(c.id));
     const save: SaveData = { ...old, gachaTickets: tickets, scout, ...(shop ? { shop } : {}), obCards: [...old.obCards, ...add] };
@@ -747,7 +747,7 @@ export const useGame = create<GameState>((set, get) => ({
   scoutPity(bannerId) {
     const old = get().save;
     const banner = SCOUT_BANNERS.find((b) => b.id === bannerId);
-    if (!banner || banner.kind !== 'limited') return { ok: false, reason: '天井のないスカウトです' };
+    if (!banner || !hasPity(banner)) return { ok: false, reason: '天井のないスカウトです' };
     let scout = scoutOf(old);
     if (!bannerOpen(banner, Date.now())) return { ok: false, reason: 'このスカウトの期間は終わりました' };
     if ((scout.pity[banner.id] ?? 0) < G_SCOUT.pity) return { ok: false, reason: 'まだ天井に届いていません' };

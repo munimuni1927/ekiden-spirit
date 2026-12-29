@@ -2,7 +2,7 @@
  * スカウト（選手ガチャ。spec 6-19）。引いた選手は、ふつうの選手カード（ObCard）として持ち物に入る。
  * - 常設の「スカウトガチャ」と、期間限定のガチャ（バナー。data の scout/banners.json）
  * - i 回目の結果は `${base}:${バナーID}:${i}` のシードで決まる（同じセーブなら同じ結果。引き直しのずるはできない）
- * - 10回まとめて引くと SR 以上が1人は必ず出る。期間限定は天井（pity 回）で目玉の SSR を1人もらえる
+ * - 10回まとめて引くと SR 以上が1人は必ず出る。常設の留学生スカウトと期間限定は天井（pity 回）で目玉の SSR を1人もらえる
  * - 強さはレア度で決まり、育成でよく育てた選手より少し下（BALANCE.scout）。世界レベルのバナーだけ育成の最高クラスくらい
  */
 import { BALANCE } from '../balance';
@@ -32,8 +32,8 @@ export const GACHA_TYPE_NOTES: Record<GachaRunnerType, string> = {
 export interface ScoutBanner {
   id: string;
   name: string;
-  /** normal = 常設、limited = 期間限定 */
-  kind: 'normal' | 'limited';
+  /** normal = 常設、special = 常設の特別なスカウト（値段が高く、天井がある）、limited = 期間限定 */
+  kind: 'normal' | 'special' | 'limited';
   /** 期間（ISO。limited だけ。to の時刻になったら終わり） */
   from?: string;
   to?: string;
@@ -115,13 +115,18 @@ export function isIntlCard(card: ObCard): boolean {
 
 /** バナーが今ひらいているか（常設はいつも） */
 export function bannerOpen(b: ScoutBanner, now: number): boolean {
-  if (b.kind === 'normal') return true;
+  if (b.kind !== 'limited') return true;
   return !!b.from && !!b.to && now >= Date.parse(b.from) && now < Date.parse(b.to);
+}
+
+/** 天井（pity 回で目玉の SSR）があるか。ふつうの常設には無い */
+export function hasPity(b: ScoutBanner): boolean {
+  return b.kind !== 'normal';
 }
 
 /** 1回の値段（スカウトpt） */
 export function drawCost(b: ScoutBanner, count: 1 | 10): number {
-  const one = b.kind === 'limited' ? G.cost.limited : G.cost.normal;
+  const one = G.cost[b.kind];
   return count === 1 ? one : one * (10 - G.tenDiscount);
 }
 
