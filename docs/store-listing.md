@@ -142,7 +142,7 @@ The online features (online ekiden / online solo events) connect to our server, 
 |---|---|---|---|---|
 | 非消耗型 | com.munimuniq.ekispi.noads | 広告なしパック | 広告を出さずに遊べます | ¥480 |
 | 非消耗型 | com.munimuniq.ekispi.supporter | 応援パック | 限定の称号とカードの金のふち | ¥320 |
-| 消耗型 | com.munimuniq.ekispi.pt500 | スカウトpt 500 | スカウトに使えるポイント | ¥160 |
+| 消耗型 | com.munimuniq.ekispi.pt500 | スカウトpt 500 | スカウトに使えるポイント | ¥180 |
 | 消耗型 | com.munimuniq.ekispi.pt1600 | スカウトpt 1,600 | スカウトに使えるポイント | ¥480 |
 | 消耗型 | com.munimuniq.ekispi.pt5500 | スカウトpt 5,500 | スカウトに使えるポイント | ¥1,500 |
 
