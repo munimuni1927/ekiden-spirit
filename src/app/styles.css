@@ -3468,13 +3468,7 @@ a.link-row {
 .result__head {
   position: relative;
 }
-.result__head:has(.share-btn) > .panel-title {
-  padding-right: 6.5em;
-}
 .share-btn {
-  position: absolute;
-  top: calc(var(--sp-3) + 8px);
-  right: var(--sp-2);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -3495,7 +3489,6 @@ a.link-row {
   box-shadow: var(--sh-stamp-press);
 }
 .share-btn--inline {
-  position: static;
   align-self: center;
 }
 .share-preview {
@@ -3546,19 +3539,6 @@ a.link-row {
 .x-btn:active {
   transform: translateY(2px);
 }
-/* 狭いスマホでは、結果のシェアはアイコンだけ（大会名を2行までに収める） */
-@media (max-width: 400px) {
-  .result__head .share-btn .share-btn__label {
-    display: none;
-  }
-  .result__head .share-btn {
-    padding: 0 10px;
-  }
-  .result__head:has(.share-btn) > .panel-title {
-    padding-right: 3.4em;
-  }
-}
-
 /* 実績の達成：画面の上に、黄色い地にメダル（下の練習・操作のボタンを隠さない） */
 .toast-host--top {
   bottom: auto;

@@ -24,6 +24,8 @@ import { Tabs } from '../components/Tabs';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
 import { registerEntry } from '../lib/sessions';
+import { rankingShareRequest } from '../share/build';
+import { ShareRow } from '../share/ShareRow';
 import { showToast, useGame } from '../store/gameStore';
 import { canAddIntl, oneIntl } from '../lib/intl';
 import { ensureIdentity, identityOf, onlineApi, onlineErrorText, updateOnline, useOnline, type OnlineRun } from '../store/onlineStore';
@@ -656,6 +658,22 @@ function RankingPanel({
   const top = data?.rows[0]?.timeS ?? 0;
   const meShown = !!data?.me && data.rows.some((r) => r.pid === pid);
 
+  const share = () => {
+    if (!data?.me) return null;
+    const mine = data.rows.find((r) => r.pid === pid);
+    return rankingShareRequest({
+      label,
+      period: data.cup.label,
+      span: limited ? '' : week === 'this' ? '今週' : '先週',
+      solo: !!solo,
+      name: mine?.runner ?? mine?.name ?? myName,
+      me: data.me,
+      entrants: data.entrants,
+      rows: data.rows.map((r) => ({ rank: r.rank, name: blocked.includes(r.pid) ? '（非表示）' : (r.runner ?? r.name), timeS: r.timeS, mine: r.pid === pid })),
+      time: t,
+    });
+  };
+
   const row = (r: RankingRow, mine: boolean) => {
     const hidden = blocked.includes(r.pid);
     const main = hidden ? '（非表示）' : (r.runner ?? r.name);
@@ -756,6 +774,7 @@ function RankingPanel({
           </Button>
         )}
       </div>
+      {data?.me && <ShareRow make={share} />}
       {error ? (
         <p className="mg-note">{error}</p>
       ) : !data ? (
@@ -779,7 +798,7 @@ function RankingPanel({
   );
 }
 
-/** 結果画面の上に出す、公式記録の箱 */
+/** 結果画面の、自分の順位の下に出す公式記録の箱（タイムとオンラインの順位。すぐ下にシェアのボタン） */
 export function OnlineResultBox({ run, onRetry }: { run: OnlineRun; onRetry(): void }) {
   const r = run.result;
   const limited = !!run.solo && soloEvent(run.solo.event).limited === true;
@@ -789,10 +808,15 @@ export function OnlineResultBox({ run, onRetry }: { run: OnlineRun; onRetry(): v
         <>
           <b className="ol-result__title">{r.isBest ? (limited ? '期間の自己ベスト！' : '今週の自己ベスト！') : '公式記録'}</b>
           <span className="ol-result__time">{soloTime(r.timeS, run.solo?.event)}</span>
+          {r.weekRank > 0 && (
+            <span className="ol-result__rank">
+              <i>オンライン順位</i>
+              <b>{r.weekRank}位</b>
+            </span>
+          )}
           <small>
-            このレース {r.place}位　{limited ? '期間' : '今週'} {r.weekRank}位 / {r.entrants}
-            {run.solo ? '人' : 'チーム'}
-            {!r.isBest ? `（ベスト ${soloTime(r.bestTimeS, run.solo?.event)}）` : ''}
+            {limited ? '期間' : '今週'} {r.entrants}
+            {run.solo ? '人' : 'チーム'}中{!r.isBest ? `（ベスト ${soloTime(r.bestTimeS, run.solo?.event)}）` : ''}　このレース {r.place}位
           </small>
         </>
       ) : run.error ? (

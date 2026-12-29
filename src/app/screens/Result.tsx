@@ -5,7 +5,7 @@ import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceChoice, RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
 import { Button } from '../components/Button';
-import { IconCheck, IconCrown, IconShare } from '../components/Icons';
+import { IconCheck, IconCrown } from '../components/Icons';
 import { ColorMark, IntlMark, UniPill } from '../components/Parts';
 import { Tabs } from '../components/Tabs';
 import { cssMs } from '../lib/motion';
@@ -17,9 +17,8 @@ import { useGame } from '../store/gameStore';
 import { submitOnlineRun, useOnline } from '../store/onlineStore';
 import { OnlineResultBox } from './Online';
 import { kmText } from '../lib/format';
-import { resultShareRequest, shareWho } from '../share/build';
+import { resultShareRequest } from '../share/build';
 import { ShareRow } from '../share/ShareRow';
-import { ShareSheet, type ShareRequest } from '../share/ShareSheet';
 import { turnDate } from '../../core/success/calendar';
 
 type Tab = 'overall' | 'awards' | 'mine' | 'indiv';
@@ -52,7 +51,6 @@ export function ResultScreen() {
   const [showing, setShowing] = useState(false);
   const [announce, setAnnounce] = useState(0);
   const [confetti, setConfetti] = useState(false);
-  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
 
   // 最後まで走らせて結果を出す（読み込み中を出してから）
   useEffect(() => {
@@ -254,10 +252,8 @@ export function ResultScreen() {
       meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null,
       official: fromOnline ? onlineRun?.result : null,
     });
-  const openShare = () => {
-    const req = makeShare();
-    if (req) setShareReq(req);
-  };
+  // オンラインは、公式記録（オンラインの順位）が届いてから出す。送れなかったときは、このレースの順位だけで
+  const canShare = !!myTeamId && (!fromOnline || !!onlineRun?.result || !!onlineRun?.error);
 
   // ---- 見出しと優勝カード
   const winnerInfo = winner ? info(winner.teamId) : null;
@@ -279,12 +275,6 @@ export function ResultScreen() {
       {confetti && <Confetti color={myTeamId ? info(myTeamId).color : ''} />}
       <div className="result__head">
         <h1 className="panel-title">{`${session.title} ${qual ? '結果' : '総合結果'}`}</h1>
-        {myTeamId && (
-          <button type="button" className="share-btn" onClick={openShare} aria-label="結果を画像でシェア">
-            <IconShare size={18} />
-            <span className="share-btn__label">シェア</span>
-          </button>
-        )}
         {winner && winnerInfo && (
           <div className="winner">
             <span className="winner__band" aria-hidden="true" />
@@ -339,7 +329,8 @@ export function ResultScreen() {
             {info(myTeamId!).name}は {myQual.rank ?? '－'}位 {myQual.passed ? '通過！' : '通過ならず'}
           </p>
         )}
-        {myTeamId && <ShareRow make={makeShare} image={false} />}
+        {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
+        {canShare && <ShareRow make={makeShare} />}
       </div>
 
       <div className="result__body">
@@ -391,9 +382,7 @@ export function ResultScreen() {
         </div>
       </div>
 
-      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
       <div className="result__actions">
-        {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
         {fromSuccess ? (
           <Button variant="primary" disabled={leaving} onClick={leave(goBackToSuccess)}>
             つづける

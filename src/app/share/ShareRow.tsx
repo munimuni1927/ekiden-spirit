@@ -10,8 +10,8 @@ import { shareWho } from './build';
 import { SHARE_URL } from './draw';
 import { ShareSheet, type ShareRequest } from './ShareSheet';
 
-/** make は押したときに呼ぶ（オンラインの公式記録が届いたあとなら、その順位も入る）。image=false なら X だけ */
-export function ShareRow({ make, image = true }: { make(): ShareRequest | null; image?: boolean }) {
+/** 順位とタイムのすぐ下に置く。make は押したときに呼ぶ */
+export function ShareRow({ make }: { make(): ShareRequest | null }) {
   const [req, setReq] = useState<ShareRequest | null>(null);
   const postX = () => {
     const r = make();
@@ -22,13 +22,11 @@ export function ShareRow({ make, image = true }: { make(): ShareRequest | null; 
       <button type="button" className="x-btn" onClick={postX}>
         Xで共有
       </button>
-      {image && (
-        <button type="button" className="x-btn x-btn--image" onClick={() => setReq(make())}>
-          <IconShare size={18} />
-          画像でシェア
-        </button>
-      )}
-      {image && <ShareSheet req={req} who={shareWho(useGame.getState().save)} onClose={() => setReq(null)} />}
+      <button type="button" className="x-btn x-btn--image" onClick={() => setReq(make())}>
+        <IconShare size={18} />
+        画像でシェア
+      </button>
+      <ShareSheet req={req} who={shareWho(useGame.getState().save)} onClose={() => setReq(null)} />
     </div>
   );
 }

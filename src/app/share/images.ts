@@ -30,6 +30,8 @@ export interface ResultShareData {
   sub: string;
   /** 大きい字（「総合優勝！」「3位」「通過！」） */
   verdict: string;
+  /** 大きい字の左の札（「オンライン順位」。無ければ大きい字だけをまん中に） */
+  verdictTag?: string;
   /** 優勝・通過・メダルなど、お祝いの色にする */
   celebrate: boolean;
   teamName: string;
@@ -163,7 +165,18 @@ export async function makeResultImage(d: ResultShareData, who: ShareWho): Promis
   const bw = W - 96;
   const bh = d.note ? 448 : 400;
   stampBox(ctx, p, bx, by, bw, bh, d.celebrate ? p.myteam : p.surface, 28);
-  fitText(ctx, d.verdict, W / 2, by + 140, bw - 300, 132, { color: p.ink, align: 'center' });
+  if (d.verdictTag) {
+    // 札＋大きい字（下のタイムの行と同じ並び）
+    ctx.font = font(30, 900);
+    const tagW = Math.ceil(ctx.measureText(d.verdictTag).width) + 36;
+    const room = bw - 300 - tagW;
+    let size = 132;
+    ctx.font = font(size);
+    while (size > 60 && ctx.measureText(d.verdict).width > room) ctx.font = font((size -= 4));
+    const left = W / 2 - (tagW + 24 + ctx.measureText(d.verdict).width) / 2;
+    chip(ctx, p, d.verdictTag, left, by + 140 - size * 0.36 - 26, { px: 30, h: 52, padX: 18, fill: p.brand, color: p.ink });
+    fitText(ctx, d.verdict, left + tagW + 24, by + 140, room, size, { color: p.ink });
+  } else fitText(ctx, d.verdict, W / 2, by + 140, bw - 300, 132, { color: p.ink, align: 'center' });
   ctx.font = font(42);
   const pillW = Math.min(bw - 160, Math.ceil(ctx.measureText(d.teamName).width) + 64);
   const px = W / 2 - pillW / 2;
