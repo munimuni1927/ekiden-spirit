@@ -170,6 +170,32 @@ The online features connect to our server, which will be updated to support vers
 
 **出す手順**：1.5 と同じ（Mac で `git checkout release/1.6` → `git pull` → `npm install` → `npm run build` → `npx cap sync ios` → Archive）。バージョン 1.6・ビルド番号 8。リリースは「手動」を選び、承認されたら release/1.6 を main にまとめる → Vercel のデプロイを確かめる → リリース。main にまとめると、1.5 のアプリの人は更新するまでオンラインのレースができない（SIM_VERSION 3）
 
+### バージョン 1.6.1：課金の部品を入れ直す（2027-01-01 準備）
+
+1.6（ビルド8）は、課金の部品（RevenueCat）の本体がアプリに入らないまま公開された（登録だけあった）。ショップの5商品が「準備中」、「買ったパックを復元」は「復元できませんでした」になる。ゲームの中身は 1.6 と同じで、ショップが開けないときに理由の記号を小さく出すようにした。
+
+**このバージョンの最新情報**
+```
+・ショップの商品が「準備中」のままで、買えなかったのを直しました
+```
+
+**審査メモ**
+```
+This update fixes a build problem in version 1.6: the in-app purchase library was missing from the app binary, so the shop could not load its products. The five in-app purchases are already approved. Open the shop from Settings (設定) > ショップを開く. "Restore purchases" is the button 買ったパックを復元 on the same screen.
+```
+
+**Mac での手順**（バージョン 1.6.1・ビルド番号 9。商品は承認ずみなので、提出のときに付け直さなくてよい）
+1. Xcode を完全に終わらせる（⌘Q）
+2. ターミナルで、プロジェクトのフォルダから：`git checkout release/1.6` → `git pull` → `npm install` → `npm run build` → `npx cap sync ios` → `npx cap open ios`
+3. Xcode の File → Packages → Reset Package Caches。終わったら File → Packages → Resolve Package Versions
+4. 左の一覧の「Package Dependencies」に、**purchases-hybrid-common** と **firebase-ios-sdk** があるのを見る
+5. Product → Clean Build Folder → Archive
+6. ターミナルで `npm run check:ios`。「○ 部品はぜんぶ入っています」と出たら、Distribute App でアップロード
+7. TestFlight で入れて、ショップに値段が出るのを見てから審査に出す
+8. `git add ios && git commit -m "Xcode の部品の一覧を更新" && git push`（Package.resolved を GitHub にも残す）
+
+**部品が足りないとき**（`npm run check:ios` が ×）：アップロードしない。Xcode を終わらせて、`~/Library/Developer/Xcode/DerivedData` の中の `App-` で始まるフォルダ（作りかけのファイル。消しても作り直される）をゴミ箱に入れ、手順 2 からやり直す
+
 ### バージョン 1.6：Firebase（Google アナリティクス）を入れる（2026-12-29 準備）
 
 **はじめに1回だけ（Firebase と AdMob の画面の操作）**

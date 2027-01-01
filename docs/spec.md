@@ -1126,6 +1126,8 @@ interface AdRewardLedger {   // セーブデータに保存
 - 開発中の確認：`npm run dev` で URL に `?shop=1` を付けると、お金の動かない見本のショップが出る
 - 本体：`src/core/services/purchase.ts`（形）、`src/platform/capacitor/purchase.ts`（RevenueCat）、`src/platform/web/purchase.ts`（見本）、画面 `src/app/screens/Shop.tsx`、テスト tests/shop.test.ts。出す手順は docs/store-listing.md の「バージョン 1.6」
 
+**部品の入れ忘れのチェック（1.6.1、2027-01-01）**：1.6 は課金の部品の本体が入らないまま公開され、ショップが「準備中」のままになった。Archive のあと、アップロードの前に Mac で `npm run check:ios`（`scripts/check-ios-build.mjs`）を動かし、登録された部品がアプリの本体にも入っているかを確かめる。お店が開けないときは、理由の記号（`PurchaseService.problem()`。UNIMPLEMENTED＝部品が入っていない、NO_PRODUCTS＝商品が届いていない）を小さく出す。
+
 ### 6-27. 走り終わったあとの X への共有（1.6、2026-12-29）
 
 **ひとことで**：個人で走り終わった画面に「Xで共有」を大きく出す。押すと、結果の文とアドレスの入った X の投稿画面が開く。

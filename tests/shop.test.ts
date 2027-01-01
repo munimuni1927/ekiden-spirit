@@ -6,7 +6,7 @@ import { defaultSave, type SaveData } from '../src/core/save/save';
 import { applyBundle, makeBundle } from '../src/core/save/transfer';
 import { clearPending, markPending, mergeShop, ownedPacks, paidPt, settlePurchases, spendPt, type ShopSave } from '../src/core/shop/shop';
 import { ACHIEVEMENTS, SHOP } from '../src/data';
-import { statusOf } from '../src/platform/capacitor/purchase';
+import { problemOf, RevenueCatPurchaseService, statusOf } from '../src/platform/capacitor/purchase';
 
 const NOW = Date.parse('2027-01-10T03:00:00.000Z');
 const PT = SHOP.items.find((x) => x.kind === 'pt')!;
@@ -76,6 +76,15 @@ describe('お店（spec 6-26）', () => {
     expect(ownedPacks(statusOf(info({ noads: { isActive: false } }), ent), SHOP.items).noAds).toBe(false);
     expect(ownedPacks(statusOf(info({}), ent), SHOP.items).noAds).toBe(true);
     expect(statusOf(info({}), ent).purchases).toEqual([{ txId: 'p1', productId: PT.id, at: '2027-01-10T03:00:00.000Z' }]);
+  });
+
+  it('商品がとれないときは、空の一覧と理由の記号を返す（1.6 で部品が入らず、理由が分からなかったため）', async () => {
+    const s = new RevenueCatPurchaseService({ apiKey: 'x', entitlements: {} });
+    expect(s.problem()).toBeNull();
+    expect(await s.products([PT.id])).toEqual([]);
+    expect(s.problem()).toBeTruthy();
+    expect(problemOf({ code: 'UNIMPLEMENTED', message: 'x' })).toBe('UNIMPLEMENTED');
+    expect(problemOf(new Error('a'.repeat(99)))).toHaveLength(40);
   });
 
   it('広告なしパック：動画なしで受け取れるが、1日の回数は同じ', async () => {

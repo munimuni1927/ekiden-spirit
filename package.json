@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build && vite-node scripts/vercel-output.ts",
     "cap:sync": "npm run build && cap sync",
     "cap:android": "npm run cap:sync && cap open android",
+    "check:ios": "node scripts/check-ios-build.mjs",
     "preview": "vite preview",
     "play": "vite build && vite preview --port 4173 --open",
     "play:phone": "vite build && vite preview --host --port 4173",

@@ -33,10 +33,18 @@ export function statusOf(info: Pick<CustomerInfo, 'entitlements' | 'allPurchased
   return { owned, purchases };
 }
 
+/** 失敗の理由を短い記号に。UNIMPLEMENTED はアプリに課金の部品が入っていない（npm run check:ios で確かめる） */
+export function problemOf(e: unknown): string {
+  const code = (e as { code?: unknown } | null)?.code;
+  if (typeof code === 'string' || typeof code === 'number') return String(code).slice(0, 40);
+  return (e instanceof Error ? e.message : String(e)).slice(0, 40) || 'ERROR';
+}
+
 export class RevenueCatPurchaseService implements PurchaseService {
   private ready: Promise<RcModule> | null = null;
   private store = new Map<string, PurchasesStoreProduct>();
   private listeners: ((s: PurchaseStatus) => void)[] = [];
+  private lastProblem: string | null = null;
 
   constructor(private readonly opts: RevenueCatOptions) {}
 
@@ -62,10 +70,17 @@ export class RevenueCatPurchaseService implements PurchaseService {
       const { Purchases, PRODUCT_CATEGORY } = await this.rc();
       const { products } = await Purchases.getProducts({ productIdentifiers: [...ids], type: PRODUCT_CATEGORY.NON_SUBSCRIPTION });
       for (const p of products) this.store.set(p.identifier, p);
+      // ストアとはつながったのに、商品が1つも無い
+      this.lastProblem = products.length > 0 ? null : 'NO_PRODUCTS';
       return products.map((p) => ({ id: p.identifier, priceText: p.priceString }));
-    } catch {
+    } catch (e) {
+      this.lastProblem = problemOf(e);
       return [];
     }
+  }
+
+  problem(): string | null {
+    return this.lastProblem;
   }
 
   async buy(productId: string): Promise<BuyResult> {

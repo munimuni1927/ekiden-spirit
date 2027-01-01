@@ -41,6 +41,8 @@ export type BuyResult =
 export interface PurchaseService {
   /** 商品と値段。ストアから返ってきたものだけ */
   products(ids: readonly string[]): Promise<StoreProduct[]>;
+  /** 商品がとれなかった理由（調べるための短い記号。お店が開けないときに小さく出す）。とれていれば null */
+  problem?(): string | null;
   buy(productId: string): Promise<BuyResult>;
   /** 今の持ちもの。電波がないなどで分からないときは null */
   status(): Promise<PurchaseStatus | null>;

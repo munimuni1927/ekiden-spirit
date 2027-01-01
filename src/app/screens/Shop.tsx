@@ -14,7 +14,7 @@ import { SxHeader } from '../components/success/Rows';
 import { Tabs } from '../components/Tabs';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
-import { showToast, totalPt, useGame } from '../store/gameStore';
+import { services, showToast, totalPt, useGame } from '../store/gameStore';
 
 const PACKS = SHOP.items.filter((x) => x.kind !== 'pt');
 const PTS = SHOP.items.filter((x) => x.kind === 'pt');
@@ -67,6 +67,7 @@ export function ShopScreen() {
             {products && products.length === 0 && (
               <section className="my-card">
                 <p className="my-line">いまショップを開けません。通信のよいところで、もう一度ためしてください</p>
+                {services.purchases?.problem?.() && <p className="mg-note">お問い合わせのときは、この記号を伝えてください：{services.purchases.problem()}</p>}
                 <Button onClick={() => void run('load', loadShop)} loading={busy === 'load'}>
                   読み込みなおす
                 </Button>
