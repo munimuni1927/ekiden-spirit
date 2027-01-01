@@ -29,6 +29,7 @@ import { WORLD } from '../../data/world';
 import { playSe } from '../audio/sound';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
+import { VoteBoard } from '../components/VoteBoard';
 import { SxHeader } from '../components/success/Rows';
 import { nowMs } from '../lib/clock';
 import { useReady } from '../lib/ready';
@@ -76,6 +77,7 @@ export function NewYearScreen() {
             <OtoshidamaCard ev={ev} />
             <YamaCard />
             <PredictCard ev={ev} onPredict={() => setView('predict')} onAnswer={() => setView('answer')} />
+            {predictPhase(nowMs()) !== 'over' && <VoteBoard ev={ev} />}
           </>
         )}
       </div>
@@ -433,6 +435,7 @@ function AnswerPanel({ ev }: { ev: EventSave }) {
       ) : (
         <p className="mg-note">今回は予想していません</p>
       )}
+      <VoteBoard ev={ev} champion={top[0]} />
       <section className="my-card ny-card">
         <h2 className="my-card__title">
           総合順位

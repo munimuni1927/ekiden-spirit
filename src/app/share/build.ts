@@ -2,19 +2,22 @@
  * シェア画像（spec 6-13）の中身を、ゲームのデータから組み立てる。描くのは images.ts。
  * ここは軽い（react-dom/server を読まない）ので、画面からふつうに import してよい。
  */
-import { normalizeAchievements, titleText } from '../../core/achievements/achievements';
+import { myTitle, useGame } from '../store/gameStore';
 import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceSession } from '../../core/race/session';
 import { rankOf } from '../../core/runner/ability';
 import { formatTime } from '../../core/runner/performance';
 import type { ObCard, SaveData } from '../../core/save/save';
+import type { SubmitData } from '../../core/services/online';
 import { scoreRank } from '../../core/success/game';
 import { ABILITY_KEYS, ABILITY_LABELS } from '../../core/types/runner';
 import type { EkidenResult } from '../../core/types/race';
-import { ACHIEVEMENTS, SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
+import type { RaceRecord } from '../../core/types/success';
+import { EVENT_LABELS, type MeetRunResult } from '../../core/success/meet';
+import { SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
 import { sortSpecials } from '../components/Parts';
 import type { FaceParts } from '../lib/face';
-import type { TeamInfo } from '../lib/teams';
+import { makeTeamInfo, type TeamInfo } from '../lib/teams';
 import { HASHTAG, token } from './draw';
 import type { ResultRow, ShareWho } from './images';
 import type { ShareRequest } from './ShareSheet';
@@ -25,7 +28,7 @@ const TABLE_ROWS = 3;
 const MEDALS = ['金', '銀', '銅'] as const;
 
 export function shareWho(save: SaveData): ShareWho {
-  return { teamName: save.teamName ?? save.online?.teamName ?? null, title: titleText(normalizeAchievements(save.achievements), ACHIEVEMENTS) };
+  return { teamName: save.teamName ?? save.online?.teamName ?? null, title: myTitle(save, useGame.getState().packs) };
 }
 
 function stamp(): string {
@@ -48,6 +51,8 @@ const QUOTES: Record<string, readonly string[]> = {
   fail: ['あと一歩……！{team}、この悔しさを次へ！'],
   finish: ['最後まで襷をつないだ！{team}、完走！', '粘りの走りでゴールへ！{team}、次はもっと上へ！'],
   soloFinish: ['{name}、最後まで粘ってフィニッシュ！'],
+  onlineTop: ['オンラインの首位に立ったのは、{name}だ！'],
+  onlineHigh: ['{name}、オンラインで{n}位に食いこんだ！'],
 };
 
 /** 文字列から決まる番号（同じ結果なら同じ言い回し） */
@@ -74,6 +79,31 @@ function stampColorOf(stamp: string): string {
   return token('--c-down', '#d02f2f');
 }
 
+/** オンラインの順位（週・期間のランキング） */
+interface OnlineRank {
+  rank: number;
+  entrants: number;
+  /** 今週・先週。期間限定の種目は空 */
+  span: string;
+  unit: '人' | 'チーム';
+  /** この順位の記録が今回の走りでないとき、そのタイム */
+  best?: string;
+}
+
+/** 大きい字・判子・ひとこと・文を、オンラインの順位に置きかえる */
+function onlineParts(o: OnlineRank, name: string) {
+  const own = !o.best;
+  return {
+    verdict: `${o.rank}位`,
+    verdictTag: 'オンライン順位',
+    celebrate: o.rank === 1,
+    stamp: own && o.rank <= 3 ? (o.rank === 1 ? '首位' : `${o.rank}位`) : undefined,
+    quote: own && o.rank === 1 ? quoteOf('onlineTop', name, { name }) : own && o.rank <= 10 ? quoteOf('onlineHigh', name, { name, n: o.rank }) : null,
+    note: `${o.span ? `${o.span} ` : ''}${o.entrants}${o.unit}中${o.best ? `（ベスト ${o.best}）` : ''}`,
+    line: `オンライン順位：${o.span}${o.rank}位（${o.entrants}${o.unit}中${o.best ? `・ベスト ${o.best}` : ''}）`,
+  };
+}
+
 /** 上位 n 行＋（入っていなければ）自分の行 */
 function pickRows<T>(list: T[], isMine: (x: T) => boolean): T[] {
   const top = list.slice(0, TABLE_ROWS);
@@ -91,6 +121,8 @@ export interface ResultShareArgs {
   modeLabel: string;
   /** 自分の選手（育成の主人公・個人種目の選手）。区間の成績を1行出す */
   meRunnerId?: string | null;
+  /** オンラインの公式記録（届いていれば）：タイムとオンラインの順位を主役にする */
+  official?: SubmitData | null;
 }
 
 export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
@@ -102,6 +134,21 @@ export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
   const raceName = session.title || '大会';
   // 大会名（session.title）に回数が入っているので、下の行はモードだけ
   const sub = a.modeLabel;
+  // 順位が 0 のときは、ランキングに載っていない
+  const off = a.official && a.official.weekRank > 0 ? a.official : null;
+  const online = (name: string) =>
+    off
+      ? onlineParts(
+          {
+            rank: off.weekRank,
+            entrants: off.entrants,
+            span: solo?.event.limited ? '' : '今週',
+            unit: solo ? '人' : 'チーム',
+            best: off.isBest ? undefined : formatTime(off.bestTimeS, tenths),
+          },
+          name,
+        )
+      : null;
 
   if (ekiden) {
     const mine = ekiden.overall.find((t) => t.teamId === myTeamId);
@@ -135,6 +182,30 @@ export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
             : seed
               ? quoteOf('seed', seedKey, qv)
               : quoteOf('finish', seedKey, qv);
+    const on = online(me.name);
+    if (on && off) {
+      return {
+        kind: 'result',
+        data: {
+          raceName,
+          sub,
+          verdict: on.verdict,
+          verdictTag: on.verdictTag,
+          celebrate: on.celebrate,
+          teamName: me.name,
+          teamColor: me.color,
+          timeText: formatTime(off.timeS),
+          tableTitle: 'このレースの順位',
+          rows,
+          note: `${on.note}　このレース ${off.place}位`,
+          stamp: on.stamp,
+          stampColor: on.stamp ? stampColorOf(on.stamp) : undefined,
+          quote: on.quote ?? quote,
+        },
+        text: `${raceName}で${me.name}が${formatTime(off.timeS)}！\n${on.line}\n「${on.quote ?? quote}」 ${HASHTAG}`,
+        fileName: `bakueki-result-${stamp()}.png`,
+      };
+    }
     return {
       kind: 'result',
       data: {
@@ -173,6 +244,31 @@ export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
       }));
       const seedKey = `${raceName}:${name}:${rank}`;
       const quote = rank === 1 ? quoteOf('soloWin', seedKey, { name }) : rank !== null && rank <= 3 ? quoteOf('soloTop', seedKey, { name, n: rank }) : quoteOf('soloFinish', seedKey, { name });
+      const on = online(name);
+      if (on && off) {
+        const timeText = formatTime(off.timeS, tenths);
+        return {
+          kind: 'result',
+          data: {
+            raceName,
+            sub,
+            verdict: on.verdict,
+            verdictTag: on.verdictTag,
+            celebrate: on.celebrate,
+            teamName: name,
+            teamColor: me.color,
+            timeText,
+            tableTitle: 'このレースの順位',
+            rows,
+            note: `${on.note}　このレース ${off.place}位`,
+            stamp: on.stamp,
+            stampColor: on.stamp ? stampColorOf(on.stamp) : undefined,
+            quote: on.quote ?? quote,
+          },
+          text: `${raceName}で${name}が${timeText}！\n${on.line}\n「${on.quote ?? quote}」 ${HASHTAG}`,
+          fileName: `bakueki-result-${stamp()}.png`,
+        };
+      }
       const stampText = rank === 1 ? '1着' : rank !== null && rank <= 3 ? `${rank}位` : undefined;
       return {
         kind: 'result',
@@ -190,7 +286,7 @@ export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
           stampColor: stampText ? stampColorOf(stampText) : undefined,
           quote,
         },
-        text: `${raceName}を${row ? formatTime(row.timeS, tenths) : ''}で走って${verdict.replace('！', '')}！\n「${quote}」 ${HASHTAG}`,
+        text: `${raceName}で${name}が${row ? `${formatTime(row.timeS, tenths)}の` : ''}${verdict.replace('！', '')}！\n「${quote}」 ${HASHTAG}`,
         fileName: `bakueki-result-${stamp()}.png`,
       };
     }
@@ -234,6 +330,168 @@ export function resultShareRequest(a: ResultShareArgs): ShareRequest | null {
     };
   }
   return null;
+}
+
+/** オンラインのランキングの、自分の順位 */
+export function rankingShareRequest(a: {
+  /** 「10000m」「駅伝（…）」など */
+  label: string;
+  /** 「12/28〜1/3」など */
+  period: string;
+  /** 今週・先週。期間限定の種目は空 */
+  span: string;
+  solo: boolean;
+  /** 走った選手（駅伝はチーム）の名前 */
+  name: string;
+  me: { rank: number; timeS: number };
+  entrants: number;
+  /** ランキングの上の行（隠した相手の名前は、呼ぶ側で置きかえておく） */
+  rows: { rank: number; name: string; timeS: number; mine: boolean }[];
+  time(timeS: number): string;
+}): ShareRequest {
+  const on = onlineParts({ rank: a.me.rank, entrants: a.entrants, span: a.span, unit: a.solo ? '人' : 'チーム' }, a.name);
+  const raceName = `オンライン ${a.label}`;
+  const time = a.time(a.me.timeS);
+  const all = a.rows.some((r) => r.mine) ? a.rows : [...a.rows, { rank: a.me.rank, name: a.name, timeS: a.me.timeS, mine: true }];
+  return {
+    kind: 'result',
+    data: {
+      raceName,
+      sub: `オンラインのランキング　${a.period}`,
+      verdict: on.verdict,
+      verdictTag: on.verdictTag,
+      celebrate: on.celebrate,
+      teamName: a.name,
+      teamColor: token('--c-brand', '#ff6b1a'),
+      timeText: time,
+      tableTitle: a.span ? `${a.span}のランキング` : 'ランキング',
+      rows: pickRows(all, (r) => r.mine).map((r) => ({ rank: String(r.rank), name: r.name, color: '', time: a.time(r.timeS), mine: r.mine })),
+      note: on.note,
+      stamp: on.stamp,
+      stampColor: on.stamp ? stampColorOf(on.stamp) : undefined,
+      quote: on.quote ?? undefined,
+    },
+    text: `${raceName}で${a.name}が${time}！\n${on.line}${on.quote ? `\n「${on.quote}」` : ''} ${HASHTAG}`,
+    fileName: `bakueki-ranking-${stamp()}.png`,
+  };
+}
+
+/** 自分の選手1人の走り（育成の大会のあと・記録会）のシェア */
+export interface PersonalShareArgs {
+  raceName: string;
+  /** 「育成モード 2年目」など */
+  sub: string;
+  name: string;
+  color: string;
+  /** 「3区」「5000m 最終組」など */
+  detail: string;
+  rank: number | null;
+  /** 順位の言い方：区間3位・個人3位・3着・3位 */
+  unit: 'leg' | 'indiv' | 'heat' | 'plain';
+  timeText: string;
+  /** 区間賞・自己ベスト・日本新など */
+  marks: readonly string[];
+  tableTitle: string;
+  rows: ResultRow[];
+}
+
+/** 判子にする印（いちばん自慢できるものから） */
+const MARK_ORDER: readonly string[] = ['日本新', '学生新', '金メダル', '銀メダル', '銅メダル', '区間新', '区間賞', '優勝', '個人1位', '組1着', '自己ベスト'];
+
+export function personalShareRequest(a: PersonalShareArgs): ShareRequest {
+  const { rank, name } = a;
+  const place = rank === null ? '完走' : a.unit === 'leg' ? (rank === 1 ? '区間賞！' : `区間${rank}位`) : a.unit === 'indiv' ? `個人${rank}位` : a.unit === 'heat' ? `${rank}着` : `${rank}位`;
+  // 区間賞は大きい字に出るので、ひとことの行には書かない
+  const known = MARK_ORDER.filter((m) => a.marks.includes(m) && !(a.unit === 'leg' && m === '区間賞'));
+  const marks = [...known, ...a.marks.filter((m) => !MARK_ORDER.includes(m))];
+  const best = MARK_ORDER.find((m) => a.marks.includes(m));
+  const seedKey = `${a.raceName}:${a.detail}:${name}:${rank}`;
+  const quote = a.marks.includes('区間新')
+    ? quoteOf('record', seedKey, { name })
+    : a.unit === 'leg' && rank === 1
+      ? quoteOf('award', seedKey, { name })
+      : rank === 1
+        ? quoteOf('soloWin', seedKey, { name })
+        : rank !== null && rank <= 3
+          ? quoteOf('soloTop', seedKey, { name, n: rank })
+          : quoteOf('soloFinish', seedKey, { name });
+  return {
+    kind: 'result',
+    data: {
+      raceName: a.raceName,
+      sub: `${a.sub}　${a.detail}`,
+      verdict: place,
+      celebrate: rank === 1 || a.marks.some((m) => m.endsWith('新') || m.endsWith('メダル')),
+      teamName: name,
+      teamColor: a.color,
+      timeText: a.timeText,
+      tableTitle: a.tableTitle,
+      rows: a.rows,
+      note: marks.length > 0 ? marks.join('・') : undefined,
+      stamp: best === '自己ベスト' ? 'PB' : best,
+      stampColor: best ? stampColorOf(best) : undefined,
+      quote,
+    },
+    text: `${a.raceName} ${a.detail}で${name}が${a.timeText}の${place.replace('！', '')}！${marks.length > 0 ? `\n${marks.join('・')}！` : ''}\n「${quote}」 ${HASHTAG}`,
+    fileName: `bakueki-result-${stamp()}.png`,
+  };
+}
+
+/** 育成の大会のあと（あなたの走り）。session は大会のセッション（残っていなければ表なし） */
+export function careerRunShareRequest(rec: RaceRecord, session: RaceSession | null, me: { id: string; name: string; universityId: string }, sub: string): ShareRequest {
+  const leg = /区$/.test(rec.detail);
+  const info = session ? makeTeamInfo(session) : null;
+  const ek = session?.ekidenResult() ?? null;
+  const qual = session?.qualifierResult() ?? null;
+  const mySec = ek?.days.flatMap((d) => d.sections).find((s) => s.runnerId === me.id);
+  const isMe = (x: { runnerId: string }) => x.runnerId === me.id;
+  let rows: ResultRow[] = [];
+  if (info && ek && mySec) {
+    const same = ek.days
+      .flatMap((d) => d.sections)
+      .filter((s) => s.sectionNo === mySec.sectionNo && s.rank !== null)
+      .sort((x, y) => (x.rank ?? 0) - (y.rank ?? 0));
+    rows = pickRows(same, isMe).map((s) => ({ rank: String(s.rank), name: `${s.name}（${info(s.teamId).name}）`, color: info(s.teamId).color, time: formatTime(s.timeS), mine: isMe(s) }));
+  } else if (info && qual) {
+    rows = pickRows(qual.individuals, isMe).map((r) => ({ rank: String(r.place), name: `${r.name}（${info(r.teamId).name}）`, color: info(r.teamId).color, time: formatTime(r.timeS), mine: isMe(r) }));
+  }
+  return personalShareRequest({
+    raceName: rec.name,
+    sub,
+    name: me.name,
+    color: UNIVERSITY_MAP.get(me.universityId)?.color ?? '#555b68',
+    detail: rec.detail,
+    rank: rec.rank,
+    unit: leg ? 'leg' : session?.worldData ? 'plain' : 'indiv',
+    timeText: formatTime(rec.timeS),
+    marks: rec.marks,
+    tableTitle: leg ? '区間順位' : '個人順位',
+    rows,
+  });
+}
+
+/** 育成の記録会 */
+export function meetShareRequest(r: MeetRunResult, marks: readonly string[], universityId: string, sub: string): ShareRequest {
+  const isMe = (x: { runnerId: string }) => x.runnerId === r.player.runnerId;
+  return personalShareRequest({
+    raceName: r.option.name,
+    sub,
+    name: r.player.name,
+    color: UNIVERSITY_MAP.get(universityId)?.color ?? '#555b68',
+    detail: [EVENT_LABELS[r.option.event], r.option.heatLabel].filter(Boolean).join(' '),
+    rank: r.player.place,
+    unit: 'heat',
+    timeText: formatTime(r.player.timeS, true),
+    marks,
+    tableTitle: '着順',
+    rows: pickRows(r.rows, isMe).map((x) => ({
+      rank: String(x.place),
+      name: isMe(x) ? x.name : '他の選手',
+      color: UNIVERSITY_MAP.get(x.teamId)?.color ?? '',
+      time: formatTime(x.timeS, true),
+      mine: isMe(x),
+    })),
+  });
 }
 
 /** 選手カードの主な実績（区間賞の数と、優勝・代表・メダル・記録） */

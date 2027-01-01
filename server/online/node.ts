@@ -5,7 +5,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash } from 'node:crypto';
 import { prepareNgList } from '../../src/core/online/ngwords';
-import { NG_WORDS, SPECIALS } from '../../src/data';
+import { NG_WORDS, PREDICT_FIELD, SPECIALS } from '../../src/data';
 import { WORLD } from '../../src/data/world';
 import { handleOnline, type ApiContext } from './api';
 import type { Store } from './store';
@@ -22,6 +22,7 @@ export function createContext(store: Store, signSecret: string): ApiContext {
     // 環境変数の文字をそのまま鍵にせず、用途の名前をまぜて作り直す
     signKey: createHash('sha256').update(`ekispi-online-ticket:${signSecret}`).digest('hex'),
     world: WORLD,
+    predictField: PREDICT_FIELD,
     ng: prepareNgList(NG_WORDS),
     specialIds: new Set(SPECIALS.map((s) => s.id)),
     now: () => Date.now(),

@@ -2,6 +2,7 @@
   "_note": "すべて架空の実業団チーム（ニューイヤー駅伝・OB駅伝モード用）。strength は大学と同じものさしの強さ（高いほど強い。実業団は大学より強めで、100を超えてもよい）。region は使わない",
   "sources": [],
   "estimated": [
+    "internationals: 外国籍の選手がいるチーム（およそ6割）はゲーム用に決めた",
     "strength: 第70回の区間タイムに合うように、scripts で走らせて合わせた値"
   ],
   "teams": [
@@ -11,6 +12,7 @@
       "short": "暁星",
       "region": "実業団",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 90,
       "color": "#b91c1c"
     },
@@ -29,6 +31,7 @@
       "short": "銀杏",
       "region": "実業団",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 89,
       "color": "#047857"
     },
@@ -47,6 +50,7 @@
       "short": "朱雀",
       "region": "実業団",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 88,
       "color": "#c2410c"
     },
@@ -56,6 +60,7 @@
       "short": "東雲",
       "region": "実業団",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 88,
       "color": "#0e7490"
     },
@@ -74,6 +79,7 @@
       "short": "若葉",
       "region": "実業団",
       "tier": "powerhouse",
+      "internationals": 1,
       "strength": 87,
       "color": "#4d7c0f"
     },
@@ -92,6 +98,7 @@
       "short": "三日月",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 86,
       "color": "#334155"
     },
@@ -101,6 +108,7 @@
       "short": "翠嵐",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 85,
       "color": "#9333ea"
     },
@@ -119,6 +127,7 @@
       "short": "浅葱",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 84,
       "color": "#dc2626"
     },
@@ -137,6 +146,7 @@
       "short": "琥珀",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 83,
       "color": "#15803d"
     },
@@ -146,6 +156,7 @@
       "short": "菫",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 83,
       "color": "#b45309"
     },
@@ -164,6 +175,7 @@
       "short": "鷲尾",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 82,
       "color": "#0369a1"
     },
@@ -182,6 +194,7 @@
       "short": "橘",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 81,
       "color": "#3f6212"
     },
@@ -191,6 +204,7 @@
       "short": "柊",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 80,
       "color": "#b91c1c"
     },
@@ -209,6 +223,7 @@
       "short": "疾風",
       "region": "実業団",
       "tier": "mid",
+      "internationals": 1,
       "strength": 79,
       "color": "#047857"
     },
@@ -227,6 +242,7 @@
       "short": "黎明",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 78,
       "color": "#c2410c"
     },
@@ -236,6 +252,7 @@
       "short": "群青",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 78,
       "color": "#0e7490"
     },
@@ -254,6 +271,7 @@
       "short": "稲穂",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 77,
       "color": "#4d7c0f"
     },
@@ -272,6 +290,7 @@
       "short": "錦鯉",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 76,
       "color": "#334155"
     },
@@ -281,6 +300,7 @@
       "short": "曙光",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 75,
       "color": "#9333ea"
     },
@@ -299,6 +319,7 @@
       "short": "雪嶺",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 74,
       "color": "#dc2626"
     },
@@ -317,6 +338,7 @@
       "short": "蒼松",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 73,
       "color": "#15803d"
     },
@@ -326,6 +348,7 @@
       "short": "星砂",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 73,
       "color": "#b45309"
     },
@@ -344,6 +367,7 @@
       "short": "宵月",
       "region": "実業団",
       "tier": "new",
+      "internationals": 1,
       "strength": 72,
       "color": "#0369a1"
     },

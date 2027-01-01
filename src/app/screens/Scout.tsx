@@ -2,11 +2,11 @@
  * スカウトの画面（spec 6-19・ui-design 5-33、route `scout`）。
  * - 上にスカウトpt と券。ガチャの種類（常設＋今ひらいている期間限定）を切りかえる
  * - 引き方：はじめての10連（無料）・1回・10回（9回分の値段で SR 以上1人確定）。常設は広告・券でも1回
- * - 期間限定は天井（50回で目玉の SSR）。どれにも「提供割合」
+ * - 留学生・期間限定は天井（50回で目玉の SSR）。どれにも「提供割合」
  */
 import { useState } from 'react';
 import { BALANCE } from '../../core/balance';
-import { bannerOpen, drawCost, RARITY_ORDER, rarityRates, type GachaRunner, type ScoutBanner } from '../../core/gacha/scout';
+import { bannerOpen, drawCost, hasPity, RARITY_ORDER, rarityRates, type GachaRunner, type ScoutBanner } from '../../core/gacha/scout';
 import { SCOUT_BANNERS } from '../../data';
 import { playSe } from '../audio/sound';
 import { Button } from '../components/Button';
@@ -16,7 +16,7 @@ import { SxHeader } from '../components/success/Rows';
 import { AdBox } from '../components/success/Widgets';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
-import { showToast, useGame, type ScoutDrawVia } from '../store/gameStore';
+import { showToast, totalPt, useGame, type ScoutDrawVia } from '../store/gameStore';
 
 const G = BALANCE.scout;
 const P = G.points;
@@ -59,10 +59,13 @@ export function ScoutScreen() {
   const [rates, setRates] = useState(false);
   const [help, setHelp] = useState(false);
   const banner = banners.find((b) => b.id === (pick ?? defaultId)) ?? banners[0];
-  const pt = scout?.pt ?? 0;
+  // もらった pt ＋ 買った pt
+  const pt = useGame((s) => totalPt(s.save));
+  const shopOn = useGame((s) => s.shopOn);
   const wild = scout?.wild ?? 0;
   if (!banner) return null;
   const limited = banner.kind === 'limited';
+  const withPity = hasPity(banner);
   const freeTen = banner.kind === 'normal' && G.firstTenFree && !scout?.firstTen;
   const pityCount = scout?.pity?.[banner.id] ?? 0;
 
@@ -169,7 +172,7 @@ export function ScoutScreen() {
           </div>
         </section>
 
-        {limited && (
+        {withPity && (
           <section className={`scout-pity ${pityCount >= G.pity ? 'is-full' : ''}`} style={bannerStyle}>
             <div className="scout-pity__head">
               <b>天井</b>
@@ -196,7 +199,7 @@ export function ScoutScreen() {
               <b>スカウト万能券</b>
               <span className="num">のこり {wild} 枚</span>
             </p>
-            <small>どのスカウトでも1枚で1回引けます（期間限定も）</small>
+            <small>どのスカウトでも1枚で1回引けます（留学生・期間限定も）</small>
             <div className="scout-wild__btns">
               <Button variant="primary" onClick={() => go(1, 'wild')}>
                 万能券で1回
@@ -239,12 +242,18 @@ export function ScoutScreen() {
             </span>
             <small>{pt < ten ? `あと ${ten - pt}pt` : `${G.tenMin} 以上1人確定`}</small>
           </button>
-          {limited && (
+          {withPity && (
             <p className="scout-buy__note">
-              期間限定は1回 {G.cost.limited}pt（{SCOUT_BANNERS[0].name}は {G.cost.normal}pt）。広告・券は{SCOUT_BANNERS[0].name}で使えます
+              {banner.name}は1回 {one}pt（{SCOUT_BANNERS[0].name}は {G.cost.normal}pt）。広告・券は{SCOUT_BANNERS[0].name}で使えます
             </p>
           )}
         </section>
+
+        {shopOn && (
+          <Button className="scout-shop" onClick={() => navigate('shop', { from: 'scout' })}>
+            スカウトpt を買う（ショップ）
+          </Button>
+        )}
 
         {banner.kind === 'normal' && (tickets > 0 || adLeft > 0) && (
           <section className="scout-free">

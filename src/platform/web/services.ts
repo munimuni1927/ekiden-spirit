@@ -6,6 +6,8 @@ import { MemoryStorageService, type StorageService } from '../../core/services/s
 import { AdSenseH5AdService } from './adsense';
 import type { ShareService } from '../../core/services/share';
 import { WebShareService } from './share';
+import type { PurchaseService } from '../../core/services/purchase';
+import { MockPurchaseService } from './purchase';
 
 /** localStorage に保存する（使えない環境ではメモリに保存） */
 export class LocalStorageService implements StorageService {
@@ -68,11 +70,13 @@ export interface WebServiceOptions {
   adTest?: boolean;
   onAdPause?(): void;
   onAdResume?(): void;
+  /** お店の見本を出す（開発用）。買い切りの商品 ID */
+  mockShopPacks?: readonly string[];
 }
 
-export function createWebServices(opts: WebServiceOptions = {}): { storage: StorageService; ads: AdService; share: ShareService } {
+export function createWebServices(opts: WebServiceOptions = {}): { storage: StorageService; ads: AdService; share: ShareService; purchases?: PurchaseService } {
   const storage = typeof localStorage !== 'undefined' ? new LocalStorageService() : new MemoryStorageService();
   const ads =
     opts.adClient && typeof window !== 'undefined' ? new AdSenseH5AdService({ client: opts.adClient, test: opts.adTest, onPause: opts.onAdPause, onResume: opts.onAdResume }) : new MockAdService();
-  return { storage, ads, share: new WebShareService() };
+  return { storage, ads, share: new WebShareService(), ...(opts.mockShopPacks ? { purchases: new MockPurchaseService(opts.mockShopPacks) } : {}) };
 }

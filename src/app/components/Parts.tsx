@@ -23,6 +23,16 @@ export function RankBadge({ value, rank, size = 'sm' }: { value?: number; rank?:
   );
 }
 
+/** 留学生の印（spec 6-25）。名前の横に置く。full なら「留学生」、ふつうは「留」 */
+export function IntlMark({ on, full = false }: { on?: boolean; full?: boolean }) {
+  if (!on) return null;
+  return (
+    <span className={`intl-mark ${full ? 'intl-mark--full' : ''}`} role="img" aria-label="留学生" title="留学生">
+      {full ? '留学生' : '留'}
+    </span>
+  );
+}
+
 /** 能力バー：ラベル → ランクバッジ → バー（ランクの境目に目盛り）→ 数値 */
 export function AbilityBar({ label, value }: { label: string; value: number }) {
   const r = rankOf(value).toLowerCase();

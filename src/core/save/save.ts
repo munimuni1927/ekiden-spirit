@@ -8,6 +8,7 @@ import type { Runner } from '../types/runner';
 import type { SuccessState } from '../types/success';
 import type { ManagerState } from '../types/manager';
 import type { SoloEventId } from '../race/solo';
+import type { ShopSave } from '../shop/shop';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'ekiden-game/save';
@@ -54,6 +55,8 @@ export interface SaveData {
   events?: Record<string, EventSave>;
   /** スカウト（選手ガチャ）とスカウトpt（spec 6-19） */
   scout?: ScoutSave;
+  /** 買ったスカウトpt の記録（アプリ内課金。spec 6-26）。もらった pt（scout.pt）とは分けて数える */
+  shop?: ShopSave;
 }
 
 /** スカウト（選手ガチャ）とスカウトpt の記録（spec 6-19） */
@@ -89,6 +92,8 @@ export interface ScoutSave {
 export interface EventSave {
   /** 箱嶺の順位予想：1位・2位・3位の大学 ID と、予想した日時（ISO） */
   predict?: { picks: string[]; at: string };
+  /** 「みんなの予想」に送った予想（1〜3位を , でつないだもの）。今の予想とちがえば送りなおす */
+  predictSent?: string;
   /** 答え合わせを見た（このあとは予想を変えられない） */
   predictSeen?: boolean;
   /** 順位予想の答え（サーバーから受け取った実際の総合順位）。一度受け取ったら取っておく */

@@ -201,6 +201,7 @@ export function teamRunners(t: OnlineTeam): Runner[] {
     fatigue: 0,
     pb: { ...r.pb },
     isPlayer: false,
+    ...(r.international ? { international: true } : {}),
   }));
 }
 

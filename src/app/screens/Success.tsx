@@ -17,8 +17,10 @@ import { AdBox, ChangeChips, PopNumbers } from '../components/success/Widgets';
 import { SxHeader } from '../components/success/Rows';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
-import { registerEntry, sessionKey } from '../lib/sessions';
+import { peekEntry, registerEntry, sessionKey } from '../lib/sessions';
 import { RACE_NAMES } from '../lib/successUi';
+import { careerRunShareRequest } from '../share/build';
+import { ShareRow } from '../share/ShareRow';
 import { showToast, useGame } from '../store/gameStore';
 import { AbilityUp } from './success/AbilityUp';
 import { Announce } from './success/Announce';
@@ -341,6 +343,8 @@ function RaceResultView({ game, outcome, afterAction }: { game: SuccessGame; out
   const name = outcome ? RACE_NAMES(game.university.region) : null;
   const award = rec?.marks.includes('区間賞');
   const changes = [...(outcome?.changes ?? []), ...extra];
+  const link = useGame((s) => s.successRace);
+  const share = () => (rec ? careerRunShareRequest(rec, link ? (peekEntry(link.key)?.session ?? null) : null, game.state.player, `育成モード ${game.date.year}年目`) : null);
   return (
     <div className="sx-screen raceres">
       <SxHeader title="あなたの走り" />
@@ -381,6 +385,7 @@ function RaceResultView({ game, outcome, afterAction }: { game: SuccessGame; out
           </p>
         )}
       </section>
+      {rec && <ShareRow make={share} />}
       <div className="raceres__pops">
         <PopNumbers changes={changes} />
       </div>

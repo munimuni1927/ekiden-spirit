@@ -10,7 +10,6 @@ import {
   categoryOf,
   normalizeAchievements,
   progressOf,
-  titleText,
   type AchCategory,
   type AchEventDef,
   type AchGroup,
@@ -27,7 +26,7 @@ import { nowMs } from '../lib/clock';
 import { textOn } from '../lib/color';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate, type RouteName } from '../lib/router';
-import { showToast, useGame } from '../store/gameStore';
+import { myTitle, showToast, useGame } from '../store/gameStore';
 
 type Tab = AchCategory | 'zukan';
 
@@ -71,6 +70,7 @@ export function AchievementsScreen() {
   const raw = useGame((s) => s.save.achievements);
   const scoutPaid = useGame((s) => s.save.scout?.achPaid);
   useGame((s) => s.rev);
+  const packs = useGame((s) => s.packs);
   const [tab, setTab] = useState<Tab>(() => (currentParams().get('tab') as Tab | null) ?? 'normal');
   useReady(loaded);
   const ach = useMemo(() => normalizeAchievements(raw), [raw]);
@@ -78,7 +78,7 @@ export function AchievementsScreen() {
   // 実際に払ったぶん（achPaid）だけ数える
   const paidIds = new Set(scoutPaid ?? []);
   const ptTotal = got.filter((d) => paidIds.has(d.id)).reduce((a, d) => a + ptOf(d), 0);
-  const title = titleText(ach, ACHIEVEMENTS);
+  const title = myTitle(useGame.getState().save, packs);
   const from = currentParams().get('from') === 'mypage' ? 'mypage' : 'modes';
   const countOf = (c: AchCategory) => {
     const defs = ACHIEVEMENTS.filter((d) => categoryOf(d) === c);

@@ -5,6 +5,7 @@
 import type { SoloReport, SoloTicket } from '../online/solo';
 import type { OnlineRunner, RaceTicket, RunReport } from '../online/team';
 import type { SoloEventId } from '../race/solo';
+import type { VoteTally } from '../events/newyear';
 
 /** プレイヤーの身分（端末で作るランダムの文字。アカウントではない） */
 export interface OnlineIdentity {
@@ -80,6 +81,8 @@ export interface RankingRow {
   name: string;
   /** 個人種目：走った選手の名前 */
   runner?: string;
+  /** 個人種目：走った選手が留学生 */
+  intl?: boolean;
   timeS: number;
   /** そのレースの中の順位 */
   place: number;
@@ -114,6 +117,10 @@ export interface OnlineService {
   report(id: OnlineIdentity, target: string): Promise<OnlineResult<{ hidden: boolean }>>;
   /** 新春イベントの順位予想の答え（実際の総合順位の大学 ID。まだなら null） */
   eventResult(eventId: string): Promise<OnlineResult<{ hakone: string[] | null }>>;
+  /** みんなの予想（大学ごとの人数） */
+  votes(eventId: string): Promise<OnlineResult<VoteTally>>;
+  /** 自分の予想をみんなの予想に数える。数えたあとの人数が返る */
+  vote(id: OnlineIdentity, eventId: string, picks: readonly string[]): Promise<OnlineResult<VoteTally>>;
 }
 
 /** 出走券の文字を読む（中身を確かめるのはサーバー。端末はレースを組むのに使う） */

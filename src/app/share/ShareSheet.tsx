@@ -7,12 +7,10 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { services, showToast } from '../store/gameStore';
-import { GAME_URL } from './draw';
+import { SHARE_URL } from './draw';
 import type { CardShareData, ResultShareData, ShareWho } from './images';
 
 export type ShareRequest = { kind: 'result'; data: ResultShareData; text: string; fileName: string } | { kind: 'card'; data: CardShareData; text: string; fileName: string };
-
-const SHARE_URL = `https://${GAME_URL}/`;
 
 export function ShareSheet({ req, who, onClose }: { req: ShareRequest | null; who: ShareWho; onClose(): void }) {
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -67,8 +65,7 @@ export function ShareSheet({ req, who, onClose }: { req: ShareRequest | null; wh
   // パソコンなど共有シートが無いとき：X の投稿画面を開く（画像は保存したものを自分で付ける）
   const postX = () => {
     if (!req) return;
-    const q = new URLSearchParams({ text: req.text, url: SHARE_URL });
-    window.open(`https://x.com/intent/post?${q.toString()}`, '_blank', 'noopener');
+    services.share.postToX(req.text, SHARE_URL);
   };
 
   return (

@@ -1953,6 +1953,11 @@ a.link-row {
 .rank-table--result .c-gap {
   width: 64px;
 }
+/* 個人の順位：「28:09.7」が折り返さないはば */
+.rank-table--indiv .c-gap {
+  width: 78px;
+  white-space: nowrap;
+}
 .rank-table td.c-mark {
   height: var(--row-h);
 }
@@ -3463,13 +3468,7 @@ a.link-row {
 .result__head {
   position: relative;
 }
-.result__head:has(.share-btn) > .panel-title {
-  padding-right: 6.5em;
-}
 .share-btn {
-  position: absolute;
-  top: calc(var(--sp-3) + 8px);
-  right: var(--sp-2);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -3490,7 +3489,6 @@ a.link-row {
   box-shadow: var(--sh-stamp-press);
 }
 .share-btn--inline {
-  position: static;
   align-self: center;
 }
 .share-preview {
@@ -3511,19 +3509,36 @@ a.link-row {
   aspect-ratio: 4 / 5;
   height: auto;
 }
-/* 狭いスマホでは、結果のシェアはアイコンだけ（大会名を2行までに収める） */
-@media (max-width: 400px) {
-  .result__head .share-btn .share-btn__label {
-    display: none;
-  }
-  .result__head .share-btn {
-    padding: 0 10px;
-  }
-  .result__head:has(.share-btn) > .panel-title {
-    padding-right: 3.4em;
-  }
+/* 走り終わったあとのシェア（spec 6-27）：「Xで共有」は墨、「画像でシェア」は白 */
+.share-row {
+  display: flex;
+  gap: var(--sp-2);
 }
-
+.x-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: var(--bw) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-ink);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.x-btn--image {
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+.x-btn:active {
+  transform: translateY(2px);
+}
 /* 実績の達成：画面の上に、黄色い地にメダル（下の練習・操作のボタンを隠さない） */
 .toast-host--top {
   bottom: auto;

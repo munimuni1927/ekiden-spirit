@@ -24,14 +24,18 @@ import { createCapacitorServices } from '../../platform/capacitor/services';
 import type { BackgroundId } from '../../core/types/success';
 import type { GuideId } from '../lib/guides';
 import type { GrowthType } from '../../core/types/runner';
-import { applyAchEvent, applySnapshot, evaluateAchievements, normalizeAchievements, type AchEvent, type AchievementDef, type AchSnapshot } from '../../core/achievements/achievements';
+import { applyAchEvent, applySnapshot, evaluateAchievements, normalizeAchievements, titleText, type AchEvent, type AchievementDef, type AchSnapshot } from '../../core/achievements/achievements';
 import { scoreRank } from '../../core/success/game';
 import { ACHIEVEMENTS, SPECIALS_MAP } from '../../data';
 import { cardToEvents } from '../lib/achBackfill';
-import { bannerOpen, drawCost, drawPityRunner, drawScout, isGachaCard, type GachaRunner, type ScoutData } from '../../core/gacha/scout';
+import { bannerOpen, drawCost, drawPityRunner, drawScout, hasPity, isGachaCard, type GachaRunner, type ScoutData } from '../../core/gacha/scout';
 import { claimLogin, endUnpaid, loginBonusToday, markEndPaid, normalizeScout, payAchievements, payPlay, payRetire, type LoginBonus, type PlayReward } from '../../core/gacha/points';
 import { INTL_NAMES, NAMES, SCOUT_BANNERS, SPECIALS, UNIVERSITIES } from '../../data';
 import type { ScoutSave } from '../../core/save/save';
+import type { PurchaseStatus, StoreProduct } from '../../core/services/purchase';
+import { clearPending, markPending, NO_PACKS, ownedPacks, paidPt, settlePurchases, spendPt, SUPPORTER_TITLE_ID, type OwnedPacks } from '../../core/shop/shop';
+import { NO_AD_SERVICE, withoutCooldown } from '../../core/ads/noads';
+import { SHOP } from '../../data';
 
 /** スカウトに使うデータ（「◯◯大OB」は架空の大学から） */
 const SCOUT_DATA: ScoutData = { names: NAMES, intlNames: INTL_NAMES, specials: SPECIALS, universityIds: UNIVERSITIES.map((u) => u.id) };
@@ -69,20 +73,33 @@ const AD_LIVE = import.meta.env.VITE_ADSENSE_LIVE === '1';
  * 広告の番号は .env の VITE_ADMOB_REWARDED_ANDROID / _IOS（インタースティシャルは VITE_ADMOB_INTERSTITIAL_ANDROID / _IOS）、本物の広告は .env.production の VITE_ADMOB_LIVE=1（それまではテスト広告）
  */
 const NATIVE = Capacitor.isNativePlatform();
+/**
+ * お店（アプリ内課金。spec 6-26）：iPhone 版で、.env の VITE_REVENUECAT_IOS（RevenueCat の公開キー）があるときだけ。
+ * 開発中は URL に shop=1 を付けると、お金の動かない見本のお店が出る
+ */
+const RC_KEY = NATIVE && Capacitor.getPlatform() === 'ios' ? (import.meta.env.VITE_REVENUECAT_IOS as string | undefined)?.trim() || undefined : undefined;
+const MOCK_SHOP = import.meta.env.DEV && typeof location !== 'undefined' && /[?&]shop=1/.test(location.href);
+/** 買い切りの商品と、RevenueCat の entitlement の ID */
+const SHOP_ENTITLEMENTS: Record<string, string> = Object.fromEntries(SHOP.items.filter((x) => x.kind !== 'pt').map((x) => [x.id, x.kind]));
 export const services = NATIVE
-  ? createCapacitorServices({
-      platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
-      rewardedId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_REWARDED_IOS : import.meta.env.VITE_ADMOB_REWARDED_ANDROID) as string | undefined)?.trim() || undefined,
-      interstitialId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_INTERSTITIAL_IOS : import.meta.env.VITE_ADMOB_INTERSTITIAL_ANDROID) as string | undefined)?.trim() || undefined,
-      testing: !(import.meta.env.PROD && import.meta.env.VITE_ADMOB_LIVE === '1'),
-      onPause: () => pauseSoundForAd(true),
-      onResume: () => pauseSoundForAd(false),
-    })
+  ? createCapacitorServices(
+      {
+        platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
+        rewardedId: ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_REWARDED_IOS : import.meta.env.VITE_ADMOB_REWARDED_ANDROID) as string | undefined)?.trim() || undefined,
+        interstitialId:
+          ((Capacitor.getPlatform() === 'ios' ? import.meta.env.VITE_ADMOB_INTERSTITIAL_IOS : import.meta.env.VITE_ADMOB_INTERSTITIAL_ANDROID) as string | undefined)?.trim() || undefined,
+        testing: !(import.meta.env.PROD && import.meta.env.VITE_ADMOB_LIVE === '1'),
+        onPause: () => pauseSoundForAd(true),
+        onResume: () => pauseSoundForAd(false),
+      },
+      RC_KEY ? { apiKey: RC_KEY, entitlements: SHOP_ENTITLEMENTS } : undefined,
+    )
   : createWebServices({
       adClient: (import.meta.env.PROD && AD_LIVE) || AD_TEST ? AD_CLIENT : undefined,
       adTest: AD_TEST,
       onAdPause: () => pauseSoundForAd(true),
       onAdResume: () => pauseSoundForAd(false),
+      mockShopPacks: MOCK_SHOP ? Object.keys(SHOP_ENTITLEMENTS) : undefined,
     });
 const saveRepo = new SaveRepository(services.storage);
 /** インタースティシャル広告の間隔を数える時計（セーブには残さない。開くたびに数えなおす） */
@@ -93,6 +110,8 @@ const LAST_SAVED_KEY = 'ekiden-game/last-saved-at';
 const UI_KEY = 'ekiden-game/ui-settings';
 /** 選手カードの顔の部品を決めるシード（ObCard の形は core にあるので、顔だけ別のキーで持つ） */
 const FACES_KEY = 'ekiden-game/card-faces';
+/** 持っている買い切りの商品（電波がないときのための控え。ストアに聞けたら書きかえる。引き継ぎコードには入れない） */
+const PACKS_KEY = 'ekiden-game/packs';
 
 export interface Toast {
   id: number;
@@ -114,8 +133,10 @@ export interface UiSettings {
   guidesSeen: GuideId[];
   /** 「今後表示しない」を選んだ更新内容のお知らせの id（spec 6-21）。端末ごと。お知らせの id が変わるとまた出る */
   newsHidden?: string;
+  /** 応援パックの金のふちを、選手カードに付ける */
+  goldFrame: boolean;
 }
-export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid', guidesSeen: [] };
+export const DEFAULT_UI: UiSettings = { textSpeed: 'normal', fastFx: false, soundSe: true, soundBgm: true, soundVolume: 'mid', guidesSeen: [], goldFrame: true };
 /** テキスト 1 文字あたりの ms（ふつう = --dur-type と同じ 28ms） */
 export const TEXT_MS: Record<TextSpeed, number> = { slow: 45, normal: 28, fast: 12, instant: 0 };
 
@@ -151,6 +172,17 @@ interface GameState {
   ui: UiSettings;
   /** 広告を出せる（広告のコードが読めた）。false なら広告のボタンを出さない */
   adsReady: boolean;
+  /** お店を出す（iPhone 版で、キーが設定してあるとき） */
+  shopOn: boolean;
+  /** 持っている買い切りの商品 */
+  packs: OwnedPacks;
+  /** ストアの商品と値段（まだ読んでいなければ null） */
+  storeProducts: StoreProduct[] | null;
+  loadShop(): Promise<void>;
+  /** 商品を買う。結果はお知らせ（トースト）で出す */
+  buyItem(id: string): Promise<void>;
+  /** 前に買った買い切りの商品を戻す */
+  restoreShop(): Promise<void>;
   /** カード ID → 顔のシード */
   cardFaces: Record<string, string>;
   /** 育成中のゲーム本体（SuccessGame は state を直接書きかえるので、rev で再描画する） */
@@ -218,7 +250,7 @@ interface GameState {
    * free（はじめての10連。常設だけ）。引いた選手は選手カードに入れる
    */
   scoutDraw(bannerId: string, count: 1 | 10, via: ScoutDrawVia): ScoutDrawResult;
-  /** 期間限定のスカウトの天井：目玉の SSR をもらう */
+  /** 留学生・期間限定のスカウトの天井：目玉の SSR をもらう */
   scoutPity(bannerId: string): ScoutDrawResult;
   /** 今日のログインボーナスを受け取る（受け取り済みなら null） */
   claimLoginBonus(): LoginBonus | null;
@@ -238,6 +270,8 @@ interface GameState {
 }
 
 let toastSeq = 0;
+/** 買いものの途中（ストアの知らせと二重に渡さない・続けて押させない） */
+let buying = false;
 /** 広告の 1 日の上限（core/balance.ts の値） */
 const BALANCE_LIMIT = BALANCE.ads.dailyLimit;
 const G_SCOUT = BALANCE.scout;
@@ -312,6 +346,20 @@ function successEndEvent(g: SuccessGame): AchEvent {
   };
 }
 
+/** ストアの記録をゲームに入れる：買い切りの持ちものと、まだ渡していないスカウトpt。渡した pt を返す */
+function applyPurchases(status: PurchaseStatus): number {
+  const packs = ownedPacks(status, SHOP.items);
+  useGame.setState({ packs });
+  void services.storage.set(PACKS_KEY, packs);
+  const old = useGame.getState().save;
+  if (!old.shop?.pending) return 0;
+  const r = settlePurchases(old.shop, status.purchases, SHOP.items, Date.now());
+  const save: SaveData = { ...old, shop: r.shop };
+  useGame.setState({ save, rev: useGame.getState().rev + 1, hasSave: true });
+  void saveRepo.save(save);
+  return r.pt;
+}
+
 export const useGame = create<GameState>((set, get) => ({
   save: defaultSave(),
   loaded: false,
@@ -325,6 +373,9 @@ export const useGame = create<GameState>((set, get) => ({
   toast: null,
   ui: DEFAULT_UI,
   adsReady: false,
+  shopOn: !!services.purchases,
+  packs: NO_PACKS,
+  storeProducts: null,
   cardFaces: {},
   game: null,
   rev: 0,
@@ -351,6 +402,68 @@ export const useGame = create<GameState>((set, get) => ({
     if (hasSave && ach.unlocked.length > 0) window.setTimeout(() => get().showToast(achToastText(ach.unlocked), 'ach'), ACH_TOAST_DELAY_MS);
     void services.ads.isAvailable('exp_boost').then((adsReady) => set({ adsReady }));
     applyUi(ui);
+    const shop = services.purchases;
+    if (shop) {
+      set({ packs: { ...NO_PACKS, ...((await services.storage.get<Partial<OwnedPacks>>(PACKS_KEY)) ?? {}) } });
+      const apply = (s: PurchaseStatus) => {
+        const pt = applyPurchases(s);
+        if (pt > 0) get().showToast(`買ったスカウトpt +${pt.toLocaleString('ja-JP')} が届きました`);
+      };
+      shop.onChange((s) => {
+        // 買っている途中は buyItem が渡す
+        if (!buying) apply(s);
+      });
+      void shop.status().then((s) => s && !buying && apply(s));
+    }
+  },
+
+  async loadShop() {
+    if (!services.purchases) return;
+    set({ storeProducts: await services.purchases.products(SHOP.items.map((x) => x.id)) });
+  },
+
+  async buyItem(id) {
+    const shop = services.purchases;
+    const item = SHOP.items.find((x) => x.id === id);
+    if (!shop || !item || buying) return;
+    buying = true;
+    try {
+      if (item.kind === 'pt') {
+        // 買ったあと pt を渡す前にアプリが落ちても、次に開いたとき渡せるように、先に印を保存する
+        const save: SaveData = { ...get().save, shop: markPending(get().save.shop, id, Date.now()) };
+        set({ save, hasSave: true });
+        await saveRepo.save(save);
+      }
+      const r = await shop.buy(id);
+      if (r.ok) {
+        const pt = applyPurchases(r.status);
+        if (item.kind !== 'pt') get().showToast(`「${item.name}」を買いました。ありがとうございます！`);
+        else get().showToast(pt > 0 ? `スカウトpt +${pt.toLocaleString('ja-JP')}。ありがとうございます！` : '買いものを受け付けました。スカウトpt はまもなく届きます');
+        return;
+      }
+      if (r.reason === 'cancelled') {
+        if (item.kind === 'pt') {
+          const save: SaveData = { ...get().save, shop: clearPending(get().save.shop, id) };
+          set({ save });
+          await saveRepo.save(save);
+        }
+        return;
+      }
+      get().showToast(r.reason === 'pending' ? '承認を待っています。承認されると届きます' : '買えませんでした。通信のよいところで、もう一度ためしてください');
+    } finally {
+      buying = false;
+    }
+  },
+
+  async restoreShop() {
+    const s = await services.purchases?.restore();
+    if (!s) {
+      get().showToast('復元できませんでした。通信のよいところで、もう一度ためしてください');
+      return;
+    }
+    applyPurchases(s);
+    const { noAds, supporter } = get().packs;
+    get().showToast(noAds || supporter ? '買ったパックを復元しました' : '復元できるパックはありませんでした');
   },
 
   async setRaceSpeed(speed) {
@@ -388,7 +501,11 @@ export const useGame = create<GameState>((set, get) => ({
   async clearData() {
     await saveRepo.clear();
     await services.storage.remove(LAST_SAVED_KEY);
-    set({ save: defaultSave(), hasSave: false, lastSavedAt: null, game: null });
+    // 買ったスカウトpt は、データを消しても残す
+    const shop = get().save.shop;
+    const save: SaveData = { ...defaultSave(), ...(shop ? { shop } : {}) };
+    if (shop) await saveRepo.save(save);
+    set({ save, hasSave: !!shop, lastSavedAt: null, game: null });
   },
 
   showToast(message, kind) {
@@ -587,6 +704,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (!banner || !bannerOpen(banner, now)) return { ok: false, reason: 'このスカウトの期間は終わりました' };
     let scout = scoutOf(old);
     let tickets = old.gachaTickets ?? 0;
+    let shop = old.shop;
     if (old.obCards.length + count > G_SCOUT.cardLimit) return { ok: false, reason: `選手カードは${G_SCOUT.cardLimit}枚までです。選手カードの画面で、いらない選手を引退させてください` };
     if (via === 'free') {
       if (banner.kind !== 'normal' || count !== 10 || scout.firstTen || !G_SCOUT.firstTenFree) return { ok: false, reason: '無料の10連は使いました' };
@@ -602,16 +720,19 @@ export const useGame = create<GameState>((set, get) => ({
       }
     } else {
       const cost = drawCost(banner, count);
-      if (scout.pt < cost) return { ok: false, reason: 'スカウトpt が足りません' };
-      scout = { ...scout, pt: scout.pt - cost };
+      // もらった pt から先に使い、足りないぶんを買った pt から
+      const paid = spendPt(scout.pt, shop, cost);
+      if (!paid) return { ok: false, reason: 'スカウトpt が足りません' };
+      scout = { ...scout, pt: paid.free };
+      shop = paid.shop;
     }
     const start = scout.used[banner.id] ?? 0;
     const drawn = drawScout(SCOUT_DATA, banner, scout.base, start, count, new Date(now).toISOString());
     scout = { ...scout, used: { ...scout.used, [banner.id]: start + count } };
-    if (banner.kind === 'limited') scout = { ...scout, pity: { ...scout.pity, [banner.id]: (scout.pity[banner.id] ?? 0) + count } };
+    if (hasPity(banner)) scout = { ...scout, pity: { ...scout.pity, [banner.id]: (scout.pity[banner.id] ?? 0) + count } };
     const have = new Set(old.obCards.map((c) => c.id));
     const add = drawn.map((d) => d.card).filter((c) => !have.has(c.id));
-    const save: SaveData = { ...old, gachaTickets: tickets, scout, obCards: [...old.obCards, ...add] };
+    const save: SaveData = { ...old, gachaTickets: tickets, scout, ...(shop ? { shop } : {}), obCards: [...old.obCards, ...add] };
     const cardFaces = { ...get().cardFaces };
     for (const c of add) cardFaces[c.id] = c.faceSeed ?? c.id;
     set({ save, cardFaces, rev: get().rev + 1, hasSave: true });
@@ -626,7 +747,7 @@ export const useGame = create<GameState>((set, get) => ({
   scoutPity(bannerId) {
     const old = get().save;
     const banner = SCOUT_BANNERS.find((b) => b.id === bannerId);
-    if (!banner || banner.kind !== 'limited') return { ok: false, reason: '天井のないスカウトです' };
+    if (!banner || !hasPity(banner)) return { ok: false, reason: '天井のないスカウトです' };
     let scout = scoutOf(old);
     if (!bannerOpen(banner, Date.now())) return { ok: false, reason: 'このスカウトの期間は終わりました' };
     if ((scout.pity[banner.id] ?? 0) < G_SCOUT.pity) return { ok: false, reason: 'まだ天井に届いていません' };
@@ -691,7 +812,9 @@ export const useGame = create<GameState>((set, get) => ({
   async watchAd(placement, ctx) {
     const now = new Date();
     const ledger = normalizeLedger(get().save.adLedger, toDateKey(now));
-    const out = await watchRewardedAd(services.ads, placement, ledger, ctx, now);
+    // 広告なしパック：動画を出さずに受け取る（1日の回数は同じ）
+    const noAds = get().packs.noAds;
+    const out = await watchRewardedAd(noAds ? NO_AD_SERVICE : services.ads, placement, noAds ? withoutCooldown(ledger) : ledger, ctx, now);
     if (out.ok) {
       interClock = recordRewardedForInterstitial(interClock, Date.now());
       const save = { ...get().save, adLedger: out.ledger };
@@ -710,7 +833,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   setTitle(id) {
     const a = normalizeAchievements(get().save.achievements);
-    if (id && a.unlocked[id]) a.title = id;
+    if (id && (a.unlocked[id] || (id === SUPPORTER_TITLE_ID && get().packs.supporter))) a.title = id;
     else delete a.title;
     const save: SaveData = { ...get().save, achievements: a };
     set({ save, rev: get().rev + 1, hasSave: true });
@@ -718,7 +841,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
 
   async adBreak(placement) {
-    if (!services.ads.showInterstitial || !canShowInterstitial(interClock, Date.now(), placement)) return;
+    if (get().packs.noAds || !services.ads.showInterstitial || !canShowInterstitial(interClock, Date.now(), placement)) return;
     try {
       const { shown } = await services.ads.showInterstitial(placement);
       if (shown) interClock = recordInterstitial(interClock, Date.now());
@@ -729,6 +852,18 @@ export const useGame = create<GameState>((set, get) => ({
 }));
 
 export { canOfferAd };
+
+/** 使えるスカウトpt（もらったぶん＋買ったぶん） */
+export function totalPt(save: SaveData): number {
+  return (save.scout?.pt ?? 0) + paidPt(save.shop);
+}
+
+/** つけている称号の文字（応援パックの称号も。無ければ null） */
+export function myTitle(save: SaveData, packs: OwnedPacks): string | null {
+  const a = normalizeAchievements(save.achievements);
+  if (a.title === SUPPORTER_TITLE_ID) return packs.supporter ? SHOP.supporterTitle : null;
+  return titleText(a, ACHIEVEMENTS);
+}
 
 /** 設定を <html> に反映する（演出を短くする = data-fast-fx）。音の設定もここで渡す */
 export function applyUi(ui: UiSettings): void {

@@ -5,6 +5,7 @@
 import type { SoloReport } from '../../core/online/solo';
 import type { OnlineRunner, RunReport } from '../../core/online/team';
 import type { SoloEventId } from '../../core/race/solo';
+import type { VoteTally } from '../../core/events/newyear';
 import { SIM_VERSION } from '../../core/online/version';
 import type { OnlineIdentity, OnlineResult, OnlineService, RankingData, RegisterData, StartData, StatusData, SubmitData, TeamUpload } from '../../core/services/online';
 
@@ -68,6 +69,12 @@ export class HttpOnlineService implements OnlineService {
   }
   eventResult(eventId: string) {
     return this.post<{ hakone: string[] | null }>('event', { id: eventId });
+  }
+  votes(eventId: string) {
+    return this.post<VoteTally>('votes', { id: eventId });
+  }
+  vote(id: OnlineIdentity, eventId: string, picks: readonly string[]) {
+    return this.post<VoteTally>('vote', { ...id, id: eventId, picks: picks.slice(0, 3) });
   }
   report(id: OnlineIdentity, target: string) {
     return this.post<{ hidden: boolean }>('report', { ...id, target });

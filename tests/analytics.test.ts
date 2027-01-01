@@ -25,3 +25,16 @@ describe('アクセス解析に送る画面の道', () => {
     expect(analyticsUrl('https://ekispi.munimuniq.com/?ref=x')).toBe('https://ekispi.munimuniq.com/');
   });
 });
+
+describe('アプリ版（Firebase）に送る画面の名前', () => {
+  it('ハッシュの画面の名前だけ。空・おかしな形は title', async () => {
+    const { screenNameOf } = await import('../src/platform/capacitor/analytics');
+    expect(screenNameOf('#/success?seed=abc&season=2026')).toBe('success');
+    expect(screenNameOf('#/manager-new')).toBe('manager-new');
+    expect(screenNameOf('')).toBe('title');
+    expect(screenNameOf('#/')).toBe('title');
+    expect(screenNameOf('#/?seed=1')).toBe('title');
+    expect(screenNameOf('#/田中太郎')).toBe('title');
+    expect(screenNameOf('#/a/b')).toBe('title');
+  });
+});

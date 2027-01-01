@@ -5,8 +5,8 @@ import type { QualifierResult } from '../../core/race/qualifier';
 import type { RaceChoice, RaceSession } from '../../core/race/session';
 import type { EkidenResult, SectionResult } from '../../core/types/race';
 import { Button } from '../components/Button';
-import { IconCheck, IconCrown, IconShare } from '../components/Icons';
-import { ColorMark, UniPill } from '../components/Parts';
+import { IconCheck, IconCrown } from '../components/Icons';
+import { ColorMark, IntlMark, UniPill } from '../components/Parts';
 import { Tabs } from '../components/Tabs';
 import { cssMs } from '../lib/motion';
 import { isAnimOffByUrl, currentParams, navigate, raceParams } from '../lib/router';
@@ -17,8 +17,8 @@ import { useGame } from '../store/gameStore';
 import { submitOnlineRun, useOnline } from '../store/onlineStore';
 import { OnlineResultBox } from './Online';
 import { kmText } from '../lib/format';
-import { resultShareRequest, shareWho } from '../share/build';
-import { ShareSheet, type ShareRequest } from '../share/ShareSheet';
+import { resultShareRequest } from '../share/build';
+import { ShareRow } from '../share/ShareRow';
 import { turnDate } from '../../core/success/calendar';
 
 type Tab = 'overall' | 'awards' | 'mine' | 'indiv';
@@ -51,7 +51,6 @@ export function ResultScreen() {
   const [showing, setShowing] = useState(false);
   const [announce, setAnnounce] = useState(0);
   const [confetti, setConfetti] = useState(false);
-  const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
 
   // 最後まで走らせて結果を出す（読み込み中を出してから）
   useEffect(() => {
@@ -242,10 +241,19 @@ export function ResultScreen() {
             : fromOnline
               ? 'オンライン駅伝'
               : '大会モード';
-  const openShare = () => {
-    const req = resultShareRequest({ session, ekiden, qual, myTeamId, info, modeLabel, meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null });
-    if (req) setShareReq(req);
-  };
+  const makeShare = () =>
+    resultShareRequest({
+      session,
+      ekiden,
+      qual,
+      myTeamId,
+      info,
+      modeLabel,
+      meRunnerId: fromSuccess && successGame ? successGame.state.player.id : null,
+      official: fromOnline ? onlineRun?.result : null,
+    });
+  // オンラインは、公式記録（オンラインの順位）が届いてから出す。送れなかったときは、このレースの順位だけで
+  const canShare = !!myTeamId && (!fromOnline || !!onlineRun?.result || !!onlineRun?.error);
 
   // ---- 見出しと優勝カード
   const winnerInfo = winner ? info(winner.teamId) : null;
@@ -267,12 +275,6 @@ export function ResultScreen() {
       {confetti && <Confetti color={myTeamId ? info(myTeamId).color : ''} />}
       <div className="result__head">
         <h1 className="panel-title">{`${session.title} ${qual ? '結果' : '総合結果'}`}</h1>
-        {myTeamId && (
-          <button type="button" className="share-btn" onClick={openShare} aria-label="結果を画像でシェア">
-            <IconShare size={18} />
-            <span className="share-btn__label">シェア</span>
-          </button>
-        )}
         {winner && winnerInfo && (
           <div className="winner">
             <span className="winner__band" aria-hidden="true" />
@@ -296,7 +298,7 @@ export function ResultScreen() {
             )}
           </ul>
         )}
-        {ekiden && myTeamId && <MyLegsBrief res={ekiden} myTeamId={myTeamId} />}
+        {ekiden && myTeamId && <MyLegsBrief res={ekiden} session={session} myTeamId={myTeamId} />}
         {qual && qualTop && qualTopInfo && (
           <div className="winner">
             <span className="winner__band" aria-hidden="true" />
@@ -327,10 +329,12 @@ export function ResultScreen() {
             {info(myTeamId!).name}は {myQual.rank ?? '－'}位 {myQual.passed ? '通過！' : '通過ならず'}
           </p>
         )}
+        {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
+        {canShare && <ShareRow make={makeShare} />}
       </div>
 
       <div className="result__body">
-        <Tabs<Tab> label="結果の種類" options={tabs} value={tab} onChange={setTab} />
+        {tabs.length > 1 && <Tabs<Tab> label="結果の種類" options={tabs} value={tab} onChange={setTab} />}
         <div className="result__list">
           {ekiden && tab === 'overall' && <OverallTable res={ekiden} info={info} myTeamId={myTeamId} />}
           {ekiden && tab === 'awards' && <AwardsTable res={ekiden} session={session} info={info} />}
@@ -364,7 +368,10 @@ export function ResultScreen() {
                       <UniPill team={info(r.teamId)} my={r.teamId === myTeamId} />
                     </td>
                     <td className="c-team">
-                      <span className="team-name">{r.name}</span>
+                      <span className="team-name">
+                        {r.name}
+                        <IntlMark on={session.runner(r.runnerId)?.international} />
+                      </span>
                     </td>
                     <td className="c-gap">{formatTime(r.timeS, tenths)}</td>
                   </tr>
@@ -375,9 +382,7 @@ export function ResultScreen() {
         </div>
       </div>
 
-      <ShareSheet req={shareReq} who={shareWho(useGame.getState().save)} onClose={() => setShareReq(null)} />
       <div className="result__actions">
-        {fromOnline && onlineRun && <OnlineResultBox run={onlineRun} onRetry={() => void submitOnlineRun(session, entry.viewer)} />}
         {fromSuccess ? (
           <Button variant="primary" disabled={leaving} onClick={leave(goBackToSuccess)}>
             つづける
@@ -435,7 +440,7 @@ export function ResultScreen() {
 }
 
 /** PC の結果画面の左列：自チームの区間ごとの成績を短く（スマホでは「自チーム」タブがあるので出さない） */
-function MyLegsBrief({ res, myTeamId }: { res: EkidenResult; myTeamId: string }) {
+function MyLegsBrief({ res, session, myTeamId }: { res: EkidenResult; session: RaceSession; myTeamId: string }) {
   const rows: SectionResult[] = res.days.flatMap((d) => d.sections).filter((s) => s.teamId === myTeamId);
   if (rows.length === 0) return null;
   return (
@@ -445,7 +450,10 @@ function MyLegsBrief({ res, myTeamId }: { res: EkidenResult; myTeamId: string })
         {rows.map((r) => (
           <li key={r.sectionNo} className={r.rank === 1 ? 'is-first' : ''}>
             <b>{r.sectionNo}区</b>
-            <span className="legs-brief__name">{r.name}</span>
+            <span className="legs-brief__name">
+              {r.name}
+              <IntlMark on={session.runner(r.runnerId)?.international} />
+            </span>
             <span className="legs-brief__time">{formatTime(r.timeS)}</span>
             <span className="legs-brief__rank">{r.rank ?? '－'}位</span>
           </li>
@@ -538,7 +546,10 @@ function AwardsTable({ res, session, info }: { res: EkidenResult; session: RaceS
               <small>{kmText(sec.distanceKm)}</small>
             </span>
             <span className="award-row__who">
-              <span className="award-row__name">{w.name}</span>
+              <span className="award-row__name">
+                {w.name}
+                <IntlMark on={session.runner(w.runnerId)?.international} />
+              </span>
               <UniPill team={info(w.teamId)} />
             </span>
             <span className="award-row__time">
@@ -598,7 +609,10 @@ function MyTeamTab({
                 <small>{sec ? kmText(sec.distanceKm) : ''}</small>
               </span>
               <span className="award-row__who">
-                <span className="award-row__name">{r.name}</span>
+                <span className="award-row__name">
+                  {r.name}
+                  <IntlMark on={session.runner(r.runnerId)?.international} />
+                </span>
               </span>
               <span className="award-row__time">
                 {formatTime(r.timeS)}

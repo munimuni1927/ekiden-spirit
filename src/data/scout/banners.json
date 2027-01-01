@@ -1,5 +1,5 @@
 {
-  "_note": "スカウト（選手ガチャ）の種類（spec 6-19）。normal は常設、limited は from〜to のあいだだけ（日本時間）。数値の意味は src/core/gacha/scout.ts の ScoutBanner",
+  "_note": "スカウト（選手ガチャ）の種類（spec 6-19）。normal は常設、special は常設の特別なスカウト（値段が高く、天井がある）、limited は from〜to のあいだだけ（日本時間）。数値の意味は src/core/gacha/scout.ts の ScoutBanner",
   "sources": [{ "url": "https://ekispi.munimuniq.com", "checkedAt": "2026-12-26", "note": "ゲームの中だけの設定（実在のデータではない）" }],
   "banners": [
     {
@@ -7,6 +7,17 @@
       "name": "スカウトガチャ",
       "kind": "normal",
       "note": "いつでも引ける。山上り型・スピード型・スタミナ型・安定型の選手が出る"
+    },
+    {
+      "id": "intl",
+      "name": "留学生スカウト",
+      "kind": "special",
+      "note": "いつでも引ける。スピードとスタミナが高く、暑さに強い留学生。OB駅伝・オンライン駅伝のチームでは1チーム1人まで",
+      "featured": "スピード・スタミナ S の SSR 留学生",
+      "types": { "speed": 0.5, "stamina": 0.5 },
+      "shift": { "speed": 3, "stamina": 3, "heatTolerance": 10, "coldTolerance": -4, "uphill": -2 },
+      "international": true,
+      "color": "#b5541c"
     },
     {
       "id": "2027-yama",
@@ -31,19 +42,6 @@
       "featured": "総合 S の SSR",
       "meanBonus": { "SSR": 5, "SR": 3, "R": 2, "N": 2 },
       "color": "#1d4fa3"
-    },
-    {
-      "id": "2027-intl",
-      "name": "留学生スカウト",
-      "kind": "limited",
-      "from": "2027-03-01T00:00:00+09:00",
-      "to": "2027-03-22T00:00:00+09:00",
-      "note": "スピードとスタミナが高く、暑さに強い留学生。OB駅伝・オンライン駅伝のチームでは1チーム1人まで",
-      "featured": "スピード・スタミナ S の SSR 留学生",
-      "types": { "speed": 0.5, "stamina": 0.5 },
-      "shift": { "speed": 3, "stamina": 3, "heatTolerance": 10, "coldTolerance": -4, "uphill": -2 },
-      "international": true,
-      "color": "#b5541c"
     }
   ]
 }

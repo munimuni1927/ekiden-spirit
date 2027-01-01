@@ -17,11 +17,11 @@ describe('経歴ガチャ', () => {
       expect(BACKGROUND_LABELS[id]).toBeTruthy();
       expect(BACKGROUND_NOTES[id]).toBeTruthy();
     }
-    // レア度ごとの割合：SSR 8%・SR 25%・R 30%・N 37%
+    // レア度ごとの割合：SSR 11%（うち留学生 3%）・SR 25%・R 27%・N 37%
     const share = (r: string) => BACKGROUND_IDS.filter((id) => profileRarity(id) === r).reduce((a, id) => a + B[id].weight, 0);
-    expect(share('SSR')).toBeCloseTo(0.08, 6);
+    expect(share('SSR')).toBeCloseTo(0.11, 6);
     expect(share('SR')).toBeCloseTo(0.25, 6);
-    expect(share('R')).toBeCloseTo(0.3, 6);
+    expect(share('R')).toBeCloseTo(0.27, 6);
     expect(share('N')).toBeCloseTo(0.37, 6);
   });
 
@@ -33,8 +33,8 @@ describe('経歴ガチャ', () => {
       const r = profileRarity(rollProfile(`many:${i}`).background);
       count[r] = (count[r] ?? 0) + 1;
     }
-    expect(count.SSR / n).toBeGreaterThan(0.05);
-    expect(count.SSR / n).toBeLessThan(0.11);
+    expect(count.SSR / n).toBeGreaterThan(0.08);
+    expect(count.SSR / n).toBeLessThan(0.14);
     expect(count.N / n).toBeGreaterThan(0.32);
     expect(count.N / n).toBeLessThan(0.42);
   });

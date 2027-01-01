@@ -18,7 +18,7 @@ import { Button, IconButton } from '../components/Button';
 import { GuideSheet, useGuide } from '../components/GuideSheet';
 import { IconInfo } from '../components/Icons';
 import { Modal } from '../components/Modal';
-import { RunnerFacts } from '../components/Parts';
+import { IntlMark, RunnerFacts } from '../components/Parts';
 import { SxHeader } from '../components/success/Rows';
 import { useReady } from '../lib/ready';
 import { currentParams, navigate } from '../lib/router';
@@ -623,6 +623,7 @@ function Roster({ game, onBack, onChange }: { game: ManagerGame; onBack(): void;
               <button type="button" className="mg-row__who mg-row__talk" onClick={() => setTalkTo(r.id)} aria-label={`${r.name}に声をかける`}>
                 <b>
                   <span className="mg-row__name">{r.name}</span>
+                  <IntlMark on={r.international} />
                   <TrustBadge trust={m.trust} />
                 </b>
                 <small>
@@ -735,7 +736,16 @@ function RaceEntry({
       </div>
     );
   }
-  const toggle = (id: string) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length < info.slots ? [...x, id] : x));
+  // 留学生の人数の上限（spec 6-25）
+  const intlMax = game.entrySpec(info.choice).intlMax ?? Infinity;
+  const isIntlId = (id: string) => !!game.state.members.find((x) => x.runner.id === id)?.runner.international;
+  const toggle = (id: string) => {
+    if (!ids.includes(id) && isIntlId(id) && ids.filter(isIntlId).length >= intlMax) {
+      showToast(`留学生を登録できるのは${intlMax}人までです`);
+      return;
+    }
+    setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : x.length < info.slots ? [...x, id] : x));
+  };
   const full = ids.length === info.slots;
   const groupOf = (id: string) => game.state.members.find((x) => x.runner.id === id)?.group;
   const PRESETS: { label: string; groups?: GroupId[] }[] = [
@@ -771,6 +781,7 @@ function RaceEntry({
                   <b>
                     <span className="mg-grp">{groupOf(r.id)}</span>
                     <span className="mg-row__name">{r.name}</span>
+                    <IntlMark on={r.international} />
                     <TrustBadge trust={game.state.members.find((x) => x.runner.id === r.id)?.trust ?? 0} />
                   </b>
                   <small>

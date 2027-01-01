@@ -34,7 +34,7 @@ export function cardToEvents(card: ObCard): AchEvent[] {
     else if (/[金銀銅]メダル$/.test(a) && !a.includes('団体')) records.push({ raceId: 'world', detail: '', marks: [a.slice(-4)] });
     else if (a.endsWith(' 日本新')) recordsSet.push({ id: 'nr' });
     else if (a.endsWith(' 学生新')) recordsSet.push({ id: 'student' });
-    else if (a.endsWith('日本代表')) selected++;
+    else if (a.endsWith('代表')) selected++;
     else if (a.endsWith('総合優勝') && race) out.push({ kind: 'race', mode: 'success', race, rank: 1 });
     else if (a.endsWith(' 通過') && a.includes('予選会')) out.push({ kind: 'race', mode: 'success', race: 'hakone-qualifier', rank: null, passed: true });
   }

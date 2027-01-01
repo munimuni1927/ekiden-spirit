@@ -2,7 +2,18 @@
  * ブラウザ版の画像のシェア：Web Share API（スマホのブラウザ・Safari など）でファイルを渡す。
  * 使えない（パソコンの多く）ときは PNG をダウンロードする。
  */
-import type { ShareImageOptions, ShareOutcome, ShareService } from '../../core/services/share';
+import { xPostUrl, type ShareImageOptions, type ShareOutcome, type ShareService } from '../../core/services/share';
+
+/** 外のページを新しいタブで開く（アプリの中では、X のアプリか Safari が開く） */
+export function openOutside(href: string): void {
+  const a = document.createElement('a');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 export class WebShareService implements ShareService {
   canShareFiles(): boolean {
@@ -40,5 +51,9 @@ export class WebShareService implements ShareService {
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     return 'saved';
+  }
+
+  postToX(text: string, url: string): void {
+    openOutside(xPostUrl(text, url));
   }
 }

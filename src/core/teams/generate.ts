@@ -21,15 +21,72 @@ export interface University {
   color: string;
   /** ゲーム開始時の「前回の箱根駅伝」の順位 */
   initialRank?: number;
+  /** 留学生（実業団なら外国籍の選手）の人数。無ければ 0（spec 6-25） */
+  internationals?: number;
+}
+
+/** 留学生の名前を作る音 */
+export interface IntlNamePool {
+  first: string[];
+  mid: string[];
+  end: string[];
 }
 
 export interface NamePool {
   surnames: string[];
   givenNames: string[];
+  /** 留学生の名前（無ければ、大学の部員に留学生は入らない） */
+  intl?: IntlNamePool;
 }
 
 const T = BALANCE.teams;
+const I = BALANCE.international;
 
+/** 留学生の名前（音を組み合わせる。名前の長さはオンラインの上限の12文字以内） */
+export function generateIntlName(rng: Rng, pool: IntlNamePool): string {
+  const word = (n: number, end: boolean) => {
+    let w = rng.pick(pool.first);
+    for (let i = 1; i < n - (end ? 1 : 0); i++) w += rng.pick(pool.mid);
+    if (end) w += rng.pick(pool.end);
+    return w;
+  };
+  const name = `${word(rng.int(2, 3), false)} ${word(rng.int(3, 4), true)}`;
+  return name.length <= BALANCE.online.runnerNameMax ? name : name.slice(0, BALANCE.online.runnerNameMax);
+}
+
+/**
+ * 留学生を1人作る（spec 6-25）。走力は大学の強さにあまり左右されず、日本人のエースと同じか少し上。
+ * 乱数は自分専用の列を使うので、ほかの部員の結果は変わらない
+ */
+export function generateInternational(univ: University, seed: string, intl: IntlNamePool, defs: readonly SpecialAbilityDef[], grade: Runner['grade'], id: string): Runner {
+  const rng = Rng.fromSeed(`${seed}:intl:${univ.id}:${id}`);
+  const mean = I.base + I.perStrength * (univ.strength - 70) + I.gradeSpread[grade - 1];
+  const form = rng.normal(0, I.sd);
+  const v = (add: number, sd: number) => clampStat(mean + form + add + rng.normal(0, sd));
+  const ability: Ability = {
+    speed: v(I.shift.speed, I.typeSd),
+    stamina: v(I.shift.stamina, I.typeSd),
+    guts: v(I.shift.guts, 8),
+    uphill: v(I.shift.uphill, 9),
+    downhill: v(I.shift.downhill, 9),
+    stability: v(I.shift.stability, 8),
+    judgment: v(I.shift.judgment, 8),
+    heatTolerance: v(I.shift.heatTolerance, 8),
+    coldTolerance: v(I.shift.coldTolerance, 8),
+  };
+  return {
+    id,
+    name: generateIntlName(rng, intl),
+    universityId: univ.id,
+    grade,
+    ability,
+    specials: pickSpecials(rng, defs, false),
+    condition: 0,
+    fatigue: 0,
+    pb: estimatePbs(rng, ability),
+    international: true,
+  };
+}
 export function generateName(rng: Rng, pool: NamePool, used: Set<string>): string {
   for (let i = 0; i < 50; i++) {
     const n = `${rng.pick(pool.surnames)} ${rng.pick(pool.givenNames)}`;
@@ -127,6 +184,15 @@ export function generateRoster(
     for (const r of runners) {
       r.ability = { ...r.ability, speed: clampStat(r.ability.speed - shift), stamina: clampStat(r.ability.stamina - shift) };
       r.pb = estimatePbs(rng, r.ability);
+    }
+  }
+  // 留学生：同じ学年のいちばん弱い部員と入れかわりで入る（ID は引きつぐ）
+  if (pool.intl && univ.internationals) {
+    const g = Rng.fromSeed(`${seed}:intl-grade:${univ.id}`).shuffle([1, 2, 3, 4] as Runner['grade'][]);
+    for (let k = 0; k < Math.min(univ.internationals, g.length); k++) {
+      const same = runners.filter((r) => r.grade === g[k] && !r.international).sort((x, y) => overallOf(x.ability) - overallOf(y.ability));
+      if (same.length === 0) continue;
+      runners[runners.indexOf(same[0])] = generateInternational(univ, seed, pool.intl, defs, g[k], same[0].id);
     }
   }
   return runners.sort((x, y) => overallOf(y.ability) - overallOf(x.ability));

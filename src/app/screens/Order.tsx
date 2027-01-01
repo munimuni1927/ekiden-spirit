@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { intlRuleText } from '../../core/race/international';
 import { formatTime } from '../../core/runner/performance';
 import { ABILITY_KEYS } from '../../core/types/runner';
 import type { Runner } from '../../core/types/runner';
@@ -7,7 +8,7 @@ import { Button, IconButton } from '../components/Button';
 import { ElevationChart } from '../components/ElevationChart';
 import { IconInfo } from '../components/Icons';
 import { Modal } from '../components/Modal';
-import { AbilityList, RankBadge, RunnerFacts, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
+import { AbilityList, IntlMark, RankBadge, RunnerFacts, ScreenHeader, SpecialChips, UniPill, sortSpecials } from '../components/Parts';
 import { SPECIALS_MAP, UNIVERSITY_MAP } from '../../data';
 import { CondMeter } from '../components/success/Gauges';
 import { FaceBox } from '../components/success/Widgets';
@@ -82,6 +83,7 @@ export function OrderScreen() {
   const predicted = session.predictedTimes();
   const total = predicted.reduce((a, b) => a + b, 0);
   const team = info(session.myTeamId);
+  const ruleText = intlRuleText(session.intlRule());
   void ver;
 
   const daySum = (day: (typeof race.days)[number]) =>
@@ -100,6 +102,13 @@ export function OrderScreen() {
     }
     if (typeof sel === 'string' && typeof target === 'string') {
       showToast('補欠どうしは入れ替えられません');
+      return;
+    }
+    // 留学生の決まり（走れる人数・区間）に合わない入れ替えは、理由を出して止める
+    const problem = session.swapProblem(sel, target);
+    if (problem) {
+      showToast(problem);
+      setSel(null);
       return;
     }
     const before = total;
@@ -142,6 +151,7 @@ export function OrderScreen() {
             tone={r.isPlayer ? 'me' : 'other'}
           />
           <span className="leg-card__name">{r.name}</span>
+          <IntlMark on={r.international} />
           <span className="leg-card__grade">{r.grade}年</span>
           <CondMeter cond={session.conditionOf(r.id)} small />
         </div>
@@ -224,6 +234,12 @@ export function OrderScreen() {
         }
       />
       <main className="screen__body">
+        {ruleText && session.myEntry().some((r) => r.international) && (
+          <p className="intl-note">
+            <IntlMark on />
+            {ruleText}
+          </p>
+        )}
         <div ref={listRef} className="order-list">
           {items}
         </div>

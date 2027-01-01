@@ -8,7 +8,7 @@ import { ABILITY_KEYS } from '../../../core/types/runner';
 import { EXP_KINDS, TRAINING_IDS, TRAINING_LABELS, type TrainingId } from '../../../core/types/success';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
-import { AbilityList, SpecialChips } from '../../components/Parts';
+import { AbilityList, IntlMark, SpecialChips } from '../../components/Parts';
 import { Face } from '../../components/face/Face';
 import { CalendarBody, CalendarSheet, Hud } from '../../components/success/Hud';
 import { CondMeter, StaminaGauge } from '../../components/success/Gauges';
@@ -519,7 +519,10 @@ export function PlayerSheet({ game, open, onClose }: { game: SuccessGame; open: 
         <div className="psheet__head">
           <FaceBox parts={playerParts(game)} uniform={uniformOf(game)} size="lg" tone="me" thick cond={p.condition} stamina={game.state.stamina} />
           <div>
-            <b className="psheet__name">{p.name}</b>
+            <b className="psheet__name">
+              {p.name}
+              <IntlMark on={p.international} full />
+            </b>
             <small>
               {game.university.name} {p.grade}年
             </small>

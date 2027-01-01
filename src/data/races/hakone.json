@@ -1503,6 +1503,7 @@
         "note": "実際の第100回は記念大会（関東学生連合なし・予選会は全国の大学が参加可）。このゲームは記念大会を扱わない（2026-12-25 決定）ので、予選会は関東の大学だけ。出場校の数は実際と同じ23校"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 6,
         "maxSameDayChanges": 6,
@@ -1571,6 +1572,7 @@
         "note": "20校＋1チーム。関東学生連合はオープン参加で、記録はチーム・個人とも参考記録"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 6,
         "maxSameDayChanges": 6,
@@ -1638,6 +1640,7 @@
         "note": "通常大会は単独23校＋関東学生連合の24チーム。シード校数は関東学連が「協議していく」としており未確定（10校と仮定）。実際には第104回（2028年）から4年ごとに記念大会（26チーム・予選会は全国の大学が参加可）があるが、このゲームは記念大会を扱わない（2026-12-25 決定）ので、毎回この形"
       },
       "entry": {
+        "international": { "entryMax": 2, "runMax": 1 },
         "teamEntryMax": 16,
         "reserves": 6,
         "maxSameDayChanges": 6,
@@ -1714,6 +1717,7 @@
     ]
   },
   "sources": [
+    { "url": "https://hakoeki.com/all-japan-university-marathon-foreign-students", "checkedAt": "2026-12-29", "note": "留学生の出走は1チーム1人（登録は2人まで）という解説（公式要項ではない）" },
     {"url": "https://www.hakone-ekiden.jp/course/", "checkedAt": "2026-12-10", "note": "沿道の様子（scenery）に使用：3区は11km過ぎに国道134号へ出て左側に相模湾、5区は16.2kmの国道1号最高点を過ぎ19km過ぎの箱根神社大鳥居まで下る、1区は17km過ぎに六郷橋、10区は中央通り・日本橋を通る"},
     {
       "url": "https://www.hakone-ekiden.jp/_assets/2026/103hakone_yoko1109.pdf",
@@ -1787,6 +1791,7 @@
     }
   ],
   "estimated": [
+    "ruleSets[*].entry.international: 登録2人・出走1人まで。公式の要項では確かめておらず、解説サイトの記述による",
     "sections[].scenery: 公式コース紹介に書かれているのは3区（11km過ぎから国道134号・左に相模湾）と5区（19km過ぎに箱根神社大鳥居）の位置だけ。ほかの区の町・都心・山・湖の境目のkm、復路（6〜10区）の海・湖の位置（往路の逆として左右を入れ替え）、4・7区の海沿い（平塚中継所付近の国道134号）、5・6区の芦ノ湖（元箱根〜箱根町で右側）は一般的な地理の知識からの推定で、地図で確かめていない",
     "sections[*].headingDeg: 中継所間の直線方位から計算したおおよその値",
     "sections[*].elevation: 公式の高低差図（画像）を画素から読み取った値。1kmごとの代表点のため細かな起伏は省略。5区最高地点は読み取り値871m（公式表記 約874m）",

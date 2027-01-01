@@ -10,7 +10,7 @@ import type { Weather } from '../../../core/types/race';
 import { Button } from '../../components/Button';
 import { ElevationChart } from '../../components/ElevationChart';
 import { WeatherIcon } from '../../components/Icons';
-import { RankBadge } from '../../components/Parts';
+import { IntlMark, RankBadge } from '../../components/Parts';
 import { CondMeter, StaminaGauge } from '../../components/success/Gauges';
 import { FaceBox } from '../../components/success/Widgets';
 import { partsFromSeed } from '../../lib/face';
@@ -79,14 +79,14 @@ export function PreRace({ game, session, info, onRun, onBack }: { game: SuccessG
   // 同じ区間の他校のエース（各校の最速の予想タイム）
   const rivals = useMemo(() => {
     if (!course) return [];
-    const out: { id: string; name: string; teamId: string; grade: number; t: number; ability: Record<string, number> }[] = [];
+    const out: { id: string; name: string; teamId: string; grade: number; t: number; ability: Record<string, number>; international?: boolean }[] = [];
     for (const [teamId, list] of session.rosters) {
       if (teamId === game.state.universityId) continue;
       let best: (typeof out)[number] | null = null;
       for (const r of list.slice(0, 20)) {
         if (r.injury && r.injury.weeksLeft > 0) continue;
         const t = predictLegTime(r.ability, course);
-        if (!best || t < best.t) best = { id: r.id, name: r.name, teamId, grade: r.grade, t, ability: r.ability as unknown as Record<string, number> };
+        if (!best || t < best.t) best = { id: r.id, name: r.name, teamId, grade: r.grade, t, ability: r.ability as unknown as Record<string, number>, international: r.international };
       }
       if (best) out.push(best);
     }
@@ -160,7 +160,10 @@ export function PreRace({ game, session, info, onRun, onBack }: { game: SuccessG
                   <li key={r.id}>
                     <FaceBox parts={partsFromSeed(r.id)} uniform={u?.color ?? '#555b68'} size="md" tone="other" />
                     <span className="prerace__rname">
-                      <b>{r.name}</b>
+                      <b>
+                        {r.name}
+                        <IntlMark on={r.international} />
+                      </b>
                       <small>
                         {u?.short ?? r.teamId}大 {r.grade}年
                       </small>
@@ -183,7 +186,10 @@ export function PreRace({ game, session, info, onRun, onBack }: { game: SuccessG
             {order.map((id, i) => (
               <li key={id} className={id === me.id ? 'is-me' : ''}>
                 <b>{session.courses()[i]?.label}</b>
-                <span>{session.runnerName(id)}</span>
+                <span>
+                  {session.runnerName(id)}
+                  <IntlMark on={session.runner(id)?.international} />
+                </span>
                 <small>{session.runner(id)?.grade}年</small>
               </li>
             ))}

@@ -4,13 +4,13 @@
  */
 import { useEffect, useState } from 'react';
 import { BALANCE } from '../../../core/balance';
-import { GACHA_RUNNER_TYPES, GACHA_TYPE_LABELS, GACHA_TYPE_NOTES, RARITY_ORDER, rarityRates, typeRates, type GachaRunner, type ScoutBanner } from '../../../core/gacha/scout';
+import { hasPity, GACHA_RUNNER_TYPES, GACHA_TYPE_LABELS, GACHA_TYPE_NOTES, RARITY_ORDER, rarityRates, typeRates, type GachaRunner, type ScoutBanner } from '../../../core/gacha/scout';
 import { overallOf, rankOf } from '../../../core/runner/ability';
 import { UNIVERSITY_MAP } from '../../../data';
 import { playSe } from '../../audio/sound';
 import { animOff } from '../../lib/motion';
 import { ABILITY_SHORT } from '../../lib/successUi';
-import { SpecialChips } from '../Parts';
+import { IntlMark, SpecialChips } from '../Parts';
 import { useCardFace } from '../success/ObCard';
 import { FaceBox } from '../success/Widgets';
 
@@ -74,7 +74,10 @@ export function ScoutRunnerRow({ d, onClick }: { d: GachaRunner; onClick?(): voi
     <button type="button" className={`scout-row scout-row--${d.rarity}`} onClick={onClick}>
       <span className={`rarity rarity--${d.rarity}`}>{d.rarity}</span>
       <span className="scout-row__name">
-        <b>{r.name}</b>
+        <b>
+          {r.name}
+          <IntlMark on={r.international} />
+        </b>
         <small>
           {GACHA_TYPE_LABELS[d.type]}
           {r.international ? '・留学生' : ''}
@@ -181,7 +184,7 @@ export function ScoutRates({ banner }: { banner: ScoutBanner }) {
         <li>
           10回まとめて引くと、{G.tenMin} 以上が1人は必ず出ます（出なかったときは10人目を {G.tenMin} 以上で引き直します）
         </li>
-        {banner.kind === 'limited' && (
+        {hasPity(banner) && (
           <li>
             このスカウトを{G.pity}回引くと、目玉の選手（{banner.featured ?? 'SSR'}）を1人もらえます
           </li>

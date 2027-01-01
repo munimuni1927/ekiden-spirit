@@ -111,6 +111,82 @@ The online features (online ekiden / online solo events) connect to our server, 
 6. 承認されたら：release/1.5 を main にまとめてプッシュ（Web とオンラインのサーバーが 1.5 になる。main には空のコミット a9722ac があるので、早送りではなくマージ）→ Vercel のデプロイが終わったのを確かめる → App Store Connect で「このバージョンをリリース」。この順なら、新しいアプリの人がすぐオンラインで遊べる
 7. 新春イベントの順位予想の締め切りは 1/2 8:00。それまでに 6 まで終わらないと、予想は遊べない
 
+### バージョン 1.6：出すもの（2026-12-29 準備）
+
+1.6 で足したもの：Firebase（下の節）、みんなの予想、留学生、X への共有、ショップ（アプリ内課金）。**全部いっしょに出す**。Web とオンラインのサーバーも、審査が通ってから同じ日に出す。
+
+**このバージョンの新機能**（4000字まで）
+```
+【留学生が登場】
+・大学と実業団のチームに、とても速い留学生が加わりました。箱嶺・出彩・全国の駅伝で走れるのは1チーム1人まで
+・経歴ガチャに、超レア「海外からの留学生」を追加。自分が留学生になって三大駅伝へ
+・いつでも引ける「留学生スカウト」
+
+【みんなの予想】
+・H根駅伝の順位予想で、ほかの人がどの大学を選んだかを割合で見られます
+
+【Xで共有】
+・走り終わった画面から、タイムと順位（オンラインはオンライン順位）をXにすぐ投稿できます。1人の走りの画像も作れます
+
+【ショップ】
+・広告なしパック、応援パック、スカウトpt
+
+【そのほか】
+・小さい画面で、選手カードの一部が切れていたのを直しました
+```
+
+**概要の「ご注意」を直す**：「・基本無料で遊べます（広告があります）。」→「・基本無料で遊べます（広告と、アプリ内課金があります）。」
+
+#### ショップの準備（1回だけ。時間がかかるので早めに）
+1. **App Store Connect →「ビジネス」**：「有料アプリ契約」に同意し、銀行口座と税金の情報を入れる。状態が「有効」になるまで商品は売れない（確認に数日かかることがある）
+2. **App Store Connect → バクエキ →「アプリ内課金」**：次の5つを作る。それぞれ、値段・日本語の表示名と説明・審査用のスクリーンショット（ショップの画面）を入れる
+
+| 種類 | 製品 ID（このとおりに） | 表示名 | 説明 | 値段の案 |
+|---|---|---|---|---|
+| 非消耗型 | com.munimuniq.ekispi.noads | 広告なしパック | 広告を出さずに遊べます | ¥480 |
+| 非消耗型 | com.munimuniq.ekispi.supporter | 応援パック | 限定の称号とカードの金のふち | ¥320 |
+| 消耗型 | com.munimuniq.ekispi.pt500 | スカウトpt 500 | スカウトに使えるポイント | ¥180 |
+| 消耗型 | com.munimuniq.ekispi.pt1600 | スカウトpt 1,600 | スカウトに使えるポイント | ¥480 |
+| 消耗型 | com.munimuniq.ekispi.pt5500 | スカウトpt 5,500 | スカウトに使えるポイント | ¥1,500 |
+
+3. **App Store Connect →「ユーザとアクセス」→「統合」→「アプリ内課金」**：キーを作って .p8 ファイル（SubscriptionKey_….p8）をダウンロードする（1回しかダウンロードできない。**Git に入れない**）。RevenueCat の説明では、このキーが無いと買いものが記録されない
+4. **RevenueCat**（https://app.revenuecat.com/ ）：アカウントを作り、プロジェクト「bakueki」→ App Store のアプリを足す（バンドル ID `com.munimuniq.ekispi`、3 の .p8・Key ID・Issuer ID）
+5. RevenueCat の「Product catalog」：上の5つの製品 ID を足す。entitlement を2つ作る：`noads`（広告なしパックを付ける）と `supporter`（応援パックを付ける）。スカウトpt には entitlement を付けない。Offerings・Paywall は使わない
+6. RevenueCat の「API keys」で、iOS アプリの公開キー（`appl_` で始まる）を写し、`.env` の `VITE_REVENUECAT_IOS=` に入れてコミット。**`test_` で始まるキーは入れない**。空のままビルドすると、ショップは出ない
+7. Xcode → App → Signing & Capabilities →「+ Capability」→「In-App Purchase」を足す
+8. 実機で確かめる：App Store Connect の「ユーザとアクセス」→「Sandbox」でテスト用のアカウントを作り、iPhone の「設定」→「デベロッパ」→「Sandbox Apple アカウント」に入れて、5つを買う・アプリを消して入れ直して「復元」・途中でやめる、を試す（お金はかからない）
+
+**はじめてのアプリ内課金は、アプリの新しいバージョンといっしょに審査に出す**：1.6 のページの「アプリ内課金とサブスクリプション」で、5つを選んでから提出する
+
+**App のプライバシーに足すもの**（RevenueCat の公式の説明 https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy で、出す前に確かめる）
+- 購入 → 購入履歴：目的「アプリの機能」「アナリティクス」、ユーザーに紐づけない、トラッキングに使わない
+
+**審査メモ（App Review への連絡）**
+```
+In-app purchases: open the shop from Settings (設定) > ショップを開く, or from the Scout screen (スカウト) > スカウトpt を買う. "Restore purchases" is the button 買ったパックを復元 on the same screen.
+Scout points are used for the in-game character draw. The odds are shown before drawing: Scout screen > 提供割合.
+The online features connect to our server, which will be updated to support version 1.6 at the moment this version is released. During review, some online races may show "サーバーの更新中です" (server updating). All offline modes work fully without the server.
+```
+
+**出す手順**：1.5 と同じ（Mac で `git checkout release/1.6` → `git pull` → `npm install` → `npm run build` → `npx cap sync ios` → Archive）。バージョン 1.6・ビルド番号 8。リリースは「手動」を選び、承認されたら release/1.6 を main にまとめる → Vercel のデプロイを確かめる → リリース。main にまとめると、1.5 のアプリの人は更新するまでオンラインのレースができない（SIM_VERSION 3）
+
+### バージョン 1.6：Firebase（Google アナリティクス）を入れる（2026-12-29 準備）
+
+**はじめに1回だけ（Firebase と AdMob の画面の操作）**
+1. https://console.firebase.google.com/ で「プロジェクトを作成」。名前は「bakueki」など。Google アナリティクスは「有効にする」、アカウントは新しく作る（地域は日本）
+2. プロジェクトに iOS のアプリを足す：バンドル ID は `com.munimuniq.ekispi`、App Store ID は `6848452418`。`GoogleService-Info.plist` をダウンロード（SDK の追加・初期化のコードの手順は飛ばしてよい。もう入っている）
+3. Android のアプリも足す：パッケージ名 `com.munimuniq.ekispi`。`google-services.json` をダウンロード
+4. 2つのファイルを `ios/App/App/GoogleService-Info.plist` と `android/app/google-services.json` に置いてコミット（2026-12-29 に置いた。プロジェクトは bakueki-app）
+5. AdMob の「アプリ」→ バクエキ（iOS）→「アプリの設定」→「Firebase にリンク」で、1 のプロジェクトの iOS アプリを選ぶ。Android も出したら同じようにする
+6. Google アナリティクスの「データの保持」は2か月のまま（プライバシーポリシーにそう書いた）
+
+**App のプライバシー（App Store Connect）に足すもの**：Firebase の公式の表 https://firebase.google.com/docs/ios/app-store-data-collection で、出す前に確かめる
+- 識別子 → デバイス ID：目的に「アナリティクス」を足す（AdMob の分で、もう「サードパーティ広告」がある）
+- 使用状況データ → 製品の操作：目的「アナリティクス」、ユーザーに紐づけない、トラッキングに使わない
+- 位置情報 → おおよその位置情報：目的「アナリティクス」（IP アドレスから国・地域を出すため）
+
+**出す手順**：1.5 と同じ（Mac で `npm install` → `npm run build` → `npx cap sync ios` → Archive）。`GoogleService-Info.plist` が無いと Xcode のビルドが止まるので、先に上の 4 をする。審査に出す前に、プライバシーポリシー（Web）が新しい文になっているかを確かめる（ポリシーだけ先に main に出してもよい）
+
 ## Google Play（Android、あとで使う）
 | 欄 | 字数の上限 | 入れる文 |
 |---|---|---|

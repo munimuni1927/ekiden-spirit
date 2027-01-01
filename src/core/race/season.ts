@@ -9,6 +9,7 @@ import type { EkidenData, Names, QualifierData, WorldRaceData } from '../types/d
 import type { EkidenResult, SimParticipant } from '../types/race';
 import type { Runner, SpecialAbilityDef } from '../types/runner';
 import { EkidenRace, sectionCourses, type EkidenTeamEntry } from './ekidenRace';
+import { isIntl, sectionOpenToIntl } from './international';
 import { autoOrder, pickEntry } from './order';
 import { runHakoneQualifier, runHeatSelection, type QualifierResult } from './qualifier';
 import { buildHakoneField, editionForYear, initialHakoneStandings, pickRegionalTeams, pickSelectTeamMembers, qualifierEntrants, resolveRuleSet, type HakoneField } from './rules';
@@ -32,6 +33,12 @@ export interface WorldData {
   /** 世界大会（日本代表）。育成モードで代表に選ばれたときだけ走る */
   worldStudent?: WorldRaceData;
   worldChamps?: WorldRaceData;
+}
+
+/** オーダーを組むときの留学生の決まり（autoOrder に渡す形） */
+export function intlOrderRule(race: EkidenData, edition: number): { runMax: number; open: boolean[] } | undefined {
+  const rule = resolveRuleSet(race.ruleSets, edition).entry.international;
+  return rule ? { runMax: rule.runMax, open: race.sections.map((s) => sectionOpenToIntl(rule, s.no)) } : undefined;
 }
 
 export type Rosters = Map<string, Runner[]>;
@@ -87,7 +94,7 @@ export function runHakoneQualifierFor(world: WorldData, seed: string, edition: n
   const entrants = qualifierEntrants(world.universities, seeds, rs.eligibleRegion);
   const teams = entrants
     .map((u) => {
-      const starters = pickEntry(rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 21.0975);
+      const starters = pickEntry(rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 21.0975, rs.international?.runMax);
       return { teamId: u.id, runners: withRaceDayCondition(starters, `${seed}:hq:${edition}:${u.id}`) };
     })
     .filter((t) => t.runners.length >= (q.format.minStartersPerTeam ?? q.format.countedTop));
@@ -99,10 +106,11 @@ export function hakoneEntries(world: WorldData, seed: string, edition: number, f
   const race = world.hakone;
   const rs = resolveRuleSet(race.ruleSets, edition);
   const courses = sectionCourses(race);
+  const intl = intlOrderRule(race, edition);
   const entries: EkidenTeamEntry[] = [];
   for (const teamId of [...field.seeds, ...field.qualifiers]) {
-    const entry = pickEntry(rosters.get(teamId) ?? [], rs.entry.teamEntryMax);
-    const order = autoOrder(entry, courses, dayWeights(race));
+    const entry = pickEntry(rosters.get(teamId) ?? [], rs.entry.teamEntryMax, undefined, rs.entry.international?.entryMax);
+    const order = autoOrder(entry, courses, dayWeights(race), intl);
     const byId = new Map(entry.map((r) => [r.id, r]));
     const runners = withRaceDayCondition(
       order.map((id) => byId.get(id)!),
@@ -112,9 +120,10 @@ export function hakoneEntries(world: WorldData, seed: string, edition: number, f
   }
   if (field.selectTeam) {
     const excluded = new Set([...field.seeds, ...field.qualifiers]);
-    const members = pickSelectTeamMembers(qualifier.individuals, excluded);
     const all = new Map<string, Runner>();
     for (const list of rosters.values()) for (const r of list) all.set(r.id, r);
+    // 留学生は連合チームの選考の対象外
+    const members = pickSelectTeamMembers(qualifier.individuals, excluded, undefined, undefined, (id) => isIntl(all.get(id)));
     const memberRunners = members.map((m) => all.get(m.runnerId)).filter((r): r is Runner => !!r);
     if (memberRunners.length >= courses.length) {
       const order = autoOrder(memberRunners, courses, dayWeights(race));
@@ -159,10 +168,11 @@ export function runZennihonKantoSelection(world: WorldData, seed: string, year: 
   const q = world.zennihonKantoSelection;
   const edition = editionForYear(q.editionRule, year);
   const heats = q.format.heats!;
+  const intlMax = resolveRuleSet(q.ruleSets, edition).international?.runMax;
   const candidates = world.universities
     .filter((u) => u.region === '関東' && !seeds.includes(u.id))
     .map((u) => {
-      const eight = pickEntry(rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10);
+      const eight = pickEntry(rosters.get(u.id) ?? [], q.format.maxStartersPerTeam, 10, intlMax);
       const sum = eight.reduce((s, r) => s + (r.pb.m10000 ?? 9999), 0);
       return { u, eight, sum };
     })
@@ -241,11 +251,14 @@ export function simpleEkidenEntries(input: SimpleEkidenFieldInput): { edition: n
     for (const id of pickRegionalTeams(world.universities, slot.region, slot.count, `${input.seed}:${race.id}:${edition}`, teams)) teams.add(id);
   }
   const courses = sectionCourses(race);
+  const intl = intlOrderRule(race, edition);
   const entries: EkidenTeamEntry[] = [];
   for (const teamId of teams) {
-    const entry = pickEntry(input.rosters.get(teamId) ?? [], rs.entry.teamEntryMax);
-    if (entry.length < courses.length) continue;
-    const order = autoOrder(entry, courses, dayWeights(race));
+    const entry = pickEntry(input.rosters.get(teamId) ?? [], rs.entry.teamEntryMax, undefined, rs.entry.international?.entryMax);
+    // 走れる人数（留学生は出走の上限まで）が区間の数に足りないチームは出ない
+    const domestic = entry.filter((r) => !isIntl(r)).length;
+    if (domestic + Math.min(intl?.runMax ?? Infinity, entry.length - domestic) < courses.length) continue;
+    const order = autoOrder(entry, courses, dayWeights(race), intl);
     const byId = new Map(entry.map((r) => [r.id, r]));
     entries.push({
       teamId,

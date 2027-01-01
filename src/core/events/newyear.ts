@@ -138,6 +138,46 @@ export function scorePrediction(picks: readonly string[], top: readonly string[]
   return { places, win, perfect, inTop3, exact, full, fullExact, all, wild };
 }
 
+/**
+ * みんなの予想（spec 6-24）：全員の予想を大学ごとに数えたもの。名前や一人ひとりの予想は入れない。
+ * place[i] は (i+1) 位に選んだ人の数（大学 ID → 人数）
+ */
+export interface VoteTally {
+  total: number;
+  place: [Record<string, number>, Record<string, number>, Record<string, number>];
+}
+
+/** みんなの予想を受け付けるか。締め切り前に決めた予想を、あとから（1.6 に更新してから）送る人も数えるので、イベントの終わりまで */
+export function voteOpen(nowMs: number): boolean {
+  return nowMs < ms(E.predictShowUntil);
+}
+
+/** 送られた予想を確かめる：出場校だけ・重なりなしの1〜3位（4位から下は数えないので落とす）。おかしければ null */
+export function cleanPicks(raw: unknown, field: PredictField): [string, string, string] | null {
+  if (!Array.isArray(raw)) return null;
+  const top = raw.slice(0, 3);
+  const ids = new Set(field.teams.map((t) => t.id));
+  if (top.length < 3 || new Set(top).size < 3 || !top.every((x) => typeof x === 'string' && ids.has(x))) return null;
+  return top as [string, string, string];
+}
+
+export interface VoteRow {
+  id: string;
+  count: number;
+  /** 0〜100（四捨五入） */
+  percent: number;
+}
+
+/** 表示の並び：win = 1位に選んだ人、top3 = 1〜3位のどこかに選んだ人。多い順（同じ数なら出場校の並び） */
+export function voteRows(tally: VoteTally, field: PredictField, kind: 'win' | 'top3'): VoteRow[] {
+  return field.teams
+    .map((t) => {
+      const count = (kind === 'win' ? [0] : [0, 1, 2]).reduce((s, i) => s + (tally.place[i][t.id] ?? 0), 0);
+      return { id: t.id, count, percent: tally.total > 0 ? Math.round((count / tally.total) * 100) : 0 };
+    })
+    .sort((a, b) => b.count - a.count);
+}
+
 /** お年玉を受け取れる期間か */
 export function otoshidamaOpen(nowMs: number): boolean {
   return nowMs >= ms(E.otoshidamaFrom) && nowMs < ms(E.otoshidamaTo);

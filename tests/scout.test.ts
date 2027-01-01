@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/core/balance';
-import { bannerOpen, drawCost, drawPityRunner, drawScout, intlOk, isGachaCard, rarityRates, RARITY_ORDER, typeRates, type ScoutData } from '../src/core/gacha/scout';
+import { bannerOpen, drawCost, drawPityRunner, drawScout, hasPity, intlOk, isGachaCard, rarityRates, RARITY_ORDER, typeRates, type ScoutData } from '../src/core/gacha/scout';
 import { claimLogin, endUnpaid, loginBonusToday, markEndPaid, mergeScoutLedgers, newScout, payAchievements, payPlay, payRetire } from '../src/core/gacha/points';
 import { sanitizeRunner, sanitizeTeam } from '../src/core/online/team';
 import { overallOf } from '../src/core/runner/ability';
@@ -38,6 +38,12 @@ describe('スカウト（spec 6-19）：ガチャ', () => {
     expect(drawCost(banner('2027-yama'), 1)).toBe(G.cost.limited);
     expect(drawCost(banner('2027-yama'), 10)).toBe(G.cost.limited * 9);
     expect(G.cost.limited).toBeGreaterThan(G.cost.normal);
+    // 留学生スカウト：いつでも引ける・1回 300pt・天井あり
+    expect(drawCost(banner('intl'), 1)).toBe(300);
+    expect(drawCost(banner('intl'), 10)).toBe(2700);
+    expect(bannerOpen(banner('intl'), Date.parse('2030-06-01T00:00:00+09:00'))).toBe(true);
+    expect(hasPity(banner('intl'))).toBe(true);
+    expect(hasPity(SCOUT_BANNERS[0])).toBe(false);
   });
 
   it('同じ base と回数なら同じ選手。ID はガチャのカード', () => {
@@ -79,7 +85,7 @@ describe('スカウト（spec 6-19）：ガチャ', () => {
   });
 
   it('留学生：カタカナの名前（12文字以内）、international がつく。チームは1人まで', () => {
-    const b = banner('2027-intl');
+    const b = banner('intl');
     const list = Array.from({ length: 50 }, (_, i) => drawScout(DATA, b, 'i', i, 1, NOW)[0].card.runner);
     for (const r of list) {
       expect(r.international).toBe(true);

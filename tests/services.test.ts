@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canOfferAd, canWatch, emptyLedger, recordWatch, remainingToday, watchRewardedAd } from '../src/core/ads/ledger';
 import { BALANCE } from '../src/core/balance';
 import type { AdService } from '../src/core/services/ad';
+import { X_LIMIT, xLength, xPostUrl } from '../src/core/services/share';
 import { MemoryStorageService } from '../src/core/services/storage';
 import { defaultSave, migrateSave, SaveRepository } from '../src/core/save/save';
 import { MockAdService } from '../src/platform/web/services';
@@ -10,6 +11,21 @@ import { Rng } from '../src/core/rng';
 import { COMMENTARY } from '../src/data';
 
 const now = new Date('2027-01-02T10:00:00');
+
+describe('X の投稿画面（spec 6-27）', () => {
+  it('文とアドレスを入れて開く。140字（全角）をこえるときは、実況のひとことを外す', () => {
+    const url = 'https://ekispi.munimuniq.com/';
+    const short = new URL(xPostUrl('10000mで山田が28:09.7の3位！\n「山田、3位！」 #バクエキ', url));
+    expect(short.origin + short.pathname).toBe('https://x.com/intent/post');
+    expect(short.searchParams.get('text')).toBe('10000mで山田が28:09.7の3位！\n「山田、3位！」 #バクエキ');
+    expect(short.searchParams.get('url')).toBe(url);
+    const head = `${'駅'.repeat(100)}\n`;
+    const long = new URL(xPostUrl(`${head}「${'走'.repeat(40)}」 #バクエキ`, url)).searchParams.get('text')!;
+    expect(long).toBe(`${head}#バクエキ`);
+    expect(xLength(long) + 24).toBeLessThanOrEqual(X_LIMIT);
+    expect(xLength('駅a')).toBe(3);
+  });
+});
 
 describe('広告の回数管理', () => {
   it('レース中・イベント中は広告を出さない', () => {

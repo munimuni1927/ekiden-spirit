@@ -390,6 +390,25 @@
   font-weight: var(--fw-black);
   font-variant-numeric: tabular-nums;
 }
+.ol-result__rank {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+.ol-result__rank i {
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-ink);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-style: normal;
+  font-weight: var(--fw-black);
+}
+.ol-result__rank b {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-black);
+}
 .ol-result small {
   font-size: var(--fs-xs);
   color: var(--c-ink-2);
@@ -2077,4 +2096,265 @@
   font-size: var(--fs-sm);
   font-weight: var(--fw-black);
   cursor: pointer;
+}
+
+/* みんなの予想（ui-design 5-37） */
+.ny-votetabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1);
+}
+.ny-votetabs button {
+  min-height: 44px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.ny-votetabs button[aria-pressed='true'] {
+  background: var(--c-ink);
+  color: var(--c-surface);
+}
+.ny-votes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ny-votes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--sp-2);
+  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm, 8px);
+  background: var(--c-surface-2);
+}
+.ny-votes li.is-mine {
+  background: var(--c-myteam-soft);
+}
+.ny-votes__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ny-votes__name b {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ny-votes__name small,
+.ny-votes__num small {
+  flex: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+.ny-votes__num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ny-votes__bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--c-ink);
+  border-radius: 5px;
+  background: var(--c-surface);
+}
+.ny-votes__bar i {
+  display: block;
+  height: 100%;
+}
+.ny-votes__more {
+  align-self: center;
+}
+
+/* 留学生の印（spec 6-25）：名前の横に小さく */
+.intl-mark {
+  display: inline-block;
+  flex: none;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #b5541c;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: var(--fw-black);
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.intl-mark--full {
+  padding: 0 6px;
+}
+.intl-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.intl-note .intl-mark {
+  margin-left: 0;
+}
+
+/* ショップ（spec 6-26・ui-design 5-39） */
+.my-card > .shop-buy,
+.shop-buy {
+  flex: none;
+  width: auto;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0;
+}
+.shop-buy .btn__label {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+}
+.shop-pack {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: 2px solid var(--c-ink);
+  border-left-width: 8px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+.shop-pack--noads {
+  border-left-color: var(--c-up);
+}
+.shop-pack--supporter {
+  border-left-color: var(--c-award);
+}
+.shop-pack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.shop-pack__head > b {
+  font-size: var(--fs-h3, 18px);
+  font-weight: var(--fw-black);
+}
+.shop-pack__own {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--c-up);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-black);
+}
+.shop-pack__text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.shop-pack__set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.shop-pack__set .btn {
+  justify-self: end;
+  width: auto;
+}
+.shop-pts,
+.shop-notes {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-pts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--c-line);
+}
+.shop-pts__name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-h2, 22px);
+  font-weight: var(--fw-black);
+}
+.shop-notes {
+  gap: var(--sp-1);
+}
+.shop-notes li {
+  padding-left: 1em;
+  color: var(--c-ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  text-indent: -1em;
+}
+.shop-notes li::before {
+  content: '・';
+}
+.scout-shop {
+  justify-content: center;
+}
+
+/* 幅のせまい画面（320px など）：持っている pt が5けた以上でも、となりの券の数に重ならないように */
+@media (max-width: 379px) {
+  .scout-wallet {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 6px;
+    padding: var(--sp-2);
+  }
+  .scout-wallet__pt .scout-coin {
+    display: none;
+  }
+  .scout-wallet__pt b {
+    font-size: var(--fs-h3, 18px);
+  }
+  .scout-wallet__sub {
+    padding-left: 6px;
+  }
+  .scout-wallet__help {
+    width: 28px;
+    height: 28px;
+  }
+  .scout-tab {
+    padding: 6px 4px 6px 6px;
+  }
+  .scout-tab small {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+/* 応援パックの金のふち */
+.obcard.is-gold {
+  border: var(--bw-thick) solid #c9971c;
+  box-shadow:
+    inset 0 0 0 3px #ffe58a,
+    var(--sh-stamp);
+}
+.obcard.is-gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffe58a;
+  border-radius: calc(var(--r-md) - 3px);
+  pointer-events: none;
 }

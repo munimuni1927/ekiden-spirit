@@ -6,7 +6,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { BALANCE } from '../../src/core/balance';
 import { cupIdOf, cupLabel, cupRange, isCupId, jstDateKey } from '../../src/core/online/cup';
 import { SIM_VERSION, simVersionOf } from '../../src/core/online/version';
-import { isYamaCupId, YAMA_CUP_ID, yamaOpen, yamaRange, yamaUntilLabel } from '../../src/core/events/newyear';
+import { cleanPicks, isYamaCupId, voteOpen, YAMA_CUP_ID, type PredictField, type VoteTally, yamaOpen, yamaRange, yamaUntilLabel } from '../../src/core/events/newyear';
 import { bestRunnerIndex, replaySolo, soloEntrantOf, soloEntrantOfRunner, type SoloTicket } from '../../src/core/online/solo';
 import { overallOf } from '../../src/core/runner/ability';
 import {
@@ -37,6 +37,8 @@ export interface ApiContext {
   /** 出走券に署名する鍵 */
   signKey: string;
   world: WorldData;
+  /** 順位予想の出場校（みんなの予想） */
+  predictField: PredictField;
   /** prepareNgList した使えない言葉 */
   ng: readonly string[];
   /** 実在する特殊能力の ID */
@@ -62,6 +64,8 @@ interface RankInfo {
   name: string;
   /** 個人種目：走った選手 */
   runner?: string;
+  /** 個人種目：走った選手が留学生 */
+  intl?: boolean;
   timeS: number;
   place: number;
   at: number;
@@ -81,6 +85,10 @@ export const K = {
   rankInfo: (cup: string) => `ek:rinfo:${cup}`,
   /** 新春イベントの順位予想の答え（実際の総合順位の大学 ID の JSON 配列）。大会のあとに手で入れる（spec 6-18） */
   eventHakone: (eventId: string) => `ek:event:${eventId}:hakone`,
+  /** みんなの予想（spec 6-24）：一人ひとりの予想（変えたときに数えなおすため）と、大学ごとの数 */
+  eventVotes: (eventId: string) => `ek:event:${eventId}:votes`,
+  eventTally: (eventId: string) => `ek:event:${eventId}:tally`,
+  voteLock: (pid: string) => `ek:vlock:${pid}`,
   /** 個人種目 */
   soloRuns: (pid: string, day: string) => `ek:sruns:${pid}:${day}`,
   soloRank: (cup: string, ev: string) => `ek:srank:${cup}:${ev}`,
@@ -243,6 +251,7 @@ async function unregister(ctx: ApiContext, body: Record<string, unknown>): Promi
   await ctx.store.zrem(K.rank(cup), a.pid);
   await ctx.store.hdel(K.rankInfo(cup), a.pid);
   await removeSoloRanks(ctx, cup, a.pid);
+  await setVote(ctx, a.pid, null);
   return ok({ removed: had });
 }
 
@@ -339,7 +348,7 @@ async function ranking(ctx: ApiContext, body: Record<string, unknown>): Promise<
   );
   const rows: RankingRow[] = top.map((x, i) => {
     const info = parseJson<RankInfo>(infos[i]);
-    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', ...(info?.runner ? { runner: info.runner } : {}), timeS: x.score, place: info?.place ?? 0 };
+    return { rank: i + 1, pid: x.member, name: info?.name ?? '?', ...(info?.runner ? { runner: info.runner } : {}), ...(info?.intl ? { intl: true } : {}), timeS: x.score, place: info?.place ?? 0 };
   });
   let me: RankingData['me'] = null;
   if (isPid(body.pid)) {
@@ -436,7 +445,7 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   if (!hidden) {
     await ctx.store.zadd(rk, r.timeS, a.pid, 'lt');
     if (isBest) {
-      const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, timeS: r.timeS, place: r.place, at: now };
+      const info: RankInfo = { name: ticket.me.teamName, runner: ticket.me.runner.name, ...(ticket.me.runner.international ? { intl: true } : {}), timeS: r.timeS, place: r.place, at: now };
       await ctx.store.hset(ik, a.pid, JSON.stringify(info));
     }
     await ctx.store.expire(rk, keep);
@@ -445,6 +454,66 @@ async function soloSubmit(ctx: ApiContext, body: Record<string, unknown>): Promi
   const best = (await ctx.store.zscore(rk, a.pid)) ?? r.timeS;
   const rank = await ctx.store.zrank(rk, a.pid);
   return ok({ timeS: r.timeS, place: r.place, weekRank: rank === null ? 0 : rank + 1, entrants: await ctx.store.zcard(rk), bestTimeS: best, isBest });
+}
+
+/** みんなの予想の保存を残す長さ（イベントが終わったら消えるように） */
+const VOTE_KEEP_S = 60 * DAY_S;
+
+/** 予想を入れかえる（null なら取り消す）。前の予想のぶんを引いてから足す */
+async function setVote(ctx: ApiContext, pid: string, picks: readonly string[] | null): Promise<void> {
+  const ev = ctx.predictField.eventId;
+  const vk = K.eventVotes(ev);
+  const tk = K.eventTally(ev);
+  const cur = parseJson<string[]>((await ctx.store.hmget(vk, [pid]))[0]);
+  if (!cur && !picks) return;
+  if (cur && picks && cur.join() === picks.join()) return;
+  if (picks) await ctx.store.hset(vk, pid, JSON.stringify(picks));
+  else await ctx.store.hdel(vk, pid);
+  for (let i = 0; i < 3; i++) {
+    if (cur?.[i] === picks?.[i]) continue;
+    if (cur) await ctx.store.hincrby(tk, `${i}:${cur[i]}`, -1);
+    if (picks) await ctx.store.hincrby(tk, `${i}:${picks[i]}`, 1);
+  }
+  if (!cur || !picks) await ctx.store.hincrby(tk, 'n', picks ? 1 : -1);
+  await ctx.store.expire(vk, VOTE_KEEP_S);
+  await ctx.store.expire(tk, VOTE_KEEP_S);
+}
+
+async function voteTally(ctx: ApiContext): Promise<VoteTally> {
+  const raw = await ctx.store.hgetall(K.eventTally(ctx.predictField.eventId));
+  const out: VoteTally = { total: Math.max(0, Number(raw.n ?? 0)), place: [{}, {}, {}] };
+  for (const t of ctx.predictField.teams) {
+    for (let i = 0; i < 3; i++) {
+      const n = Number(raw[`${i}:${t.id}`] ?? 0);
+      if (n > 0) out.place[i][t.id] = n;
+    }
+  }
+  return out;
+}
+
+/** みんなの予想：数だけを返す（だれがどう予想したかは返さない） */
+async function votes(ctx: ApiContext, body: Record<string, unknown>): Promise<ApiResponse> {
+  if (body.id !== ctx.predictField.eventId) return fail(400, 'bad_event');
+  return ok(await voteTally(ctx));
+}
+
+/** 自分の予想を、みんなの予想に数える（何度でも入れかえられる）。ごほうびには関係しない */
+async function vote(ctx: ApiContext, body: Record<string, unknown>, ip: string): Promise<ApiResponse> {
+  if (body.id !== ctx.predictField.eventId) return fail(400, 'bad_event');
+  if (!voteOpen(ctx.now())) return fail(400, 'event_closed', '予想の期間は終わりました');
+  const picks = cleanPicks(body.picks, ctx.predictField);
+  if (!picks) return fail(400, 'bad_picks');
+  const a = await auth(ctx, body, true, ip);
+  if (isResp(a)) return a;
+  // 同じ人の予想が同時に届いて、二重に数えるのを防ぐ
+  const lock = K.voteLock(a.pid);
+  if (!(await ctx.store.set(lock, '1', { nx: true, exSec: 10 }))) return fail(429, 'busy', 'しばらくしてからもう一度ためしてください');
+  try {
+    await setVote(ctx, a.pid, picks);
+  } finally {
+    await ctx.store.del([lock]);
+  }
+  return ok(await voteTally(ctx));
 }
 
 /** 新春イベントの順位予想の答え。まだ入っていなければ hakone は null。古い端末でも呼べる（読むだけ） */
@@ -483,7 +552,7 @@ const RACE_ACTIONS: readonly string[] = ['start', 'submit', 'solostart', 'solosu
 export const UPDATE_REQUIRED_MESSAGE = 'ゲームの計算が新しくなりました。アプリを最新の版に更新してください（ブラウザ版はページを読み込み直してください）';
 export const SERVER_OLD_MESSAGE = 'サーバーの更新中です。しばらくしてから、もう一度ためしてください';
 
-export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename', 'event'] as const;
+export const ACTIONS = ['status', 'register', 'unregister', 'start', 'submit', 'ranking', 'report', 'solostart', 'solosubmit', 'rename', 'event', 'vote', 'votes'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export function isAction(s: string): s is Action {
@@ -522,5 +591,9 @@ export async function handleOnline(ctx: ApiContext, action: string, body: unknow
       return soloSubmit(ctx, b);
     case 'event':
       return eventResult(ctx, b);
+    case 'vote':
+      return vote(ctx, b, ip);
+    case 'votes':
+      return votes(ctx, b);
   }
 }
